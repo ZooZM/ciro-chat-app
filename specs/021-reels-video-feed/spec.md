@@ -56,6 +56,12 @@
 - Q: Is recording a single take or TikTok-style multi-segment (pause/resume, stitched)? → A: A single continuous clip — tap starts, tap stops, exactly one take per reel; no pause/resume segments in v1 (FR-079).
 - Q: Where does the user land after stopping a recording? → A: Directly in the trimmer with the captured clip — no intermediate preview/confirm step; a retake is performed by backing out of the trimmer (discard confirmation) and recording again (FR-081).
 
+### Session 2026-10-09
+
+- Q: Can comments be deleted or reported? → A: Yes (added 2026-10-09, aligned with the China Parts reels spec). Authors can delete their own comments, and a reel's creator can delete any comment on their own reels. Any user can report a comment with the same reasons as reel reports. Reported comments appear in a secured admin list where operators remove the comment or dismiss its reports. Comments are never auto-hidden. Supersedes the "deleting comments remains out of scope" assumption; editing comments stays out of scope.
+- Decision (derived 2026-10-09): The entry point is a long-press on a comment in the comment sheet, which opens an options sheet carrying Delete and/or Report according to FR-085.
+- Q: Are Arabic hashtags supported, and how forgiving is search matching? → A: Yes (added 2026-10-09, aligned with the China Parts reels spec). Hashtags are recognized in Arabic script as well as Latin letters, digits, and underscores, and display exactly as typed. Search (both the Videos and Users groups), hashtag feeds, and hashtag matching ignore common Arabic spelling variants (أ, إ, and آ match ا; ى matches ي; ة matches ه), ignore diacritics and the stretching character, and treat Arabic-Indic digits ٠ to ٩ as 0 to 9. Mention handles keep their existing character rules.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Discover and Watch Reels from the Main Screen (Priority: P1)
@@ -113,6 +119,8 @@ While watching a reel, the user sees floating action buttons overlaid on the vid
 7. **Given** the share sheet is open, **When** the user taps Copy Link, **Then** the video's link is copied to the clipboard with a confirmation notice and the share counter increments; choosing "Share via…" opens the native platform share sheet without affecting the counter.
 8. **Given** a video is playing, **When** the user taps once on the video (outside overlay controls), **Then** playback pauses with a clear paused indicator, and a second tap resumes from the same position.
 9. **Given** any overlay interaction (love toggle, counter update, comment count change, share sheet opening), **When** the state changes, **Then** only the affected overlay element updates — video playback continues with no visible glitch, stutter, or full-page refresh.
+10. **Given** the comment sheet is open, **When** the user long-presses their own comment, or any comment on a reel they created, **Then** an options sheet offers Delete; after confirming, the comment disappears from the list for everyone and the comment counter drops by one.
+11. **Given** the comment sheet is open, **When** the user long-presses a comment written by someone else, **Then** the options sheet offers Report, which opens the same reasons sheet as reel reporting; on a reel the user created, the sheet offers both Delete and Report.
 
 ---
 
@@ -225,6 +233,9 @@ From the Reels screen, the user opens a Search screen and types a query. Results
 4. **Given** user results are shown, **When** the user taps one, **Then** that user's profile screen opens.
 5. **Given** a reel description contains a hashtag, **When** the user taps it, **Then** a hashtag feed opens showing all reels carrying that hashtag, newest first.
 6. **Given** a query matches nothing, **When** results return, **Then** a friendly empty state is shown (per group or overall); blocked users and their reels never appear in either group.
+7. **Given** a published reel with the hashtag #إطارات, **When** the user searches for "اطار", **Then** the reel appears in the Videos group.
+8. **Given** a published reel with the hashtag #رمضان_٢٠٢٦, **When** the user searches for "2026", **Then** the reel appears in the Videos group.
+9. **Given** a user whose full name is أحمد, **When** someone searches for "احمد", **Then** that user appears in the Users group.
 
 ---
 
@@ -265,6 +276,8 @@ While watching a reel by another creator, the user taps the 3-dots (more options
 5. **Given** a published reel reaches the configured number of unique reports, **When** the threshold is crossed, **Then** the reel's status changes to hidden exactly once and it disappears from all public surfaces — feeds (both tabs), profile grids seen by others, search, hashtag feeds, Liked/Saved lists — and its deep link follows the unknown-reel error path from the next fetch onward.
 6. **Given** a reel was auto-hidden, **When** its owner views their own profile or the reel directly, **Then** it is marked "Under review"; other users cannot see or engage with it at all.
 7. **Given** a hidden reel, **When** an administrator restores it (or confirms the violation), **Then** it returns to published and reappears on public surfaces (or transitions to rejected and follows the existing rejected-reel presentation).
+8. **Given** a user reports another user's comment, **When** an administrator lists reported comments, **Then** the comment appears with its text, author, reel, report reasons, and reporter count.
+9. **Given** a reported comment in the admin list, **When** the administrator removes it, **Then** it disappears for everyone and the comment counter drops by one; **when** the administrator dismisses its reports instead, **Then** the comment stays visible and leaves the list.
 
 ---
 
@@ -366,6 +379,10 @@ The user taps the "+" upload entry on the Reels screen and lands directly on a f
 - **Following tab with no follows**: A viewer following no one (or whose followees have no published reels) sees a friendly empty state on the Following tab with a hint to discover creators; For You is unaffected.
 - **Tab switching under playback**: Switching Following ↔ For You stops the outgoing tab's playback immediately (FR-004 semantics), resumes the incoming tab at its own position, and never lets two videos be audible (FR-009).
 - **Reporter hits the daily limit**: The report sheet still opens, but submission is declined with a non-intrusive notice; nothing is recorded and the reel is unaffected (FR-069).
+- **Comment deletion fails**: The deleted comment reappears in the list and a non-intrusive notice is shown; playback is unaffected (FR-037).
+- **Reported comment deleted first**: When the author, the reel's creator, or an administrator deletes a reported comment, it leaves the admin list and its reports are retained for audit.
+- **Dismissed comment reported again**: A comment whose reports were dismissed returns to the admin list only when a user who has not reported it before reports it.
+- **Reporting own comment**: The options sheet on one's own comment offers Delete, not Report; a direct attempt to report one's own comment is rejected safely.
 - **Brigading a restored reel**: A reel previously restored by an admin accumulates fresh reports (recorded for audit) but never auto-hides again (`adminRestored` immunity, FR-070); removing it requires an explicit admin rejection.
 - **Camera/microphone permission denied**: The capture screen shows a friendly explanation with a route to grant access; the gallery path still works; never a black preview or crash.
 - **Recording interrupted** (incoming call, app backgrounded): Recording stops safely; a captured segment of at least 1 second is offered in the trimmer, anything shorter is discarded with a non-intrusive notice.
@@ -374,6 +391,8 @@ The user taps the "+" upload entry on the Reels screen and lands directly on a f
 - **Gallery pick canceled or non-video selected**: The user returns to the camera screen unchanged; non-video selections are prevented or rejected with a notice.
 - **Duration switch mid-recording**: The 15s/30s/60s selector is disabled while recording is in progress.
 - **Abandoning the creation flow**: Leaving the camera, trimmer, or post-details screen discards captured media (with a confirmation once a recording/segment exists) and never creates a partial or phantom reel (FR-060).
+- **Hashtags that differ only by spelling variant** (added 2026-10-09): #إطارات and #اطارات are the same hashtag, so tapping either opens a hashtag feed containing both; each reel still displays the hashtag exactly as its creator typed it.
+- **Mixed-language descriptions** (added 2026-10-09): Descriptions mixing Arabic, English, digits, and emoji keep every hashtag intact and tappable.
 - **Mention overlay with an empty or failed following list**: No overlay appears; typing is never blocked; manually typed mentions keep the FR-047 resolvable/plain-text behavior.
 - **Mention overlay vs. keyboard**: The suggestion overlay is positioned so it remains visible with the keyboard open and never obscures the text being typed.
 - **Deleting the `@`**: Removing the in-progress `@` token (or ending it with a space, or blurring the field) dismisses the overlay.
@@ -458,6 +477,7 @@ The user taps the "+" upload entry on the Reels screen and lands directly on a f
 
 - **FR-047**: Each reel MUST carry a text description that supports hashtags (e.g., `#travel`) and user mentions (e.g., `@username`). The description is displayed on the video overlay, truncating gracefully when long; mentions that resolve to existing accounts are recognized as such, while unresolvable mentions render as plain text.
 - **FR-047a**: Hashtags and resolvable mentions MUST be visually distinct and tappable (clarified): tapping a mention navigates to that user's profile screen; tapping a hashtag opens a hashtag feed — a full-screen vertical feed of all reels whose descriptions carry that hashtag, newest first, with the standard feed playback/overlay behavior.
+- **FR-047b** *(added 2026-10-09)*: Hashtags MUST be recognized when written in Arabic script as well as Latin letters, digits, and underscores, including in descriptions that mix languages. Each reel MUST display its hashtags exactly as typed; matching follows FR-057a.
 - **FR-048**: Each reel MUST track a views count in addition to its likes, comments, and shares counts. A view is recorded when a user starts playback of the reel (counted once per user per reel).
 
 #### Saved & Liked Videos
@@ -469,6 +489,7 @@ The user taps the "+" upload entry on the Reels screen and lands directly on a f
 #### Search & Discovery
 
 - **FR-057**: A Search screen MUST be reachable from the Reels screen (search entry point in the top area of the screen, opposite the own-profile icon). Submitting a query returns two result groups: **Videos** — reels having at least one hashtag containing the query string — and **Users** — accounts whose username or full name contains the query string. Matching is case-insensitive substring; whitespace-only queries are ignored.
+- **FR-057a** *(added 2026-10-09)*: Search (both the Videos and Users groups), hashtag feeds, and hashtag matching MUST treat أ, إ, and آ as ا, ى as ي, and ة as ه; MUST ignore Arabic diacritics and the stretching character; and MUST treat the Arabic-Indic digits ٠ to ٩ as the digits 0 to 9.
 - **FR-058**: Tapping a video result MUST open the full-screen vertical feed starting at that reel, scoped to the result set; tapping a user result MUST open that user's profile screen. Result lists paginate as needed and show a friendly empty state when nothing matches.
 - **FR-059**: Search results and hashtag feeds MUST respect blocking (FR-052/FR-053): blocked parties and their reels never appear in the other party's results.
 
@@ -500,6 +521,14 @@ The user taps the "+" upload entry on the Reels screen and lands directly on a f
 - **FR-070**: When a published reel's count of unique reporters reaches the auto-hide threshold — an environment-configurable value (`REEL_REPORT_AUTOHIDE_THRESHOLD`), default **25** — its status MUST transition from published to **hidden** exactly once (concurrency-guarded; simultaneous reports at the boundary never double-fire side effects). **One auto-hide per reel ever** (clarified): a reel an admin has restored carries a permanent `adminRestored` marker and is immune to the auto-hide threshold thereafter — reports against it are still recorded for audit but never trigger another hide; only an explicit admin action (FR-071) can remove a restored reel from publication. A hidden reel MUST immediately disappear from every public surface — both feed tabs, other users' views of profile grids, search results, hashtag feeds, Liked/Saved lists — and its deep link MUST follow the unknown-reel error path (FR-043) from the next fetch onward. Engagement writes on a hidden reel fail per the existing non-published rule (FR-064); further reports against it are likewise rejected and not counted. Engagement recorded before hiding is preserved untouched.
 - **FR-071**: The backend MUST expose a secured, non-user-facing admin moderation capability that (a) **lists** reels currently hidden — newest first, each with its report reasons, custom reasons, and unique-reporter count — so operators can discover the review backlog without database access (clarified), and (b) transitions a hidden reel to **published** (restore — the reel reappears on all public surfaces with its prior engagement intact and is permanently marked `adminRestored`, making it immune to future auto-hides per FR-070) or to **rejected** (confirm violation — the reel adopts the existing rejected-reel presentation and rules, FR-064). Access is guarded by a server-side admin credential (no user session grants it); there is no admin UI in v1 — the endpoints are operated via API tooling.
 - **FR-072**: The owner of a hidden reel MUST see it on their own profile (and any owner-facing reel view) marked **"Under review"**, distinct from "Processing" and "Removed due to policy violations" (FR-065). Auto-hiding generates no notification to the owner in v1; an admin restore silently returns the reel to normal display, and an admin rejection follows the existing rejected-reel owner presentation.
+
+#### Comment Deletion & Reporting (added 2026-10-09)
+
+- **FR-085**: Long-pressing a comment in the comment sheet MUST open an options sheet. It MUST offer **Delete** when the user wrote the comment or created the reel, and **Report** when the user did not write the comment. Dismissing the sheet MUST leave playback state unchanged.
+- **FR-086**: Deleting a comment MUST ask for confirmation, then remove the comment from every surface for every user and decrement the reel's stored comments count exactly once (FR-055). The backend MUST reject deletion by anyone other than the comment's author, the reel's creator, or an administrator (FR-088). A failed deletion MUST revert per FR-037.
+- **FR-087**: Reporting a comment MUST use the reasons sheet from FR-068. The backend MUST record at most one report per user per comment, enforced by a unique compound index on (comment, reporter); a duplicate succeeds quietly as a no-op. Users MUST NOT be able to report their own comments. Comment reports MUST count toward the same per-user daily report limit as reel reports (FR-069).
+- **FR-088**: The secured admin capability from FR-071, behind the same admin credential, MUST also list comments with at least one undismissed report, most recently reported first, each with its text, author, reel, report reasons, custom reasons, and unique-reporter count. Operators MUST be able to **remove** a listed comment (same effect as FR-086) or **dismiss** its reports, which keeps the comment and takes it off the list until a new, distinct reporter reports it. Comments are never auto-hidden in v1.
+- **FR-089**: Comment reports MUST be retained for audit after the comment is deleted. Deleting or reporting a comment MUST NOT send any notification.
 
 #### Reposting & Feed Tabs (added 2026-07-05)
 
@@ -538,7 +567,8 @@ The user taps the "+" upload entry on the Reels screen and lands directly on a f
 - **Reel (Video Item)**: A short video available in the feed. Key attributes: unique identifier, video media location (CDN-hosted in production), optional thumbnail/preview image, creator reference, text description (supporting #hashtags and @mentions), **moderation status** (pending review / published / rejected / hidden — defaults to pending review on upload; only published reels are publicly servable, per FR-061/FR-070), views count, likes count, comments count, shares count, creation time (used for feed sorting), current viewer's like and save states, and a canonical deep link URL derived from its identifier (`https://ciro.chat/reels/<id>`).
 - **Moderation Result**: The recorded outcome of a reel's automated content review, covering both the video and the description text (FR-062). Key attributes: reel reference, verdict (clean/flagged), flagged source (video and/or description) and categories where applicable (explicit, nudity, NSFW), provider reference/raw result for audit, completion time. Drives the reel's status transition (FR-063/FR-064) and supports retry on failure (FR-066).
 - **Creator (User Account / Profile)**: The publisher of reels — the existing CiroChat user record extended with Reels profile fields (clarified: one shared identity for chat and Reels, not a separate profile entity). Key attributes: identifier, unique username, full name, avatar (profile picture — the same one used across chat), bio, followers count, following count, total likes across their videos (all three maintained as stored counter fields per FR-055), list of published reels, current viewer's follow state.
-- **Comment**: A viewer's text remark on a specific Reel. Key attributes: identifier, author (user), reel reference, text, creation time.
+- **Comment**: A viewer's text remark on a specific Reel. Key attributes: identifier, author (user), reel reference, text, creation time. Deletable by its author, the reel's creator, or an administrator (FR-086, added 2026-10-09).
+- **Comment Report**: A user's complaint against a specific Comment (added 2026-10-09). Key attributes: comment reference, reporter (user), preset reason (spam / nudity / violence / hate speech / other), optional custom reason (required when the reason is "other"), dismissed flag, creation time. At most one per (comment, reporter); retained for audit after the comment is deleted (FR-087–FR-089).
 - **Like**: A user's reaction to a specific Reel; connects a user to a Reel, adjusts the Reel's likes count and the creator's total likes, and collectively forms the user's Liked Videos list.
 - **Save (Bookmark)**: A private user↔Reel relationship marking a reel as saved; collectively forms the user's Saved Videos list, visible only to that user.
 - **Follow**: A directed relationship from one user to another; adjusts followers/following counts on both profiles and must be efficiently queryable as "reels from users I follow"; also powers the uploader's mention-suggestion list (FR-083/FR-084).
@@ -582,10 +612,12 @@ The user taps the "+" upload entry on the Reels screen and lands directly on a f
 - **SC-025**: 100% of in-app recordings stop automatically at the selected duration cap (15s, 30s, or 60s, ±0.5 s), and 0 uploaded reels exceed the 60-second cap regardless of source.
 - **SC-026**: The mention overlay appears within 300 ms of typing `@`, narrows with each keystroke without any visible lag in the text field, and a tapped suggestion inserts the correct handle 100% of the time.
 - **SC-027**: A user can go from tapping the upload entry to a submitted reel in no more than 5 taps plus text entry (record start, record stop, Next, Post — with gallery pick or mention selection adding at most one tap each), and the creation flow never dead-ends without a back path.
+- **SC-028**: 100% of comment deletions disappear for every viewer on their next fetch with the comment counter adjusted exactly once, and 100% of reported comments appear in the admin list on its next fetch.
+- **SC-029**: 100% of Arabic, English, and mixed-language hashtags in the test set can be found by searching any part of them, including when the search uses a different Arabic spelling variant or a different digit style; the same holds for Arabic full names in the Users group.
 
 ## Assumptions
 
-- **Consumption, engagement, and creation (v1)**: Users watch, love, save, comment on, share, follow — and upload their own reels (added 2026-07-03, superseding the earlier "recording/uploading is out of scope" assumption; every upload passes automated moderation per FR-060–FR-066). Editing/deleting comments and editing a reel after upload remain out of scope.
+- **Consumption, engagement, and creation (v1)**: Users watch, love, save, comment on, share, follow — and upload their own reels (added 2026-07-03, superseding the earlier "recording/uploading is out of scope" assumption; every upload passes automated moderation per FR-060–FR-066). Editing comments and editing a reel after upload remain out of scope; deleting and reporting comments was added 2026-10-09 (FR-085–FR-089).
 - **Automated moderation for uploads; community reporting post-publication (updated 2026-07-05)**: Upload-time content review is performed exclusively by a third-party AI moderation service covering both video and text (candidate providers: AWS Rekognition Content Moderation, Google Cloud Video Intelligence, Sightengine — the concrete choice is an implementation-plan decision; description-text screening may use the same provider's text endpoint or a companion service). The earlier "no user-facing report mechanism" stance is **superseded**: users can now report published reels, and the report threshold auto-hides them (FR-068–FR-070). Human involvement remains minimal — a secured admin endpoint resolves report-hidden reels (FR-071); there is still no appeals flow for AI-rejected uploads and no admin UI. The service's default explicit/nudity/NSFW detection categories and confidence thresholds are used as the flag/clean boundary. Comment text is not moderated in v1. There are no account-level consequences for repeat violators or repeatedly-reported creators in v1 — each rejection/hide stands alone; strike/throttle/suspension systems are deferred.
 - **Rejected media is soft-deleted, not purged**: A rejected reel's record and media are hidden from every user-facing surface but retained internally for a reasonable period (audit trail, potential future appeals) before permanent deletion; retention specifics are an implementation-plan decision.
 - **Moderation applies to new uploads**: The pre-vetted seeded demo catalog enters the database directly as published; only user-uploaded reels flow through the pending-review pipeline.
