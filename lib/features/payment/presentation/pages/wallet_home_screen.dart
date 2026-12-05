@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../entities/wallet_entities.dart';
 import '../wallet_mock_data.dart';
-import '../widgets/wallet_balance_card.dart';
 import '../widgets/wallet_quick_action_button.dart';
 import '../widgets/wallet_transaction_tile.dart';
+import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
+import '../../../family_allowance/presentation/widgets/children_section.dart';
+import '../../../family_allowance/presentation/widgets/parent_balance_card.dart';
+import '../../../family_allowance/presentation/widgets/dev_tools_tap_target.dart';
 
 class WalletHomeScreen extends StatefulWidget {
   const WalletHomeScreen({super.key});
@@ -16,25 +20,30 @@ class WalletHomeScreen extends StatefulWidget {
   State<WalletHomeScreen> createState() => _WalletHomeScreenState();
 }
 
-class _WalletHomeScreenState extends State<WalletHomeScreen> {
-  late WalletBalance _currentBalance;
+class _WalletHomeScreenState extends State<WalletHomeScreen> with WidgetsBindingObserver {
+  bool _balanceVisible = true;
 
   @override
   void initState() {
     super.initState();
-    _currentBalance = WalletMockData.balance;
+    WidgetsBinding.instance.addObserver(this);
   }
 
-  void _toggleBalanceVisibility() {
-    setState(() {
-      _currentBalance = WalletBalance(
-        totalBalance: _currentBalance.totalBalance,
-        currentBalance: _currentBalance.currentBalance,
-        currency: _currentBalance.currency,
-        isVisible: !_currentBalance.isVisible,
-      );
-    });
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
+
+  /// 026 FR-026: the balance is refreshed when the app comes back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<ParentWalletCubit>().refresh();
+    }
+  }
+
+  void _toggleBalanceVisibility() => setState(() => _balanceVisible = !_balanceVisible);
 
   @override
   Widget build(BuildContext context) {
@@ -60,9 +69,13 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> {
                     );
                     context.push(AppRouterName.walletPaymentStatus, extra: result);
                   },
-                  child: WalletBalanceCard(
-                    balance: _currentBalance,
-                    onToggleVisibility: _toggleBalanceVisibility,
+                  // 026 FR-026: the user's real Ciro wallet balance.
+                  child: BlocBuilder<ParentWalletCubit, ParentWalletState>(
+                    builder: (context, wallet) => ParentBalanceCard(
+                      state: wallet,
+                      visible: _balanceVisible,
+                      onToggleVisibility: _toggleBalanceVisibility,
+                    ),
                   ),
                 ),
               ),
@@ -95,6 +108,13 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
+            // 026: parent / not-yet-linked users manage children here (FR-076).
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: ChildrenSection(),
               ),
             ),
             SliverToBoxAdapter(
@@ -197,17 +217,20 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> {
           ),
           Align(
             alignment: Alignment.center,
-            child: Image.asset(
-              'assets/bd563dcd9d7f8c94622a4f349454f5162e5b8a79.png',
-              width: 180,
-              height: 90,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) => const Text(
-                'ciro WALLET',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1A1A1A),
+            // 026 FR-060: 7 taps open the hidden simulator (dev builds only).
+            child: DevToolsTapTarget(
+              child: Image.asset(
+                'assets/bd563dcd9d7f8c94622a4f349454f5162e5b8a79.png',
+                width: 180,
+                height: 90,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const Text(
+                  'ciro WALLET',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1A1A1A),
+                  ),
                 ),
               ),
             ),
@@ -228,7 +251,7 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> {
                   onTap: () => context.push(AppRouterName.walletProfile),
                   child: CircleAvatar(
                     radius: 18,
-                    backgroundColor: AppColors.primary.withOpacity(0.1),
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                     backgroundImage: user.avatarUrl != null
                         ? NetworkImage(user.avatarUrl!)
                         : null,

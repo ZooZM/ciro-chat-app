@@ -1,14 +1,28 @@
 <!--
 Sync Impact Report:
-- Version change: 1.2.0 → 1.3.0
+- Version change: 1.3.0 → 1.4.0 (MINOR: one rule added and one rule's scope narrowed to the
+  code it already covered; no existing code becomes non-compliant)
 - Modified principles:
-  - IV-C. Token Refresh Lifecycle: replaced "Any refresh failure → deleteTokens + redirect" rule with
-    revocation-only logout. Both DioClient and SocketService now delegate to TokenRefreshService,
-    which retries transient failures with exponential backoff and only throws RevocationException on
-    explicit backend signals (HTTP 401 with message "Refresh token revoked" or
-    "Invalid or expired refresh token"). Implements feature 009-persistent-session.
-- Templates requiring updates:
+  - III. Data Storage: Offline-First: "Offline Queue" and "Optimistic Writes" now apply to chat
+    messages, which are the only writes they ever covered. New rule "Online-Only Writes (money)":
+    writes that move money or change money controls are never queued or written optimistically.
+    Implements feature 026-kids-allowance-watch (FR-056, FR-073).
+  - V-A. Global Logout Sequence: 6 → 8 steps. Added WatchSessionService.revokeAndClear() after
+    PushNotificationService.dispose(), and AllowanceLocalDataSource.clearAll() after
+    ChatLocalDataSource.clearAllData(), with rules for both. Implements 026-kids-allowance-watch
+    (research R8).
+- Added sections: none (the new rule sits inside principle III)
+- Removed sections: none
+- Templates and docs:
   - ✅ updated: .specify/memory/constitution.md (this file)
+  - ✅ updated: speckit-constitution.md (§1 Lifecycle step 4, §6 watch session cleanup,
+    §8 online-only money writes)
+  - ✅ updated: .specify/templates/plan-template.md (Constitution Check III and V; also removed
+    the stale "Key-value uses Hive?" check, which contradicted principle III)
+  - ✅ checked, no change needed: .specify/templates/spec-template.md,
+    .specify/templates/tasks-template.md, .specify/templates/checklist-template.md
+  - ✅ not present: .specify/templates/commands/
+  - Historical docs left as written: docs/chat-lifecycle-audit.md and earlier specs/ folders
 - Deferred TODOs:
   - RATIFICATION_DATE for v1.0.0 preserved as 2026-04-23 (original)
 -->
@@ -92,16 +106,28 @@ network data flows into SQLite first, and streams deliver it to the UI.
 
 > **Hive is NOT used in this project.** Do NOT introduce it.
 
-**Offline Queue**: Write operations performed offline MUST be saved locally with
-`pending` status and replayed via `syncPendingMessages` on reconnect.
+**Offline Queue (chat messages)**: Chat messages written offline MUST be saved locally
+with `pending` status and replayed via `syncPendingMessages` on reconnect.
 
 **Deduplication**: `saveMessage` uses `INSERT OR REPLACE` with `ConflictAlgorithm.ignore`
 on `clientMessageId`. The `onNewMessage` handler MUST also check in-memory state for
 duplicates before saving.
 
-**Optimistic Writes**: Every send method saves an optimistic `pending` bubble to SQLite
-BEFORE any network call. On success, patch via `updateMessageMedia`. On failure, update
-status to `error` and surface a retry option.
+**Optimistic Writes (chat messages)**: Every chat send method saves an optimistic
+`pending` bubble to SQLite BEFORE any network call. On success, patch via
+`updateMessageMedia`. On failure, update status to `error` and surface a retry option.
+
+**Online-Only Writes (money)**: Writes that move money or change money controls MUST
+run only while online. This covers top-ups, pull-backs, "Pay now", money requests and
+their answers, allowance settings, and card pause/resume.
+- They MUST NOT be queued offline and MUST NOT be written optimistically.
+- When offline, the UI MUST tell the user the action needs a connection.
+- Their results reach SQLite only from the server's response or a socket event.
+- Reads for these features still follow the offline-first rules above.
+
+*Rationale*: replaying a stale approval or top-up later could pay twice or answer a
+request that has already expired, and an optimistic balance could show money the server
+then rejects.
 
 ### IV. Real-Time Communication: Socket.IO
 
@@ -184,12 +210,23 @@ flight per device at any time.
 1. ChatCubit.reset()
 2. CallCubit.reset()
 3. SocketService.disconnect()
-4. PushNotificationService.dispose()   ← cancels subscriptions + unregisters FCM token
-5. ChatLocalDataSource.clearAllData()
-6. AuthLocalDataSource.deleteTokens()
+4. PushNotificationService.dispose()      ← cancels subscriptions + unregisters FCM token
+5. WatchSessionService.revokeAndClear()   ← revokes the watch session + clears the watch
+6. ChatLocalDataSource.clearAllData()
+7. AllowanceLocalDataSource.clearAll()    ← empties the allowance cache
+8. AuthLocalDataSource.deleteTokens()
 ```
 
 Deviating from this order risks race conditions (e.g. push arriving after token cleared).
+
+- **Step 5** calls `DELETE /auth/device-sessions/watch`, so it MUST run while the access
+  token is still stored. It is best-effort: it MUST time out after 3 s, log any error, and
+  let logout continue. On platforms without a watch (Android) it does nothing.
+  *Rationale*: the watch holds its own refresh token, and only a server-side revoke ends it
+  when the watch is off or out of range.
+- **Step 7** MUST NOT close the data source's streams. The data source is a singleton that
+  the next login in the same process reuses. Cubits that follow the cache reset themselves
+  when it emits empty values, so they need no extra step here.
 
 #### V-B. Push Notification Teardown
 
@@ -306,4 +343,4 @@ This Constitution supersedes all other practices. Amendments require:
 
 All PRs and reviews MUST include a Constitution Check (see `plan-template.md`).
 
-**Version**: 1.3.0 | **Ratified**: 2026-04-23 | **Last Amended**: 2026-05-20
+**Version**: 1.4.0 | **Ratified**: 2026-04-23 | **Last Amended**: 2026-11-18

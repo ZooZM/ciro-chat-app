@@ -42,7 +42,6 @@ import '../../features/reels/presentation/pages/creator_profile_screen.dart';
 import '../../features/reels/presentation/pages/reel_capture_screen.dart';
 import '../../features/reels/presentation/pages/reels_feed_screen.dart';
 import '../../features/reels/presentation/pages/search_screen.dart';
-import '../../features/reels/presentation/pages/upload_reel_screen.dart';
 import '../../features/profile/presentation/pages/profile_main_screen.dart';
 import '../../features/profile/presentation/pages/qr_code_screen.dart';
 import '../../features/profile/presentation/pages/profile_info_screen.dart';
@@ -90,6 +89,32 @@ import '../../features/payment/presentation/pages/wallet_payment_status_screen.d
 import '../../features/payment/presentation/pages/wallet_qr_scanner_screen.dart';
 import '../../features/payment/presentation/pages/wallet_notifications_screen.dart';
 import '../../features/payment/presentation/entities/wallet_entities.dart';
+import '../../features/family_allowance/data/datasources/allowance_local_data_source.dart';
+import '../theme/app_constants.dart';
+import '../../features/family_allowance/domain/entities/family_role.dart';
+import '../../features/family_allowance/presentation/bloc/allowance_simulator_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/child_allowance_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/child_detail_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/child_settings_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/children_list_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/family_role_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/link_child_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/link_to_parent_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/parent_wallet_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/request_money_cubit.dart';
+import '../../features/family_allowance/presentation/bloc/requests_inbox_cubit.dart';
+import '../../features/family_allowance/presentation/pages/child/child_allowance_home_page.dart';
+import '../../features/family_allowance/presentation/pages/child/child_transactions_page.dart';
+import '../../features/family_allowance/presentation/pages/child/link_to_parent_scan_page.dart';
+import '../../features/family_allowance/presentation/pages/child/request_money_page.dart';
+import '../../features/family_allowance/presentation/pages/dev/allowance_simulator_page.dart';
+import '../../features/family_allowance/presentation/pages/parent/add_child_qr_page.dart';
+import '../../features/family_allowance/presentation/pages/parent/child_detail_page.dart';
+import '../../features/family_allowance/presentation/pages/parent/child_transactions_page.dart';
+import '../../features/family_allowance/presentation/pages/parent/request_sheet.dart';
+import '../../features/family_allowance/presentation/pages/parent/requests_inbox_page.dart';
+import '../../features/family_allowance/presentation/pages/parent/child_settings_page.dart';
+import '../../features/family_allowance/presentation/pages/wallet_entry_page.dart';
 
 /// `chatRoom`'s `extra` payload when the caller also wants to hand the
 /// screen a draft message (e.g. the map's "invite to share location" flow) —
@@ -193,6 +218,30 @@ class AppRouterName {
   static const String walletPaymentStatus = '/wallet/payment-status';
   static const String walletScanner = '/wallet/scanner';
   static const String walletNotifications = '/wallet/notifications';
+
+  // 026 kids allowance (FR-076). The static `add` and `requests` routes must
+  // stay above `:childId`, or go_router would read them as a child id.
+  static const String walletChildrenAdd = '/wallet/children/add';
+  static const String walletRequests = '/wallet/children/requests';
+  static const String walletRequest = '/wallet/children/requests/:requestId';
+  static const String walletChildDetail = '/wallet/children/:childId';
+  static const String walletChildSettings = '/wallet/children/:childId/settings';
+  static const String walletChildTransactions = '/wallet/children/:childId/transactions';
+  static const String walletAllowanceLink = '/wallet/allowance/link';
+  static const String walletAllowanceTransactions = '/wallet/allowance/transactions';
+  static const String walletAllowanceRequest = '/wallet/allowance/request';
+
+  /// FR-060: hidden simulator, registered only with `ENABLE_DEV_TOOLS`.
+  static const String walletDevSimulator = '/wallet/dev/allowance-simulator';
+
+  static String walletChildPath(String childId) =>
+      '/wallet/children/${Uri.encodeComponent(childId)}';
+  static String walletChildSettingsPath(String childId) =>
+      '${walletChildPath(childId)}/settings';
+  static String walletChildTransactionsPath(String childId) =>
+      '${walletChildPath(childId)}/transactions';
+  static String walletRequestPath(String requestId) =>
+      '/wallet/children/requests/${Uri.encodeComponent(requestId)}';
 }
 
 final GlobalKey<NavigatorState> globalNavigatorKey =
@@ -215,6 +264,10 @@ Future<void> handleInitialNotification() async {
   if (message == null) return;
 
   final type = message.data['type'] as String?;
+  if (type != null && type.startsWith('allowance.')) {
+    await navigateToAllowanceNotification(Map<String, dynamic>.from(message.data));
+    return;
+  }
   if (type == 'statusReaction') {
     final statusId = message.data['statusId'] as String?;
     if (statusId != null) await navigateToStatusReaction(statusId);
@@ -289,6 +342,29 @@ Future<void> navigateToReelsNotification(String payload) async {
   } else if (payload.startsWith('reel:')) {
     appRouter.push('/reels/${payload.substring('reel:'.length)}');
   }
+}
+
+/// Tap routing for `allowance.*` pushes (contracts/push-notifications.md).
+/// A child always lands on the allowance home (FR-076). A parent lands on:
+///  - `allowance.requestCreated` → the request sheet (2 taps to answer, SC-003;
+///    this is also the Android path for FR-053);
+///  - any other push that names a child (purchase, payout, top-up…) → that child;
+///  - otherwise the wallet.
+String allowanceRouteFor(Map<String, dynamic> data, FamilyRole role) {
+  if (role == FamilyRole.child) return AppRouterName.wallet;
+  final type = data['type']?.toString();
+  final childId = data['childId']?.toString();
+  final requestId = data['requestId']?.toString();
+  if (type == 'allowance.requestCreated' && requestId != null && requestId.isNotEmpty) {
+    return AppRouterName.walletRequestPath(requestId);
+  }
+  if (childId != null && childId.isNotEmpty) return AppRouterName.walletChildPath(childId);
+  return AppRouterName.wallet;
+}
+
+Future<void> navigateToAllowanceNotification(Map<String, dynamic> data) async {
+  final role = (await getIt<AllowanceLocalDataSource>().getFamilyState()).role;
+  appRouter.push(allowanceRouteFor(data, role));
 }
 
 final GoRouter appRouter = GoRouter(
@@ -896,7 +972,98 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRouterName.wallet,
-      builder: (context, state) => const WalletHomeScreen(),
+      builder: (context, state) => BlocProvider.value(
+        value: getIt<FamilyRoleCubit>(),
+        child: WalletEntryPage(
+          childHomeBuilder: (_) => BlocProvider(
+            create: (_) => getIt<ChildAllowanceCubit>()..start(),
+            child: const ChildAllowanceHomePage(),
+          ),
+          walletBuilder: (_) => MultiBlocProvider(
+            providers: [
+              BlocProvider(create: (_) => getIt<ChildrenListCubit>()..start()),
+              BlocProvider(create: (_) => getIt<ParentWalletCubit>()..start()),
+            ],
+            child: const WalletHomeScreen(),
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.walletChildrenAdd,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<LinkChildCubit>()..start(),
+        child: const AddChildQrPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.walletRequests,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<RequestsInboxCubit>()..start(),
+        child: const RequestsInboxPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.walletRequest,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<RequestsInboxCubit>()
+          ..start()
+          ..open(state.pathParameters['requestId'] ?? ''),
+        child: const RequestSheet(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.walletChildSettings,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<ChildSettingsCubit>()
+          ..load(state.pathParameters['childId'] ?? ''),
+        child: const ChildSettingsPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.walletChildTransactions,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<ChildDetailCubit>()
+          ..load(state.pathParameters['childId'] ?? ''),
+        child: const ParentChildTransactionsPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.walletChildDetail,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<ChildDetailCubit>()
+          ..load(state.pathParameters['childId'] ?? ''),
+        child: const ChildDetailPage(),
+      ),
+    ),
+    if (AppConstants.kDevTools)
+      GoRoute(
+        path: AppRouterName.walletDevSimulator,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<AllowanceSimulatorCubit>()..start(),
+          child: const AllowanceSimulatorPage(),
+        ),
+      ),
+    GoRoute(
+      path: AppRouterName.walletAllowanceTransactions,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<ChildAllowanceCubit>()..start(),
+        child: const ChildTransactionsPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.walletAllowanceRequest,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<RequestMoneyCubit>()..start(),
+        child: const RequestMoneyPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.walletAllowanceLink,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<LinkToParentCubit>(),
+        child: const LinkToParentScanPage(),
+      ),
     ),
     GoRoute(
       path: AppRouterName.walletProfile,

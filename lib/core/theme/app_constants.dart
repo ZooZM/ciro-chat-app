@@ -22,6 +22,12 @@ class AppConstants {
         defaultValue: 'wss://ciro-chat-qc2pe2cz.livekit.cloud',
       );
 
+  static const bool kDevTools = bool.fromEnvironment('ENABLE_DEV_TOOLS');
+
+  static const String devAdminApiKey = String.fromEnvironment(
+    'DEV_ADMIN_API_KEY',
+  );
+
   // ── Spacing ───────────────────────────────────────────────────────────────
 
   static const double spacingXs = 4.0;
@@ -98,7 +104,7 @@ class AppConstants {
     minimumSize: const Size.fromHeight(52),
     shape: const StadiumBorder(),
     elevation: elevationSm,
-    shadowColor: AppColors.primary.withOpacity(0.4),
+    shadowColor: AppColors.primary.withValues(alpha: 0.4),
     padding: const EdgeInsets.symmetric(horizontal: spacingLg),
   );
 
@@ -158,7 +164,7 @@ class AppConstants {
 
   static List<BoxShadow> get cardShadow => [
     BoxShadow(
-      color: Colors.black.withOpacity(0.06),
+      color: Colors.black.withValues(alpha: 0.06),
       blurRadius: 12,
       offset: const Offset(0, 4),
     ),
@@ -166,7 +172,7 @@ class AppConstants {
 
   static List<BoxShadow> get buttonShadow => [
     BoxShadow(
-      color: AppColors.primary.withOpacity(0.35),
+      color: AppColors.primary.withValues(alpha: 0.35),
       blurRadius: 10,
       offset: const Offset(0, 4),
     ),

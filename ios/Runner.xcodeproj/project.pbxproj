@@ -7,21 +7,52 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		07220E0615A8450CFF275AC9 /* RequestMoreFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D789800AF187E65364A1623B /* RequestMoreFlow.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		1CCF955A06ADCB0D6F90B559 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1EABFCE4417E75ED2881AE28 /* Foundation.framework */; };
+		22A570BD5C372E47E6E5E8BB /* AllowanceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F976ABAFD3C6560603BFF75 /* AllowanceModels.swift */; };
+		2BB9751EA4CDD70F3F9D2A9F /* AllowanceModelsDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D989B8A5DF35F472D15183A6 /* AllowanceModelsDecodingTests.swift */; };
+		2C6729992DD6C85377F61503 /* NotificationActionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92E60A72B467C565FC39AE6 /* NotificationActionBridge.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		3FFA01861EE50AE04B817316 /* WatchAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFA305F4F4B062D910FE4CB /* WatchAppDelegate.swift */; };
+		412A807567DB6467B8ED0041 /* CiroTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0406A4B5F413D66F8A16659 /* CiroTheme.swift */; };
+		419D9D327B5E3B260454E5AC /* SignedOutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ED43B66F5F714147B37C505 /* SignedOutView.swift */; };
+		43052D03169CD6C49C0AAE8D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1EABFCE4417E75ED2881AE28 /* Foundation.framework */; };
+		434BB42D1937682623D25992 /* CiroComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E9A53645EC1C26B89783B59 /* CiroComplication.swift */; };
+		43F5A40669552FA485948616 /* MoneyFormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10665847FD3FE22B0DADCE86 /* MoneyFormattingTests.swift */; };
+		4A878928227B3A10F33DC7A6 /* CiroTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0406A4B5F413D66F8A16659 /* CiroTheme.swift */; };
+		4A87D055F5FF98C9CC7DF89A /* AllowanceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F976ABAFD3C6560603BFF75 /* AllowanceModels.swift */; };
+		5703F6CE0FF27D06A3512E62 /* WatchSessionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52AE63624F52264005C4A485 /* WatchSessionBridge.swift */; };
+		610DED36422BE46C431F6A4A /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86C12BAD617C02361C38AA0A /* SnapshotStore.swift */; };
 		6C31B8E92FC4998700B4588D /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C31B8E82FC4998700B4588D /* ReplayKit.framework */; };
 		6C31B8F32FC4998800B4588D /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C31B8E82FC4998700B4588D /* ReplayKit.framework */; };
 		6C31B8F52FC4998800B4588D /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C31B8F42FC4998800B4588D /* UIKit.framework */; };
 		6C31B8FC2FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6C31B8F22FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6C31B8FF2FC4998800B4588D /* ScreenShareBroadcast.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6C31B8E72FC4998700B4588D /* ScreenShareBroadcast.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6C735F9030AEE4320072107B /* CiroWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 6C735F8630AEE42C0072107B /* CiroWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6D0B8182F53C3D4E72554158 /* KeychainTokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6AB5EA7E4779D18C9110D79 /* KeychainTokenStore.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
+		86A6E03CD28EC6B3A2E123FF /* TransactionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8026ED3456CA5F3EA45B3EFF /* TransactionsView.swift */; };
+		874A6EF09CCF9276B2AF715A /* TokenRefresher.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA83532FEB4DBF1C611F4099 /* TokenRefresher.swift */; };
+		89CE1AEC39355A23DF028BA6 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85925C35767C12DCF0E91FA7 /* HomeView.swift */; };
+		8C37E8E3A68DC454543D7622 /* TokenRefresherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A4DF378F313A9BC601F0F8 /* TokenRefresherTests.swift */; };
+		8EEC35403C7D119BA731882E /* AllowanceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15686CEFAF62B0454C024598 /* AllowanceStore.swift */; };
 		950DD400BF827F8E31700AAF /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4534E00523AAAF0D9EC511C5 /* GoogleService-Info.plist */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		A1324ED27C5DC131E0D2BD21 /* APIAllowanceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECAC7F16DE70DA96343DE04A /* APIAllowanceService.swift */; };
+		B963889C96275CE83702E45B /* CiroComplication.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1FA24C81E110B1D57B398EA /* CiroComplication.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BEB9063D37EF1A9BBC17990D /* CiroWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0F82308204BA20816E5D8C6 /* CiroWatchApp.swift */; };
+		C210FAD660EBE926C92AF6C6 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6ABB8B5EEB2498217C69E34E /* Localizable.strings */; };
 		CF311EEEA025C42E80FB6EEB /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9EC18B31C4933C24B9443ADE /* Pods_Runner.framework */; };
+		D68428AFB3B8E173CB26D58F /* PhoneSessionReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E214A5E174D6E1FFBD964B /* PhoneSessionReceiver.swift */; };
+		D6C703D6F0828DAAC392BBF2 /* AllowanceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A361C1259D3CDAB091987A0 /* AllowanceService.swift */; };
+		E038B972CA808B8BC248E021 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 397DD610AE1B2FEB4ACB954B /* APIClient.swift */; };
+		E6DC323BF1023B804E6B1358 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6ABB8B5EEB2498217C69E34E /* Localizable.strings */; };
 		E8D89C1CA9CB94E1BAE4805E /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BEC8316312FFEB53F5F872D2 /* Pods_RunnerTests.framework */; };
+		F7E2B5DDA1D03F789F1422EA /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86C12BAD617C02361C38AA0A /* SnapshotStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,6 +62,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
+		};
+		35AE33946714BB724E3888B4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6C735F8530AEE42C0072107B;
+			remoteInfo = "CiroWatch Watch App";
 		};
 		6C31B8FA2FC4998800B4588D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -46,9 +84,34 @@
 			remoteGlobalIDString = 6C31B8E62FC4998700B4588D;
 			remoteInfo = ScreenShareBroadcast;
 		};
+		6C735F8E30AEE4320072107B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6C735F8530AEE42C0072107B;
+			remoteInfo = "CiroWatch Watch App";
+		};
+		867227B394C5AB24D28E45D8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A431B65FC4090D9A754033E6;
+			remoteInfo = CiroComplication;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		3895298E8327F3A3798FEF1A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B963889C96275CE83702E45B /* CiroComplication.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		6C31B9002FC4998800B4588D /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -59,6 +122,17 @@
 				6C31B8FC2FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C735F9130AEE4320072107B /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				6C735F9030AEE4320072107B /* CiroWatch Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
@@ -74,24 +148,46 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		07A65F3328B99378F0814E0E /* CiroWatch.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CiroWatch.entitlements; sourceTree = "<group>"; };
+		0B6E2254EDE2299B4A79B066 /* CiroWatch Watch AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "CiroWatch Watch AppTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0F86726F44E98851835D1999 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
+		10665847FD3FE22B0DADCE86 /* MoneyFormattingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MoneyFormattingTests.swift; sourceTree = "<group>"; };
 		13CF030F1E8C315C19882BEB /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		15686CEFAF62B0454C024598 /* AllowanceStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllowanceStore.swift; sourceTree = "<group>"; };
+		1C04F8CC97C43576085EC1BD /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		1EABFCE4417E75ED2881AE28 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		1ED43B66F5F714147B37C505 /* SignedOutView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SignedOutView.swift; sourceTree = "<group>"; };
+		1F976ABAFD3C6560603BFF75 /* AllowanceModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllowanceModels.swift; sourceTree = "<group>"; };
+		31A4DF378F313A9BC601F0F8 /* TokenRefresherTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TokenRefresherTests.swift; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		35877FE61D46EAF6BED8ED72 /* CiroComplication.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CiroComplication.entitlements; sourceTree = "<group>"; };
+		397DD610AE1B2FEB4ACB954B /* APIClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		3E9A53645EC1C26B89783B59 /* CiroComplication.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CiroComplication.swift; sourceTree = "<group>"; };
+		3ED7B74E22D3E759760E1D38 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4534E00523AAAF0D9EC511C5 /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Runner/GoogleService-Info.plist"; sourceTree = "<group>"; };
+		52AE63624F52264005C4A485 /* WatchSessionBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSessionBridge.swift; sourceTree = "<group>"; };
+		59E214A5E174D6E1FFBD964B /* PhoneSessionReceiver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoneSessionReceiver.swift; sourceTree = "<group>"; };
 		6C31B8E72FC4998700B4588D /* ScreenShareBroadcast.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenShareBroadcast.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C31B8E82FC4998700B4588D /* ReplayKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = System/Library/Frameworks/ReplayKit.framework; sourceTree = SDKROOT; };
 		6C31B8F22FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenShareBroadcastSetupUI.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C31B8F42FC4998800B4588D /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		6C31B90B2FC49A6800B4588D /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
+		6C735F8630AEE42C0072107B /* CiroWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "CiroWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		6FFA305F4F4B062D910FE4CB /* WatchAppDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchAppDelegate.swift; sourceTree = "<group>"; };
+		71B29989575ECA355DE7A6DC /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		8026ED3456CA5F3EA45B3EFF /* TransactionsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransactionsView.swift; sourceTree = "<group>"; };
 		8326DBC98D8371E12D22BA08 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 		84856BF41EB3689B08F79C1B /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
+		85925C35767C12DCF0E91FA7 /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		86C12BAD617C02361C38AA0A /* SnapshotStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapshotStore.swift; sourceTree = "<group>"; };
+		8A361C1259D3CDAB091987A0 /* AllowanceService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllowanceService.swift; sourceTree = "<group>"; };
 		8C6BC6E604EFCB096EAED992 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
@@ -102,7 +198,19 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9EC18B31C4933C24B9443ADE /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6538C5A9E5049D9D56DB928 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
+		B0F82308204BA20816E5D8C6 /* CiroWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CiroWatchApp.swift; sourceTree = "<group>"; };
+		B1FA24C81E110B1D57B398EA /* CiroComplication.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CiroComplication.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B92E60A72B467C565FC39AE6 /* NotificationActionBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationActionBridge.swift; sourceTree = "<group>"; };
 		BEC8316312FFEB53F5F872D2 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		C6AB5EA7E4779D18C9110D79 /* KeychainTokenStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeychainTokenStore.swift; sourceTree = "<group>"; };
+		CA83532FEB4DBF1C611F4099 /* TokenRefresher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TokenRefresher.swift; sourceTree = "<group>"; };
+		CBC3252D10B585A0D075C061 /* Watch.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Watch.xcconfig; sourceTree = "<group>"; };
+		D789800AF187E65364A1623B /* RequestMoreFlow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RequestMoreFlow.swift; sourceTree = "<group>"; };
+		D989B8A5DF35F472D15183A6 /* AllowanceModelsDecodingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllowanceModelsDecodingTests.swift; sourceTree = "<group>"; };
+		E1A837F5574A6D429D8DE556 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; path = README.md; sourceTree = "<group>"; };
+		ECAC7F16DE70DA96343DE04A /* APIAllowanceService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIAllowanceService.swift; sourceTree = "<group>"; };
+		F0406A4B5F413D66F8A16659 /* CiroTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CiroTheme.swift; sourceTree = "<group>"; };
+		F893B8B0386BF9D58AAB8B39 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -147,9 +255,28 @@
 			path = ScreenShareBroadcastSetupUI;
 			sourceTree = "<group>";
 		};
+		6C735F8730AEE42D0072107B /* CiroWatch Watch App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = "CiroWatch Watch App";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		4D1C9409881FAA75115709FD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1CCF955A06ADCB0D6F90B559 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		6C31B8E42FC4998700B4588D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -164,6 +291,13 @@
 			files = (
 				6C31B8F32FC4998800B4588D /* ReplayKit.framework in Frameworks */,
 				6C31B8F52FC4998800B4588D /* UIKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C735F8330AEE42C0072107B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -183,9 +317,38 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D00073B3A55E02420BCFB66D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				43052D03169CD6C49C0AAE8D /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		02D8844B566DE2F8949082E2 /* Complication */ = {
+			isa = PBXGroup;
+			children = (
+				3E9A53645EC1C26B89783B59 /* CiroComplication.swift */,
+				F893B8B0386BF9D58AAB8B39 /* Info.plist */,
+				35877FE61D46EAF6BED8ED72 /* CiroComplication.entitlements */,
+			);
+			name = Complication;
+			path = Complication;
+			sourceTree = "<group>";
+		};
+		211133996327241E96D6FBF3 /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				C6AB5EA7E4779D18C9110D79 /* KeychainTokenStore.swift */,
+				59E214A5E174D6E1FFBD964B /* PhoneSessionReceiver.swift */,
+			);
+			name = Auth;
+			path = Auth;
+			sourceTree = "<group>";
+		};
 		2E9E736CF34949645D95CA73 /* Pods */ = {
 			isa = PBXGroup;
 			children = (
@@ -199,12 +362,56 @@
 			path = Pods;
 			sourceTree = "<group>";
 		};
+		32A05A4C6E6CF9CD39D5BDAF /* App */ = {
+			isa = PBXGroup;
+			children = (
+				8A361C1259D3CDAB091987A0 /* AllowanceService.swift */,
+				15686CEFAF62B0454C024598 /* AllowanceStore.swift */,
+				211133996327241E96D6FBF3 /* Auth */,
+				B0F82308204BA20816E5D8C6 /* CiroWatchApp.swift */,
+				83C8BE551833ED976A603C98 /* Networking */,
+				E9726A3EC0F34AB49EF53E33 /* Push */,
+				CD6FD0D89E0347A0F5B0D381 /* Views */,
+			);
+			name = App;
+			path = App;
+			sourceTree = "<group>";
+		};
 		331C8082294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 			);
 			path = RunnerTests;
+			sourceTree = "<group>";
+		};
+		342BA964A108A0D083072238 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				CBC3252D10B585A0D075C061 /* Watch.xcconfig */,
+			);
+			name = Config;
+			path = Config;
+			sourceTree = "<group>";
+		};
+		83C8BE551833ED976A603C98 /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				ECAC7F16DE70DA96343DE04A /* APIAllowanceService.swift */,
+				397DD610AE1B2FEB4ACB954B /* APIClient.swift */,
+				CA83532FEB4DBF1C611F4099 /* TokenRefresher.swift */,
+			);
+			name = Networking;
+			path = Networking;
+			sourceTree = "<group>";
+		};
+		8A1992C11DA30F1BC9B5CC45 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				6ABB8B5EEB2498217C69E34E /* Localizable.strings */,
+			);
+			name = Resources;
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		8FFC0E674585AE535E72B113 /* Frameworks */ = {
@@ -214,6 +421,7 @@
 				BEC8316312FFEB53F5F872D2 /* Pods_RunnerTests.framework */,
 				6C31B8E82FC4998700B4588D /* ReplayKit.framework */,
 				6C31B8F42FC4998800B4588D /* UIKit.framework */,
+				DE9DB9A020C366AB5A30FE3E /* watchOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -236,11 +444,13 @@
 				97C146F01CF9000F007C117D /* Runner */,
 				6C31B8EA2FC4998700B4588D /* ScreenShareBroadcast */,
 				6C31B8F62FC4998800B4588D /* ScreenShareBroadcastSetupUI */,
+				6C735F8730AEE42D0072107B /* CiroWatch Watch App */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				2E9E736CF34949645D95CA73 /* Pods */,
 				8FFC0E674585AE535E72B113 /* Frameworks */,
 				4534E00523AAAF0D9EC511C5 /* GoogleService-Info.plist */,
+				ECA78895E454B733CA493AFC /* CiroWatch */,
 			);
 			sourceTree = "<group>";
 		};
@@ -251,6 +461,9 @@
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				6C31B8E72FC4998700B4588D /* ScreenShareBroadcast.appex */,
 				6C31B8F22FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex */,
+				6C735F8630AEE42C0072107B /* CiroWatch Watch App.app */,
+				B1FA24C81E110B1D57B398EA /* CiroComplication.appex */,
+				0B6E2254EDE2299B4A79B066 /* CiroWatch Watch AppTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -267,8 +480,78 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				52AE63624F52264005C4A485 /* WatchSessionBridge.swift */,
+				B92E60A72B467C565FC39AE6 /* NotificationActionBridge.swift */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		CD6FD0D89E0347A0F5B0D381 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				85925C35767C12DCF0E91FA7 /* HomeView.swift */,
+				D789800AF187E65364A1623B /* RequestMoreFlow.swift */,
+				1ED43B66F5F714147B37C505 /* SignedOutView.swift */,
+				8026ED3456CA5F3EA45B3EFF /* TransactionsView.swift */,
+			);
+			name = Views;
+			path = Views;
+			sourceTree = "<group>";
+		};
+		D6F52C81BB151EAAC474F008 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				1F976ABAFD3C6560603BFF75 /* AllowanceModels.swift */,
+				F0406A4B5F413D66F8A16659 /* CiroTheme.swift */,
+				86C12BAD617C02361C38AA0A /* SnapshotStore.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		DE9DB9A020C366AB5A30FE3E /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				1EABFCE4417E75ED2881AE28 /* Foundation.framework */,
+			);
+			name = watchOS;
+			sourceTree = "<group>";
+		};
+		E9726A3EC0F34AB49EF53E33 /* Push */ = {
+			isa = PBXGroup;
+			children = (
+				6FFA305F4F4B062D910FE4CB /* WatchAppDelegate.swift */,
+			);
+			name = Push;
+			path = Push;
+			sourceTree = "<group>";
+		};
+		ECA78895E454B733CA493AFC /* CiroWatch */ = {
+			isa = PBXGroup;
+			children = (
+				D6F52C81BB151EAAC474F008 /* Shared */,
+				32A05A4C6E6CF9CD39D5BDAF /* App */,
+				02D8844B566DE2F8949082E2 /* Complication */,
+				F6707824FF899E95FEDC4A95 /* Tests */,
+				342BA964A108A0D083072238 /* Config */,
+				3ED7B74E22D3E759760E1D38 /* Info.plist */,
+				07A65F3328B99378F0814E0E /* CiroWatch.entitlements */,
+				E1A837F5574A6D429D8DE556 /* README.md */,
+				8A1992C11DA30F1BC9B5CC45 /* Resources */,
+			);
+			name = CiroWatch;
+			path = CiroWatch;
+			sourceTree = "<group>";
+		};
+		F6707824FF899E95FEDC4A95 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				D989B8A5DF35F472D15183A6 /* AllowanceModelsDecodingTests.swift */,
+				10665847FD3FE22B0DADCE86 /* MoneyFormattingTests.swift */,
+				31A4DF378F313A9BC601F0F8 /* TokenRefresherTests.swift */,
+			);
+			name = Tests;
+			path = Tests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -333,6 +616,28 @@
 			productReference = 6C31B8F22FC4998800B4588D /* ScreenShareBroadcastSetupUI.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		6C735F8530AEE42C0072107B /* CiroWatch Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6C735F9530AEE4320072107B /* Build configuration list for PBXNativeTarget "CiroWatch Watch App" */;
+			buildPhases = (
+				6C735F8230AEE42C0072107B /* Sources */,
+				6C735F8330AEE42C0072107B /* Frameworks */,
+				6C735F8430AEE42C0072107B /* Resources */,
+				3895298E8327F3A3798FEF1A /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DE680FFC1DC92CB46513A952 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				6C735F8730AEE42D0072107B /* CiroWatch Watch App */,
+			);
+			name = "CiroWatch Watch App";
+			productName = "CiroWatch Watch App";
+			productReference = 6C735F8630AEE42C0072107B /* CiroWatch Watch App.app */;
+			productType = "com.apple.product-type.application";
+		};
 		97C146ED1CF9000F007C117D /* Runner */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
@@ -344,6 +649,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				6C31B9002FC4998800B4588D /* Embed Foundation Extensions */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				6C735F9130AEE4320072107B /* Embed Watch Content */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				65FF9E9B18CE04D2A4B1893E /* [CP] Embed Pods Frameworks */,
 				22293430A740BEF9307E9573 /* [CP] Copy Pods Resources */,
@@ -353,11 +659,47 @@
 			dependencies = (
 				6C31B8FB2FC4998800B4588D /* PBXTargetDependency */,
 				6C31B8FE2FC4998800B4588D /* PBXTargetDependency */,
+				6C735F8F30AEE4320072107B /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A431B65FC4090D9A754033E6 /* CiroComplication */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B19266EF0ACE31535F6939 /* Build configuration list for PBXNativeTarget "CiroComplication" */;
+			buildPhases = (
+				8BD5E374D15C00AEFC88B918 /* Sources */,
+				D00073B3A55E02420BCFB66D /* Frameworks */,
+				871E9F26DC1F0C14FA74C73E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CiroComplication;
+			productName = CiroComplication;
+			productReference = B1FA24C81E110B1D57B398EA /* CiroComplication.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F6EC0BECDA4AE0358028E88F /* CiroWatch Watch AppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 61F3BE3C0F7FB8B5B74409C4 /* Build configuration list for PBXNativeTarget "CiroWatch Watch AppTests" */;
+			buildPhases = (
+				4A0A162F7DD4D3A423F56209 /* Sources */,
+				4D1C9409881FAA75115709FD /* Frameworks */,
+				F8A3DBCF959F31B7866C6542 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6C3026E4062E7F562BCB7A50 /* PBXTargetDependency */,
+			);
+			name = "CiroWatch Watch AppTests";
+			productName = "CiroWatch Watch AppTests";
+			productReference = 0B6E2254EDE2299B4A79B066 /* CiroWatch Watch AppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -380,6 +722,9 @@
 					6C31B8F12FC4998800B4588D = {
 						CreatedOnToolsVersion = 26.5;
 					};
+					6C735F8530AEE42C0072107B = {
+						CreatedOnToolsVersion = 26.5;
+					};
 					97C146ED1CF9000F007C117D = {
 						CreatedOnToolsVersion = 7.3.1;
 						LastSwiftMigration = 1100;
@@ -393,6 +738,7 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			productRefGroup = 97C146EF1CF9000F007C117D /* Products */;
@@ -403,6 +749,9 @@
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				6C31B8E62FC4998700B4588D /* ScreenShareBroadcast */,
 				6C31B8F12FC4998800B4588D /* ScreenShareBroadcastSetupUI */,
+				6C735F8530AEE42C0072107B /* CiroWatch Watch App */,
+				A431B65FC4090D9A754033E6 /* CiroComplication */,
+				F6EC0BECDA4AE0358028E88F /* CiroWatch Watch AppTests */,
 			);
 		};
 /* End PBXProject section */
@@ -429,6 +778,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6C735F8430AEE42C0072107B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E6DC323BF1023B804E6B1358 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		871E9F26DC1F0C14FA74C73E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C210FAD660EBE926C92AF6C6 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EC1CF9000F007C117D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -438,6 +803,13 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				950DD400BF827F8E31700AAF /* GoogleService-Info.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F8A3DBCF959F31B7866C6542 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -564,6 +936,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4A0A162F7DD4D3A423F56209 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2BB9751EA4CDD70F3F9D2A9F /* AllowanceModelsDecodingTests.swift in Sources */,
+				43F5A40669552FA485948616 /* MoneyFormattingTests.swift in Sources */,
+				8C37E8E3A68DC454543D7622 /* TokenRefresherTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		6C31B8E32FC4998700B4588D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -578,12 +960,48 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6C735F8230AEE42C0072107B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A87D055F5FF98C9CC7DF89A /* AllowanceModels.swift in Sources */,
+				412A807567DB6467B8ED0041 /* CiroTheme.swift in Sources */,
+				F7E2B5DDA1D03F789F1422EA /* SnapshotStore.swift in Sources */,
+				D6C703D6F0828DAAC392BBF2 /* AllowanceService.swift in Sources */,
+				8EEC35403C7D119BA731882E /* AllowanceStore.swift in Sources */,
+				6D0B8182F53C3D4E72554158 /* KeychainTokenStore.swift in Sources */,
+				D68428AFB3B8E173CB26D58F /* PhoneSessionReceiver.swift in Sources */,
+				BEB9063D37EF1A9BBC17990D /* CiroWatchApp.swift in Sources */,
+				A1324ED27C5DC131E0D2BD21 /* APIAllowanceService.swift in Sources */,
+				E038B972CA808B8BC248E021 /* APIClient.swift in Sources */,
+				874A6EF09CCF9276B2AF715A /* TokenRefresher.swift in Sources */,
+				3FFA01861EE50AE04B817316 /* WatchAppDelegate.swift in Sources */,
+				89CE1AEC39355A23DF028BA6 /* HomeView.swift in Sources */,
+				07220E0615A8450CFF275AC9 /* RequestMoreFlow.swift in Sources */,
+				419D9D327B5E3B260454E5AC /* SignedOutView.swift in Sources */,
+				86A6E03CD28EC6B3A2E123FF /* TransactionsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8BD5E374D15C00AEFC88B918 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				22A570BD5C372E47E6E5E8BB /* AllowanceModels.swift in Sources */,
+				4A878928227B3A10F33DC7A6 /* CiroTheme.swift in Sources */,
+				610DED36422BE46C431F6A4A /* SnapshotStore.swift in Sources */,
+				434BB42D1937682623D25992 /* CiroComplication.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EA1CF9000F007C117D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
+				5703F6CE0FF27D06A3512E62 /* WatchSessionBridge.swift in Sources */,
+				2C6729992DD6C85377F61503 /* NotificationActionBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -595,6 +1013,12 @@
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
 		};
+		6C3026E4062E7F562BCB7A50 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "CiroWatch Watch App";
+			target = 6C735F8530AEE42C0072107B /* CiroWatch Watch App */;
+			targetProxy = 35AE33946714BB724E3888B4 /* PBXContainerItemProxy */;
+		};
 		6C31B8FB2FC4998800B4588D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 6C31B8F12FC4998800B4588D /* ScreenShareBroadcastSetupUI */;
@@ -605,9 +1029,29 @@
 			target = 6C31B8E62FC4998700B4588D /* ScreenShareBroadcast */;
 			targetProxy = 6C31B8FD2FC4998800B4588D /* PBXContainerItemProxy */;
 		};
+		6C735F8F30AEE4320072107B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6C735F8530AEE42C0072107B /* CiroWatch Watch App */;
+			targetProxy = 6C735F8E30AEE4320072107B /* PBXContainerItemProxy */;
+		};
+		DE680FFC1DC92CB46513A952 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = CiroComplication;
+			target = A431B65FC4090D9A754033E6 /* CiroComplication */;
+			targetProxy = 867227B394C5AB24D28E45D8 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
+		6ABB8B5EEB2498217C69E34E /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				71B29989575ECA355DE7A6DC /* en */,
+				1C04F8CC97C43576085EC1BD /* ar */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
 		97C146FA1CF9000F007C117D /* Main.storyboard */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -627,6 +1071,26 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		120741E2B62E4A8AD8EFB655 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CBC3252D10B585A0D075C061 /* Watch.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TY73VN2JFG;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CiroWatch Watch App.app/CiroWatch Watch App";
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
 		249021D3217E4FDB00AE95B9 /* Profile */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -753,6 +1217,34 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
+			};
+			name = Profile;
+		};
+		53FA7680EA5FF42AC289583F /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CBC3252D10B585A0D075C061 /* Watch.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CiroWatch/Complication/CiroComplication.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TY73VN2JFG;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CiroWatch/Complication/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ciro;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.CiroComplication;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Profile;
 		};
@@ -1011,6 +1503,178 @@
 			};
 			name = Profile;
 		};
+		6C735F9230AEE4320072107B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CBC3252D10B585A0D075C061 /* Watch.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = CiroWatch/CiroWatch.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TY73VN2JFG;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CiroWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ciro;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.cirochat.zooz.chinaparts;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		6C735F9330AEE4320072107B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CBC3252D10B585A0D075C061 /* Watch.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = CiroWatch/CiroWatch.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TY73VN2JFG;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CiroWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ciro;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.cirochat.zooz.chinaparts;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		6C735F9430AEE4320072107B /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CBC3252D10B585A0D075C061 /* Watch.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = CiroWatch/CiroWatch.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TY73VN2JFG;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CiroWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ciro;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.cirochat.zooz.chinaparts;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Profile;
+		};
+		74875A6F4AE39F73BDAA0AB2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CBC3252D10B585A0D075C061 /* Watch.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CiroWatch/Complication/CiroComplication.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TY73VN2JFG;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CiroWatch/Complication/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ciro;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.CiroComplication;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 		97C147031CF9000F007C117D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1177,6 +1841,75 @@
 			};
 			name = Release;
 		};
+		A020E465E70E0C2F5C824D81 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CBC3252D10B585A0D075C061 /* Watch.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CiroWatch/Complication/CiroComplication.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TY73VN2JFG;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CiroWatch/Complication/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ciro;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.CiroComplication;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		C04F40B8697134A9281C63D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CBC3252D10B585A0D075C061 /* Watch.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TY73VN2JFG;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CiroWatch Watch App.app/CiroWatch Watch App";
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		C155A5E1A86DBE38EBEA5B88 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CBC3252D10B585A0D075C061 /* Watch.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TY73VN2JFG;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cirochat.zooz.chinaparts.watchkitapp.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CiroWatch Watch App.app/CiroWatch Watch App";
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1186,6 +1919,16 @@
 				331C8088294A63A400263BE5 /* Debug */,
 				331C8089294A63A400263BE5 /* Release */,
 				331C808A294A63A400263BE5 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		61F3BE3C0F7FB8B5B74409C4 /* Build configuration list for PBXNativeTarget "CiroWatch Watch AppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C04F40B8697134A9281C63D9 /* Release */,
+				120741E2B62E4A8AD8EFB655 /* Debug */,
+				C155A5E1A86DBE38EBEA5B88 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1210,6 +1953,16 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		6C735F9530AEE4320072107B /* Build configuration list for PBXNativeTarget "CiroWatch Watch App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6C735F9230AEE4320072107B /* Debug */,
+				6C735F9330AEE4320072107B /* Release */,
+				6C735F9430AEE4320072107B /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		97C146E91CF9000F007C117D /* Build configuration list for PBXProject "Runner" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1226,6 +1979,16 @@
 				97C147061CF9000F007C117D /* Debug */,
 				97C147071CF9000F007C117D /* Release */,
 				249021D4217E4FDB00AE95B9 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B19266EF0ACE31535F6939 /* Build configuration list for PBXNativeTarget "CiroComplication" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				74875A6F4AE39F73BDAA0AB2 /* Release */,
+				A020E465E70E0C2F5C824D81 /* Debug */,
+				53FA7680EA5FF42AC289583F /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

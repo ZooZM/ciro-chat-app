@@ -33,9 +33,9 @@
 
 - [ ] **I. Clean Architecture**: Feature is split into `presentation`, `domain`, and `data` layers?
 - [ ] **II. State Management**: Uses `flutter_bloc` (Cubit preferred)? States extend `Equatable`?
-- [ ] **III. Offline-First**: Relational data uses `sqflite`? Key-value uses `Hive`?
+- [ ] **III. Offline-First**: Relational data uses `sqflite` (no Hive)? Chat messages queued offline and written optimistically? Money writes online-only (no offline queue, no optimistic write)?
 - [ ] **IV. Socket.io**: Real-time logic uses singleton `SocketService`? Events are idempotent?
-- [ ] **V. Teardown**: Proper `dispose`/`cancel` implemented? Logout sequence handled?
+- [ ] **V. Teardown**: Proper `dispose`/`cancel` implemented? Logout follows the V-A order, and any new step is added to V-A by a constitution amendment first?
 - [ ] **Code Quality**: Strict linting followed? Naming conventions (snake_case files) met?
 - [ ] **Error Handling**: Exceptions mapped to `Failure` classes in Data layer?
 

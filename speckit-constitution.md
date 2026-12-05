@@ -15,7 +15,9 @@
 1. On app start, `AuthCubit.verifyAuthStatus()` calls `_repository.checkAuthStatus()` — this is **local-only** (reads secure storage; makes no network call).
 2. If authenticated, reads the stored access token and calls `SocketService.connect(token)`.
 3. On successful OTP verification (`verifyOtp`), tokens are extracted from the server response and stored via `saveTokens`. Socket is then connected.
-4. On logout (`AuthCubit.logOut`): `ChatCubit.reset()` → `CallCubit.reset()` → `SocketService.disconnect()` → `PushNotificationService.dispose()` → `ChatLocalDataSource.clearAllData()` → `_repository.logout()`. This order is mandatory.
+4. On logout (`AuthCubit.logOut`): `ChatCubit.reset()` → `CallCubit.reset()` → `SocketService.disconnect()` → `PushNotificationService.dispose()` → `WatchSessionService.revokeAndClear()` → `ChatLocalDataSource.clearAllData()` → `AllowanceLocalDataSource.clearAll()` → `_repository.logout()`. This order is mandatory (constitution V-A, v1.4.0).
+   - `revokeAndClear()` needs the still-stored access token, so it runs before the tokens are deleted. It is best-effort: 3 s timeout, errors logged, logout continues. It does nothing on Android.
+   - `clearAll()` empties the allowance cache and emits empty values. **DO NOT** close its streams: the singleton is reused by the next login.
 
 ### HTTP Token Refresh
 - `DioClient` attaches `Bearer <accessToken>` to every request via `onRequest` interceptor.
@@ -194,6 +196,14 @@ Status can only **increase** (never regress). `handleMessageStatusUpdate` enforc
 
 **DO NOT** leave FCM subscriptions active after logout — the user would receive notifications for another user's session.
 
+### Watch session cleanup (mandatory, right after `dispose()`)
+`WatchSessionService.revokeAndClear()` must be called on logout, right after `PushNotificationService.dispose()`. It:
+1. Calls `DELETE /auth/device-sessions/watch` (3 s timeout, best-effort). The backend revokes the watch's session and deletes its `apns-watch` push tokens.
+2. Tells the paired Apple Watch to clear its stored tokens (WatchConnectivity `clear`).
+3. Deletes the `watchSessionMintedAt` flag from `SharedPreferences`.
+
+**DO NOT** skip the server-side revoke — the watch holds its own refresh token, and it would stay valid even after the phone logs out.
+
 ---
 
 ## 7. Base URL
@@ -224,6 +234,11 @@ All Dio instances must include `'ngrok-skip-browser-warning': 'true'` in headers
 - On network success: patch the bubble via `updateMessageMedia` or let `messageSent` promote the status.
 - On network failure: update status to `error` and show a retry option.
 - **DO NOT** wait for network confirmation before showing the message in the UI.
+
+### Online-only money writes
+- Writes that move money or change money controls run only while online: top-ups, pull-backs, "Pay now", money requests and their answers, allowance settings, card pause/resume.
+- **DO NOT** queue them offline or write them optimistically. When offline, tell the user the action needs a connection.
+- Their results reach SQLite only from the server's response or a socket event. Reads still come from SQLite as usual (constitution III, v1.4.0).
 
 ### Deduplication
 - `saveMessage` uses `INSERT OR REPLACE` with `ConflictAlgorithm.ignore` on `client_message_id`.

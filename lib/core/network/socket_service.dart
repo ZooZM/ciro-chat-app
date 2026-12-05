@@ -34,6 +34,43 @@ class SocketService {
     _userStatusListeners.remove(listener);
   }
 
+  // ── Kids allowance (026) — multicast, several Cubits listen at once ──────
+  final List<void Function(Map<String, dynamic> data)> _allowanceUpdatedListeners = [];
+  final List<void Function(Map<String, dynamic> data)> _allowanceRequestCreatedListeners = [];
+  final List<void Function(Map<String, dynamic> data)> _allowanceRequestResolvedListeners = [];
+  final List<void Function(Map<String, dynamic> data)> _familyLinkClaimedListeners = [];
+
+  void addAllowanceUpdatedListener(void Function(Map<String, dynamic> data) listener) =>
+      _allowanceUpdatedListeners.add(listener);
+  void removeAllowanceUpdatedListener(void Function(Map<String, dynamic> data) listener) =>
+      _allowanceUpdatedListeners.remove(listener);
+
+  void addAllowanceRequestCreatedListener(void Function(Map<String, dynamic> data) listener) =>
+      _allowanceRequestCreatedListeners.add(listener);
+  void removeAllowanceRequestCreatedListener(void Function(Map<String, dynamic> data) listener) =>
+      _allowanceRequestCreatedListeners.remove(listener);
+
+  void addAllowanceRequestResolvedListener(void Function(Map<String, dynamic> data) listener) =>
+      _allowanceRequestResolvedListeners.add(listener);
+  void removeAllowanceRequestResolvedListener(void Function(Map<String, dynamic> data) listener) =>
+      _allowanceRequestResolvedListeners.remove(listener);
+
+  void addFamilyLinkClaimedListener(void Function(Map<String, dynamic> data) listener) =>
+      _familyLinkClaimedListeners.add(listener);
+  void removeFamilyLinkClaimedListener(void Function(Map<String, dynamic> data) listener) =>
+      _familyLinkClaimedListeners.remove(listener);
+
+  void _dispatch(
+    List<void Function(Map<String, dynamic> data)> listeners,
+    dynamic data,
+  ) {
+    if (data == null || data is! Map) return;
+    final map = Map<String, dynamic>.from(data);
+    for (final listener in List.of(listeners)) {
+      listener(map);
+    }
+  }
+
   /// Fired when SERVER confirms it stored our message. pending → sent (1 grey tick)
   void Function(String clientMessageId, DateTime? createdAt)? onMessageSent;
 
@@ -468,6 +505,16 @@ class SocketService {
       if (chatRoomId.isEmpty) return;
       onScreenShareRejected?.call(chatRoomId, activeSharerUserId, activeSharerName, reason);
     });
+
+    // ── Kids allowance events (026, contracts/socket-events.md) ───────────
+    _socket?.on(SocketEvents.allowanceUpdated,
+        (data) => _dispatch(_allowanceUpdatedListeners, data));
+    _socket?.on(SocketEvents.allowanceRequestCreated,
+        (data) => _dispatch(_allowanceRequestCreatedListeners, data));
+    _socket?.on(SocketEvents.allowanceRequestResolved,
+        (data) => _dispatch(_allowanceRequestResolvedListeners, data));
+    _socket?.on(SocketEvents.familyLinkClaimed,
+        (data) => _dispatch(_familyLinkClaimedListeners, data));
 
     // ── Translation events ────────────────────────────────────────────────
     _socket?.on(SocketEvents.translationSubscribed, (data) {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
+import '../../../../core/di/injection.dart';
+import '../../../../core/services/push_notification_service.dart';
 
 class LanguageScreen extends StatefulWidget {
   const LanguageScreen({super.key});
@@ -51,6 +53,9 @@ class _LanguageScreenState extends State<LanguageScreen> {
           return InkWell(
             onTap: () {
               context.setLocale(Locale(lang['code']!));
+              getIt<PushNotificationService>()
+                  .updateLocale(lang['code']!)
+                  .ignore();
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),

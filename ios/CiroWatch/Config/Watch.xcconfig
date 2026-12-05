@@ -1,0 +1,7 @@
+// Shared by the three watch targets (app, complication, tests). Versions follow the
+// Flutter build so the watch app always matches the iPhone app: App Store validation
+// rejects a watch app or extension whose version differs from its companion.
+#include "../../Flutter/Generated.xcconfig"
+
+MARKETING_VERSION = $(FLUTTER_BUILD_NAME)
+CURRENT_PROJECT_VERSION = $(FLUTTER_BUILD_NUMBER)

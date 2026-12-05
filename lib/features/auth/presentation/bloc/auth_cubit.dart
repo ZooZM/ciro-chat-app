@@ -15,9 +15,13 @@ import '../../../map/presentation/bloc/map_cubit.dart';
 import '../../../video_call/presentation/bloc/call_cubit.dart';
 import '../../../call_recording/presentation/bloc/call_recording_cubit.dart';
 import '../../../chat/data/datasources/chat_local_data_source.dart';
+import '../../../family_allowance/data/datasources/allowance_local_data_source.dart';
+import '../../../family_allowance/data/realtime/allowance_realtime_sync.dart';
 import '../../../reels/presentation/bloc/reels_feed_bloc.dart';
 import '../../../reels/presentation/bloc/reels_interaction_cubit.dart';
 import '../../../../core/network/socket_service.dart';
+import '../../../../core/services/notification_action_service.dart';
+import '../../../../core/services/watch_session_service.dart';
 import '../../../../core/network/dio_client.dart' show globalOnUnauthorizedRedirect;
 import '../../../../core/di/injection.dart';
 import '../../../../core/services/push_notification_service.dart';
@@ -54,6 +58,8 @@ class AuthCubit extends Cubit<AuthState> {
           getIt<ChatCubit>().silentSyncContacts().ignore();
           getIt<PushNotificationService>().init().ignore();
           getIt<MapCubit>().refreshSession().ignore();
+          getIt<AllowanceRealtimeSync>().start();
+          getIt<NotificationActionService>().start().ignore();
         }
         emit(const Authenticated());
         return true;
@@ -154,6 +160,8 @@ class AuthCubit extends Cubit<AuthState> {
         getIt<ChatCubit>().silentSyncContacts().ignore();
         getIt<PushNotificationService>().init().ignore();
         getIt<MapCubit>().refreshSession().ignore();
+        getIt<AllowanceRealtimeSync>().start();
+        getIt<NotificationActionService>().start().ignore();
       }
 
       emit(Authenticated(userData: response));
@@ -175,11 +183,25 @@ class AuthCubit extends Cubit<AuthState> {
       getIt<ReelsInteractionCubit>().reset();
 
       // 2. Disconnect Network & unregister push
+      getIt<AllowanceRealtimeSync>().stop();
+      getIt<NotificationActionService>().stop();
       getIt<SocketService>().disconnect();
       await getIt<PushNotificationService>().dispose();
+      // V-A step 5 (constitution 1.4.0): revokes the watch session and clears
+      // the watch. It needs the access token, so it runs before the local
+      // data and the credentials are wiped. It never throws.
+      // Guarded as well: a bug here must never stop the data wipe below.
+      try {
+        await getIt<WatchSessionService>().revokeAndClear();
+      } catch (e) {
+        debugPrint('[AuthCubit] watch revokeAndClear failed (continuing logout): $e');
+      }
 
       // 3. Nuke Local Database
       await getIt<ChatLocalDataSource>().clearAllData();
+      // V-A step 7 (constitution 1.4.0): empties the allowance cache and
+      // pushes empty values to its streams, which resets FamilyRoleCubit.
+      await getIt<AllowanceLocalDataSource>().clearAll();
 
       // 4. Clear Secure Storage Credentials
       final result = await _repository.logout();

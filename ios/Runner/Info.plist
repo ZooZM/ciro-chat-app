@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>We need access to your media library to allow you to send media files in chats.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>We use Face ID to confirm money actions such as allowance top-ups and settings changes.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>We need camera access for video calls and to record reels.</string>
 	<key>NSContactsUsageDescription</key>

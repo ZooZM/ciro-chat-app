@@ -1,10 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 import '../di/injection.dart';
@@ -13,11 +14,14 @@ import '../routing/app_router.dart'
     show
         AppRouterName,
         appRouter,
+        globalNavigatorKey,
         handleInitialNotification,
+        navigateToAllowanceNotification,
         navigateToReelsNotification,
         navigateToStatusReaction;
 import '../services/callkit_service.dart';
 import '../../features/chat/presentation/bloc/chat_cubit.dart';
+import '../../features/family_allowance/data/realtime/allowance_realtime_sync.dart';
 
 /// FCM handler for terminated/background `call`-type messages. Runs in a
 /// SEPARATE isolate (U1 — FR-VoIP-12), so it MUST bootstrap Firebase before
@@ -43,7 +47,35 @@ class PushNotificationService {
   StreamSubscription<RemoteMessage>? _foregroundSub;
   StreamSubscription<RemoteMessage>? _notificationTapSub;
 
+  String? _lastToken;
+  String? _localeOverride;
+
+  static const String allowanceChannelId = 'allowance';
+  static const String _allowancePayloadPrefix = 'allowance:';
+
   PushNotificationService(this._dioClient);
+
+  static bool isAllowanceType(String? type) =>
+      type != null && type.startsWith('allowance.');
+
+  /// Backend renders allowance pushes in this language (research R12).
+  String get _currentLocale {
+    final override = _localeOverride;
+    if (override != null) return override;
+    final context = globalNavigatorKey.currentContext;
+    final code = context != null
+        ? EasyLocalization.of(context)?.locale.languageCode
+        : null;
+    return code == 'ar' ? 'ar' : 'en';
+  }
+
+  /// Re-registers the device token with the new language so server-rendered
+  /// allowance notifications follow the app language.
+  Future<void> updateLocale(String languageCode) async {
+    _localeOverride = languageCode == 'ar' ? 'ar' : 'en';
+    final token = _lastToken;
+    if (token != null) await _registerToken(token);
+  }
 
   Future<void> init() async {
     await _initLocalNotifications();
@@ -78,6 +110,7 @@ class PushNotificationService {
     _tokenRefreshSub = null;
     _foregroundSub = null;
     _notificationTapSub = null;
+    _lastToken = null;
 
     try {
       await _dioClient.dio.delete('/auth/device-token');
@@ -107,7 +140,9 @@ class PushNotificationService {
       onDidReceiveNotificationResponse: (details) {
         final payload = details.payload;
         if (payload == null || payload.isEmpty) return;
-        if (payload.startsWith('status:')) {
+        if (payload.startsWith(_allowancePayloadPrefix)) {
+          _navigateToAllowancePayload(payload).ignore();
+        } else if (payload.startsWith('status:')) {
           navigateToStatusReaction(payload.substring('status:'.length)).ignore();
         } else if (payload.startsWith('reel:') ||
             payload.startsWith('reelProfile:') ||
@@ -131,15 +166,27 @@ class PushNotificationService {
               importance: Importance.high,
             ),
           );
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(
+            const AndroidNotificationChannel(
+              allowanceChannelId,
+              'Allowance',
+              description: 'Allowance payments, requests and purchases',
+              importance: Importance.high,
+            ),
+          );
     }
   }
 
   Future<void> _registerToken(String token) async {
+    _lastToken = token;
     try {
       final platform = Platform.isIOS ? 'apns' : 'fcm';
       await _dioClient.dio.post(
         '/auth/device-token',
-        data: {'token': token, 'platform': platform},
+        data: {'token': token, 'platform': platform, 'locale': _currentLocale},
       );
       debugPrint('[Push] Token registered ($platform)');
     } on DioException catch (e) {
@@ -149,6 +196,34 @@ class PushNotificationService {
 
   void handleForegroundMessage(RemoteMessage message) {
     final type = message.data['type'] as String?;
+
+    // 026 kids allowance: show the banner on its own channel/thread and
+    // refresh the affected child (the socket event normally arrived already).
+    if (isAllowanceType(type)) {
+      final data = Map<String, dynamic>.from(message.data);
+      getIt<AllowanceRealtimeSync>().handlePush(data).ignore();
+      final notification = message.notification;
+      if (notification == null) return;
+      final childId = data['childId']?.toString() ?? '';
+      _localNotifications.show(
+        notification.hashCode,
+        notification.title,
+        notification.body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            allowanceChannelId,
+            'Allowance',
+            channelDescription: 'Allowance payments, requests and purchases',
+            importance: Importance.high,
+            priority: Priority.high,
+            tag: 'allowance:$childId',
+          ),
+          iOS: DarwinNotificationDetails(threadIdentifier: 'allowance:$childId'),
+        ),
+        payload: '$_allowancePayloadPrefix${jsonEncode(data)}',
+      );
+      return;
+    }
 
     // 021-reels-video-feed (v2, FR-054): new follower / new like / mention.
     // v3 (FR-064): reelRejected — a moderation violation on the uploader's
@@ -225,6 +300,12 @@ class PushNotificationService {
 
   void handleNotificationTap(RemoteMessage message) {
     final type = message.data['type'] as String?;
+    if (isAllowanceType(type)) {
+      final data = Map<String, dynamic>.from(message.data);
+      getIt<AllowanceRealtimeSync>().handlePush(data).ignore();
+      navigateToAllowanceNotification(data).ignore();
+      return;
+    }
     if (type == 'statusReaction') {
       final statusId = message.data['statusId'] as String?;
       if (statusId != null) navigateToStatusReaction(statusId).ignore();
@@ -255,6 +336,16 @@ class PushNotificationService {
       return 'reelOwnProfile:';
     }
     return 'reel:${data['reelId']}';
+  }
+
+  Future<void> _navigateToAllowancePayload(String payload) async {
+    try {
+      final decoded = jsonDecode(payload.substring(_allowancePayloadPrefix.length));
+      if (decoded is! Map) return;
+      await navigateToAllowanceNotification(Map<String, dynamic>.from(decoded));
+    } catch (e) {
+      debugPrint('[Push] Bad allowance payload: $e');
+    }
   }
 
   Future<void> _navigateToRoom(String roomId) async {

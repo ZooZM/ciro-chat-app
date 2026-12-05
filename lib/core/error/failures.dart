@@ -10,7 +10,19 @@ abstract class Failure extends Equatable {
 }
 
 class ServerFailure extends Failure {
-  ServerFailure(super.failurMsg);
+  /// Machine-readable backend `error` value (e.g. `INSUFFICIENT_FUNDS`), when
+  /// the response carried the `{ success: false, error, message }` envelope.
+  final String? code;
+  final int? statusCode;
+
+  /// The envelope's optional `data` object (e.g. `{ pending }` on
+  /// `REQUEST_ALREADY_PENDING`, `{ request }` on `REQUEST_ALREADY_RESOLVED`).
+  final Map<String, dynamic>? data;
+
+  const ServerFailure(super.failurMsg, {this.code, this.statusCode, this.data});
+
+  @override
+  List<Object?> get props => [message, code, statusCode, data];
 
   factory ServerFailure.fromDioException(DioException dioException) {
     // Ensure dioException.message is not null before using the null check operator
@@ -53,10 +65,11 @@ class ServerFailure extends Failure {
     final dynamic responseData = response is Response
         ? response.data
         : response;
+    final code = _errorCodeOf(responseData);
 
     if (statusCode == 400 || statusCode == 401 || statusCode == 403) {
       String? message;
-      if (responseData is Map<String, dynamic>) {
+      if (responseData is Map) {
         final dynamic raw = responseData['message'] ??
             (responseData['error'] is Map
                 ? responseData['error']['message']
@@ -67,12 +80,40 @@ class ServerFailure extends Failure {
           message = raw.map((e) => e.toString()).join('\n');
         }
       }
-      return ServerFailure(message ?? 'Unknown error');
+      return ServerFailure(
+        message ?? 'Unknown error',
+        code: code,
+        statusCode: statusCode,
+        data: _dataOf(responseData),
+      );
     } else if (statusCode == 404) {
-      return ServerFailure('Error 404: Your request not Found');
+      return ServerFailure(
+        'Error 404: Your request not Found',
+        code: code,
+        statusCode: statusCode,
+        data: _dataOf(responseData),
+      );
     } else {
-      return ServerFailure('There was an Error, please try again later');
+      return ServerFailure(
+        'There was an Error, please try again later',
+        code: code,
+        statusCode: statusCode,
+        data: _dataOf(responseData),
+      );
     }
+  }
+
+  static Map<String, dynamic>? _dataOf(dynamic responseData) {
+    if (responseData is! Map) return null;
+    final data = responseData['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : null;
+  }
+
+  static String? _errorCodeOf(dynamic responseData) {
+    if (responseData is! Map) return null;
+    final error = responseData['error'];
+    if (error is String && error.isNotEmpty) return error;
+    return null;
   }
 }
 

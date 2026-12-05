@@ -13,6 +13,7 @@ import 'package:dio/dio.dart' as _i361;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
+import 'package:local_auth/local_auth.dart' as _i152;
 
 import '../../features/auth/data/datasources/auth_local_data_source.dart'
     as _i852;
@@ -51,6 +52,60 @@ import '../../features/chat/data/repositories/chat_repository_impl.dart'
 import '../../features/chat/domain/repositories/chat_repository.dart' as _i420;
 import '../../features/chat/presentation/bloc/chat_cubit.dart' as _i708;
 import '../../features/contacts/data/contacts_service.dart' as _i850;
+import '../../features/family_allowance/data/datasources/allowance_api.dart'
+    as _i494;
+import '../../features/family_allowance/data/datasources/allowance_dev_remote_data_source.dart'
+    as _i47;
+import '../../features/family_allowance/data/datasources/allowance_local_data_source.dart'
+    as _i755;
+import '../../features/family_allowance/data/datasources/allowance_remote_data_source.dart'
+    as _i282;
+import '../../features/family_allowance/data/datasources/allowance_requests_remote_data_source.dart'
+    as _i1050;
+import '../../features/family_allowance/data/datasources/family_remote_data_source.dart'
+    as _i45;
+import '../../features/family_allowance/data/realtime/allowance_event_bus.dart'
+    as _i93;
+import '../../features/family_allowance/data/realtime/allowance_realtime_sync.dart'
+    as _i309;
+import '../../features/family_allowance/data/repositories/allowance_dev_repository_impl.dart'
+    as _i851;
+import '../../features/family_allowance/data/repositories/allowance_repository_impl.dart'
+    as _i474;
+import '../../features/family_allowance/data/repositories/allowance_requests_repository_impl.dart'
+    as _i956;
+import '../../features/family_allowance/data/repositories/family_repository_impl.dart'
+    as _i1056;
+import '../../features/family_allowance/domain/repositories/allowance_dev_repository.dart'
+    as _i1046;
+import '../../features/family_allowance/domain/repositories/allowance_repository.dart'
+    as _i681;
+import '../../features/family_allowance/domain/repositories/allowance_requests_repository.dart'
+    as _i1022;
+import '../../features/family_allowance/domain/repositories/family_repository.dart'
+    as _i881;
+import '../../features/family_allowance/presentation/bloc/allowance_simulator_cubit.dart'
+    as _i700;
+import '../../features/family_allowance/presentation/bloc/child_allowance_cubit.dart'
+    as _i848;
+import '../../features/family_allowance/presentation/bloc/child_detail_cubit.dart'
+    as _i826;
+import '../../features/family_allowance/presentation/bloc/child_settings_cubit.dart'
+    as _i205;
+import '../../features/family_allowance/presentation/bloc/children_list_cubit.dart'
+    as _i697;
+import '../../features/family_allowance/presentation/bloc/family_role_cubit.dart'
+    as _i629;
+import '../../features/family_allowance/presentation/bloc/link_child_cubit.dart'
+    as _i424;
+import '../../features/family_allowance/presentation/bloc/link_to_parent_cubit.dart'
+    as _i622;
+import '../../features/family_allowance/presentation/bloc/parent_wallet_cubit.dart'
+    as _i904;
+import '../../features/family_allowance/presentation/bloc/request_money_cubit.dart'
+    as _i357;
+import '../../features/family_allowance/presentation/bloc/requests_inbox_cubit.dart'
+    as _i505;
 import '../../features/map/data/datasources/map_location_service.dart' as _i248;
 import '../../features/map/data/datasources/map_remote_data_source.dart'
     as _i341;
@@ -127,10 +182,14 @@ import '../../features/video_call/presentation/bloc/video_call_cubit.dart'
 import '../network/dio_client.dart' as _i667;
 import '../network/socket_service.dart' as _i917;
 import '../services/audio_route_service.dart' as _i172;
+import '../services/biometric_gate_service.dart' as _i692;
 import '../services/call_audio_session_service.dart' as _i91;
 import '../services/callkit_service.dart' as _i527;
+import '../services/idempotency_key_service.dart' as _i81;
+import '../services/notification_action_service.dart' as _i607;
 import '../services/push_notification_service.dart' as _i63;
 import '../services/token_refresh_service.dart' as _i785;
+import '../services/watch_session_service.dart' as _i710;
 
 extension GetItInjectableX on _i174.GetIt {
   // initializes the registration of main-scope dependencies inside of GetIt
@@ -141,6 +200,7 @@ extension GetItInjectableX on _i174.GetIt {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final appModule = _$AppModule();
     final storageModule = _$StorageModule();
+    final localAuthModule = _$LocalAuthModule();
     gh.factory<_i63.CaptureCubit>(() => _i63.CaptureCubit());
     gh.factory<_i934.TranslationDataChannelDataSource>(
       () => _i934.TranslationDataChannelDataSource(),
@@ -150,8 +210,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => storageModule.secureStorage,
     );
     gh.lazySingleton<_i917.SocketService>(() => _i917.SocketService());
+    gh.lazySingleton<_i152.LocalAuthentication>(
+      () => localAuthModule.localAuthentication,
+    );
     gh.lazySingleton<_i91.CallAudioSessionService>(
       () => _i91.CallAudioSessionService(),
+    );
+    gh.lazySingleton<_i81.IdempotencyKeyService>(
+      () => const _i81.IdempotencyKeyService(),
     );
     gh.lazySingleton<_i772.GallerySaverService>(
       () => _i772.GallerySaverService(),
@@ -159,6 +225,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i832.RecordingCaptureService>(
       () => _i832.RecordingCaptureService(),
     );
+    gh.lazySingleton<_i755.AllowanceLocalDataSource>(
+      () => _i755.AllowanceLocalDataSource(),
+    );
+    gh.lazySingleton<_i93.AllowanceEventBus>(() => _i93.AllowanceEventBus());
     gh.lazySingleton<_i248.MapLocationService>(
       () => _i248.MapLocationService(),
     );
@@ -179,6 +249,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i811.PaymentRemoteDataSource>(
       () => _i811.PaymentRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i494.AllowanceApi>(
+      () => _i494.AllowanceApi(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i710.WatchSessionApi>(
+      () => _i710.DioWatchSessionApi(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i63.PushNotificationService>(
       () => _i63.PushNotificationService(gh<_i667.DioClient>()),
     );
@@ -187,6 +263,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i94.ChatLocalDataSource>(
       () => _i94.ChatLocalDataSourceImpl(),
+    );
+    gh.lazySingleton<_i710.WatchSessionService>(
+      () => _i710.WatchSessionService(
+        gh<_i710.WatchSessionApi>(),
+        gh<_i852.AuthLocalDataSource>(),
+        gh<_i755.AllowanceLocalDataSource>(),
+      ),
     );
     gh.lazySingleton<_i172.AudioRouteService>(
       () => _i172.AudioRouteServiceImpl(),
@@ -225,6 +308,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i907.TranslationSocketDataSource>(
       () => _i907.TranslationSocketDataSource(gh<_i917.SocketService>()),
     );
+    gh.lazySingleton<_i692.BiometricGateService>(
+      () => _i692.BiometricGateService(gh<_i152.LocalAuthentication>()),
+    );
     gh.lazySingleton<_i876.ReelsRemoteDataSource>(
       () => _i876.ReelsRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -240,6 +326,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i917.SocketService>(),
       ),
     );
+    gh.lazySingleton<_i47.AllowanceDevRemoteDataSource>(
+      () => _i47.AllowanceDevRemoteDataSource(gh<_i494.AllowanceApi>()),
+    );
+    gh.lazySingleton<_i282.AllowanceRemoteDataSource>(
+      () => _i282.AllowanceRemoteDataSource(gh<_i494.AllowanceApi>()),
+    );
+    gh.lazySingleton<_i1050.AllowanceRequestsRemoteDataSource>(
+      () => _i1050.AllowanceRequestsRemoteDataSource(gh<_i494.AllowanceApi>()),
+    );
+    gh.lazySingleton<_i45.FamilyRemoteDataSource>(
+      () => _i45.FamilyRemoteDataSource(gh<_i494.AllowanceApi>()),
+    );
     gh.lazySingleton<_i980.ChatRemoteDataSource>(
       () => _i980.ChatRemoteDataSourceImpl(
         gh<_i667.DioClient>(),
@@ -252,6 +350,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i695.ReelsRepository>(
       () => _i1070.ReelsRepositoryImpl(gh<_i876.ReelsRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i881.FamilyRepository>(
+      () => _i1056.FamilyRepositoryImpl(
+        gh<_i45.FamilyRemoteDataSource>(),
+        gh<_i755.AllowanceLocalDataSource>(),
+        gh<_i93.AllowanceEventBus>(),
+      ),
     );
     gh.factory<_i420.PaymentCubit>(
       () => _i420.PaymentCubit(gh<_i639.PaymentRepository>()),
@@ -287,6 +392,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i907.TranslationSocketDataSource>(),
       ),
     );
+    gh.lazySingleton<_i1046.AllowanceDevRepository>(
+      () => _i851.AllowanceDevRepositoryImpl(
+        gh<_i47.AllowanceDevRemoteDataSource>(),
+        gh<_i755.AllowanceLocalDataSource>(),
+      ),
+    );
     gh.factory<_i804.VideoCallCubit>(
       () => _i804.VideoCallCubit(gh<_i220.VideoCallRepository>()),
     );
@@ -316,6 +427,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i852.AuthLocalDataSource>(),
       ),
     );
+    gh.lazySingleton<_i1022.AllowanceRequestsRepository>(
+      () => _i956.AllowanceRequestsRepositoryImpl(
+        gh<_i1050.AllowanceRequestsRemoteDataSource>(),
+        gh<_i282.AllowanceRemoteDataSource>(),
+        gh<_i755.AllowanceLocalDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i189.CallRecordingCubit>(
       () => _i189.CallRecordingCubit(
         gh<_i59.RecordingsRepository>(),
@@ -323,6 +441,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i832.RecordingCaptureService>(),
         gh<_i772.GallerySaverService>(),
         gh<_i420.ChatRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i681.AllowanceRepository>(
+      () => _i474.AllowanceRepositoryImpl(
+        gh<_i282.AllowanceRemoteDataSource>(),
+        gh<_i755.AllowanceLocalDataSource>(),
       ),
     );
     gh.factory<_i601.TranslationCubit>(
@@ -343,10 +467,64 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i645.UploadCubit>(
       () => _i645.UploadCubit(gh<_i695.ReelsRepository>()),
     );
+    gh.factory<_i697.ChildrenListCubit>(
+      () => _i697.ChildrenListCubit(gh<_i881.FamilyRepository>()),
+    );
+    gh.factory<_i424.LinkChildCubit>(
+      () => _i424.LinkChildCubit(gh<_i881.FamilyRepository>()),
+    );
+    gh.factory<_i622.LinkToParentCubit>(
+      () => _i622.LinkToParentCubit(gh<_i881.FamilyRepository>()),
+    );
+    gh.lazySingleton<_i629.FamilyRoleCubit>(
+      () => _i629.FamilyRoleCubit(gh<_i881.FamilyRepository>()),
+    );
+    gh.lazySingleton<_i607.NotificationActionService>(
+      () => _i607.NotificationActionService(
+        gh<_i1022.AllowanceRequestsRepository>(),
+      ),
+    );
+    gh.factory<_i700.AllowanceSimulatorCubit>(
+      () => _i700.AllowanceSimulatorCubit(
+        gh<_i1046.AllowanceDevRepository>(),
+        gh<_i881.FamilyRepository>(),
+        gh<_i81.IdempotencyKeyService>(),
+      ),
+    );
+    gh.factory<_i357.RequestMoneyCubit>(
+      () => _i357.RequestMoneyCubit(
+        gh<_i1022.AllowanceRequestsRepository>(),
+        gh<_i681.AllowanceRepository>(),
+      ),
+    );
+    gh.factory<_i826.ChildDetailCubit>(
+      () => _i826.ChildDetailCubit(
+        gh<_i681.AllowanceRepository>(),
+        gh<_i881.FamilyRepository>(),
+        gh<_i692.BiometricGateService>(),
+        gh<_i81.IdempotencyKeyService>(),
+      ),
+    );
+    gh.lazySingleton<_i309.AllowanceRealtimeSync>(
+      () => _i309.AllowanceRealtimeSync(
+        gh<_i917.SocketService>(),
+        gh<_i755.AllowanceLocalDataSource>(),
+        gh<_i881.FamilyRepository>(),
+        gh<_i681.AllowanceRepository>(),
+        gh<_i93.AllowanceEventBus>(),
+        gh<_i710.WatchSessionService>(),
+      ),
+    );
     gh.lazySingleton<_i52.AuthCubit>(
       () => _i52.AuthCubit(
         gh<_i787.AuthRepository>(),
         gh<_i852.AuthLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i505.RequestsInboxCubit>(
+      () => _i505.RequestsInboxCubit(
+        gh<_i1022.AllowanceRequestsRepository>(),
+        gh<_i692.BiometricGateService>(),
       ),
     );
     gh.lazySingleton<_i1020.ReelsFeedBloc>(
@@ -366,12 +544,21 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i850.ContactsService>(),
       ),
     );
+    gh.factory<_i205.ChildSettingsCubit>(
+      () => _i205.ChildSettingsCubit(
+        gh<_i681.AllowanceRepository>(),
+        gh<_i692.BiometricGateService>(),
+      ),
+    );
     gh.factory<_i451.StatusCreationCubit>(
       () => _i451.StatusCreationCubit(
         statusRepository: gh<_i171.StatusRepository>(),
         authCubit: gh<_i52.AuthCubit>(),
         locationService: gh<_i248.MapLocationService>(),
       ),
+    );
+    gh.factory<_i904.ParentWalletCubit>(
+      () => _i904.ParentWalletCubit(gh<_i681.AllowanceRepository>()),
     );
     gh.factory<_i1035.CommentsCubit>(
       () => _i1035.CommentsCubit(
@@ -385,6 +572,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i851.ReelsInteractionCubit>(),
       ),
     );
+    gh.factory<_i848.ChildAllowanceCubit>(
+      () => _i848.ChildAllowanceCubit(
+        gh<_i681.AllowanceRepository>(),
+        gh<_i881.FamilyRepository>(),
+      ),
+    );
     return this;
   }
 }
@@ -392,3 +585,5 @@ extension GetItInjectableX on _i174.GetIt {
 class _$AppModule extends _i667.AppModule {}
 
 class _$StorageModule extends _i667.StorageModule {}
+
+class _$LocalAuthModule extends _i692.LocalAuthModule {}

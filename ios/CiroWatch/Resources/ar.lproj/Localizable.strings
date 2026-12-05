@@ -1,0 +1,101 @@
+/* Ciro Watch — Arabic (Saudi audience, MSA) */
+
+"currency.sar" = "ر.س";
+
+/* Today page */
+"today.title" = "اليوم";
+"today.ofLimit %@" = "متاح لك اليوم من %@";
+"today.resetsAt %@" = "يتجدد الساعة %@";
+
+/* Month page */
+"month.title" = "الشهر";
+"month.remaining" = "المتبقي من مصروف الشهر";
+"month.ofAllowance %@" = "من مصروف %@ ر.س";
+"month.nothingPaid" = "لم يُصرف مصروف هذا الشهر بعد";
+"month.balance %@" = "رصيد البطاقة: %@ ر.س";
+
+/* Card status */
+"card.paused" = "البطاقة موقوفة";
+"card.paused.hint" = "اطلب من ولي أمرك إعادة تفعيلها";
+"card.inactive" = "البطاقة غير مفعّلة";
+
+"pay.hint" = "للدفع: اضغط الزر الجانبي مرتين";
+
+/* Freshness (FR-074) */
+"status.updated %@" = "آخر تحديث %@";
+
+/* Request flow */
+"request.button" = "اطلب زيادة";
+"request.title" = "كم تحتاج؟";
+"request.preset %@" = "%@ ر.س";
+"request.next" = "التالي";
+"request.reason" = "السبب";
+"request.send %@" = "أرسل طلب %@ ر.س";
+"request.sent" = "تم إرسال الطلب";
+"request.sent.hint" = "سيصلك إشعار عند الرد";
+"request.done" = "تم";
+"request.failed" = "لم يُرسل الطلب. حاول مرة أخرى.";
+"request.offline" = "لا يمكن الإرسال بدون اتصال";
+"request.alreadyPending" = "لديك طلب بانتظار الموافقة";
+"request.cancel" = "إلغاء الطلب";
+"request.cancel.confirm" = "هل تريد إلغاء هذا الطلب؟";
+"request.note %@" = "«%@»";
+
+/* Request status chip */
+"request.status.pending %@" = "طلب %@ ر.س بانتظار الموافقة";
+"request.status.approved %@" = "تمت إضافة %@ ر.س";
+"request.status.partiallyApproved %@" = "تمت إضافة %@ ر.س (جزء من طلبك)";
+"request.status.declined" = "لم تتم الموافقة على طلبك";
+"request.status.expired" = "انتهت صلاحية طلبك. يمكنك الطلب مرة أخرى.";
+"request.status.cancelled" = "تم إلغاء الطلب";
+
+"reason.food" = "أكل";
+"reason.transport" = "مواصلات";
+"reason.school" = "مدرسة";
+"reason.other" = "أخرى";
+
+/* Activity */
+"tx.title" = "العمليات";
+"tx.empty" = "لا توجد عمليات بعد";
+"tx.kind.purchase" = "شراء";
+"tx.kind.purchaseDeclined" = "مرفوضة";
+"tx.kind.refund" = "استرجاع";
+"tx.kind.purchaseReversal" = "إلغاء عملية شراء";
+"tx.kind.allowancePayout" = "المصروف الشهري";
+"tx.kind.payoutFailed" = "لم يُصرف المصروف";
+"tx.kind.topUp" = "إضافة رصيد";
+"tx.kind.pullBack" = "استرداد رصيد";
+"tx.kind.requestApproved" = "تمت الموافقة على الطلب";
+"tx.kind.requestDeclined" = "لم تتم الموافقة على الطلب";
+"tx.kind.requestExpired" = "انتهت صلاحية الطلب";
+"tx.kind.requestCancelled" = "تم إلغاء الطلب";
+"tx.kind.unlinkReturn" = "أُعيد إلى ولي الأمر";
+"tx.kind.unknown" = "عملية";
+
+/* Decline reasons */
+"decline.cardInactive" = "البطاقة غير مفعّلة";
+"decline.cardPaused" = "البطاقة موقوفة";
+"decline.blockedCategory" = "فئة محظورة";
+"decline.overPerPurchaseLimit" = "تجاوز حد العملية الواحدة";
+"decline.overDailyLimit" = "تجاوز الحد اليومي";
+"decline.insufficientBalance" = "الرصيد غير كافٍ";
+"decline.serviceUnavailable" = "الخدمة غير متاحة، حاول لاحقاً";
+"decline.unknown" = "غير مسموح";
+
+/* Errors */
+"error.load" = "تعذّر تحميل الرصيد";
+"error.loadActivity" = "تعذّر تحميل العمليات";
+"error.retry" = "إعادة المحاولة";
+
+/* Signed out */
+"signedOut.title" = "افتح سيرو على الآيفون";
+"signedOut.hint" = "سيظهر مصروفك هنا بعد تسجيل الدخول على الآيفون.";
+"signedOut.retry" = "إعادة المحاولة";
+
+/* Complication */
+"widget.name" = "مصروفي";
+"widget.description" = "المبلغ المتاح لك اليوم";
+"widget.today" = "مصروف اليوم";
+"widget.remaining %@" = "متاح %@ ر.س";
+"widget.inline %@" = "متاح %@ ر.س";
+"widget.openApp" = "افتح سيرو لتحديث الرصيد";

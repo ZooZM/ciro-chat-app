@@ -27,6 +27,12 @@ class SocketEvents {
   static const String groupCallActive = 'groupCallActive';
   static const String groupCallEnded = 'groupCallEnded';
 
+  // Kids allowance (026) — server → client only
+  static const String allowanceUpdated = 'allowanceUpdated';
+  static const String allowanceRequestCreated = 'allowanceRequestCreated';
+  static const String allowanceRequestResolved = 'allowanceRequestResolved';
+  static const String familyLinkClaimed = 'familyLinkClaimed';
+
   // Emit events
   static const String joinRoom = 'joinRoom';
   static const String typing = 'typing';

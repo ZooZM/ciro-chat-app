@@ -1,0 +1,101 @@
+/* Ciro Watch — English */
+
+"currency.sar" = "SAR";
+
+/* Today page */
+"today.title" = "Today";
+"today.ofLimit %@" = "left today of %@";
+"today.resetsAt %@" = "Resets at %@";
+
+/* Month page */
+"month.title" = "Month";
+"month.remaining" = "Left this month";
+"month.ofAllowance %@" = "of %@ SAR allowance";
+"month.nothingPaid" = "No allowance paid this month yet";
+"month.balance %@" = "Card balance: %@ SAR";
+
+/* Card status */
+"card.paused" = "Card paused";
+"card.paused.hint" = "Ask your parent to turn it back on";
+"card.inactive" = "Card not active";
+
+"pay.hint" = "To pay: double-press the side button";
+
+/* Freshness (FR-074) */
+"status.updated %@" = "Updated %@";
+
+/* Request flow */
+"request.button" = "Ask for more";
+"request.title" = "How much?";
+"request.preset %@" = "%@ SAR";
+"request.next" = "Next";
+"request.reason" = "What for?";
+"request.send %@" = "Send request for %@ SAR";
+"request.sent" = "Request sent";
+"request.sent.hint" = "You'll get a notification when they reply";
+"request.done" = "Done";
+"request.failed" = "Request not sent. Try again.";
+"request.offline" = "Can't send without a connection";
+"request.alreadyPending" = "You already have a request waiting";
+"request.cancel" = "Cancel request";
+"request.cancel.confirm" = "Cancel this request?";
+"request.note %@" = "“%@”";
+
+/* Request status chip */
+"request.status.pending %@" = "%@ SAR request waiting";
+"request.status.approved %@" = "%@ SAR added";
+"request.status.partiallyApproved %@" = "%@ SAR added (part of your request)";
+"request.status.declined" = "Your request wasn't approved";
+"request.status.expired" = "Your request expired. You can ask again.";
+"request.status.cancelled" = "Request cancelled";
+
+"reason.food" = "Food";
+"reason.transport" = "Transport";
+"reason.school" = "School";
+"reason.other" = "Other";
+
+/* Activity */
+"tx.title" = "Activity";
+"tx.empty" = "No activity yet";
+"tx.kind.purchase" = "Purchase";
+"tx.kind.purchaseDeclined" = "Declined";
+"tx.kind.refund" = "Refund";
+"tx.kind.purchaseReversal" = "Purchase reversed";
+"tx.kind.allowancePayout" = "Monthly allowance";
+"tx.kind.payoutFailed" = "Allowance not paid";
+"tx.kind.topUp" = "Money added";
+"tx.kind.pullBack" = "Money taken back";
+"tx.kind.requestApproved" = "Request approved";
+"tx.kind.requestDeclined" = "Request not approved";
+"tx.kind.requestExpired" = "Request expired";
+"tx.kind.requestCancelled" = "Request cancelled";
+"tx.kind.unlinkReturn" = "Returned to parent";
+"tx.kind.unknown" = "Activity";
+
+/* Decline reasons */
+"decline.cardInactive" = "Card not active";
+"decline.cardPaused" = "Card paused";
+"decline.blockedCategory" = "Blocked category";
+"decline.overPerPurchaseLimit" = "Over the per-purchase limit";
+"decline.overDailyLimit" = "Over daily limit";
+"decline.insufficientBalance" = "Not enough balance";
+"decline.serviceUnavailable" = "Service unavailable, try again";
+"decline.unknown" = "Not allowed";
+
+/* Errors */
+"error.load" = "Couldn't load your balance";
+"error.loadActivity" = "Couldn't load your activity";
+"error.retry" = "Try again";
+
+/* Signed out */
+"signedOut.title" = "Open Ciro on your iPhone";
+"signedOut.hint" = "Your allowance shows here once you're signed in on your iPhone.";
+"signedOut.retry" = "Try again";
+
+/* Complication */
+"widget.name" = "My allowance";
+"widget.description" = "What you can spend today";
+"widget.today" = "Today's allowance";
+"widget.remaining %@" = "%@ SAR left";
+"widget.inline %@" = "%@ SAR left";
+"widget.openApp" = "Open Ciro to update";

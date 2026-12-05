@@ -25,7 +25,19 @@ These terms are used throughout the spec and have exactly these meanings:
 - Q: Where should the shared Ciro wallet live once it is extracted from the Ciro Fuel backend? → A: As a module inside the Ciro app backend, not a separate service. Ciro Fuel switches to this same module, and Ciro Fuel's own wallet is deleted once its balances and records have been moved over.
 - Q: Where do testers trigger simulated purchases, refunds, simultaneous purchases and parent top-ups? → A: On a hidden test screen inside the Ciro app that exists only in non-production builds.
 - Q: Should there be a limit on how often a child can ask for money, beyond one waiting request at a time? → A: No limit. Once the previous request is answered, expires or is cancelled, the child can send a new one straight away.
-- Q: Should the child get notifications about their own purchases? → A: Only for declined purchases, with the reason, on both phone and watch. Approved purchases don't trigger a notification to the child.
+- Q: Should the child get notifications about their own purchases? → A: Only for declined purchases, with the reason, on both phone and watch. Approved purchases don't trigger a notification to the child. (Refined below: notifications reach the watch through watchOS mirroring.)
+
+### Analysis remediation 2026-11-18
+
+These decisions were made while resolving the `/speckit-analyze` findings. Each one can still be changed.
+
+- Q: Are Android phones in scope? → A: Yes, for the phone flows of parents and children. Only watches other than Apple Watch are out of scope. Request notifications have Approve and Decline buttons on iPhone. On Android, tapping the notification opens the request, with both choices one tap away.
+- Q: Must the child's watch show notification banners on its own? → A: No. Visible notifications go to the child's phone, and watchOS mirrors them to the watch when the iPhone is locked and the watch is worn. When the phone is off or out of range, the watch still updates its figures and complication, but shows no banner.
+- Q: Must the server check that the parent passed the biometric or passcode step? → A: No. It is a check inside the parent's app. The server relies on the signed-in session and the ownership rules (FR-007).
+- Q: A parent sets the allowance amount to 0 and later turns it back on. When is the first payout? → A: The same as a new set-up: on the next payout day that has not passed yet. Nothing is prorated.
+- Q: What if a payout still can't run after the same-morning retries because of a system problem? → A: It is recorded as failed with the reason "Service unavailable". The parent is notified with "Pay now", without any mention of insufficient funds, and Ciro operations is alerted.
+- Q: How do ledger mismatches reach Ciro operations? → A: The daily check raises an operations alert.
+- Q: What does a purchase on an unlinked child's card show? → A: It is declined with the reason "Card inactive", which is checked before every other rule.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -67,7 +79,7 @@ The child pays with their card (simulated in this feature). Each purchase is app
 7. **Given** available today 40.00, **When** two 30.00 purchases arrive at the same moment, **Then** exactly one is approved and the other is declined. Spent today never goes above the effective daily limit and the balance never goes below 0.00.
 8. **Given** an approved 25.00 purchase earlier today, **When** a 25.00 refund for it arrives, **Then** the balance goes up by 25.00 and spent today goes down by 25.00.
 9. **Given** a purchase is declined, **When** the child or parent opens the transaction list, **Then** the declined purchase appears with its amount, merchant, time and reason.
-10. **Given** a purchase is declined, **When** the decline is recorded, **Then** the child gets a notification on phone and watch showing the merchant, amount and reason. **Given** a purchase is approved, **Then** the child gets no notification.
+10. **Given** a purchase is declined, **When** the decline is recorded, **Then** the child gets a notification on the phone showing the merchant, amount and reason, which reaches the watch as described in FR-075. **Given** a purchase is approved, **Then** the child gets no notification.
 
 ---
 
@@ -194,7 +206,7 @@ The parent can unlink a child. The child's remaining balance goes back to the pa
   - **Parent lowers the daily limit below spent today**: available today becomes 0.00. No past purchase is reversed.
   - **New allowance amount mid-month**: the new amount applies from the next payout.
   - **New payout day**: it takes effect without causing two payouts or skipping a payout in any calendar month.
-  - **First payout**: if the allowance is set up after today's payout time, the first payout happens on the next payout day. Nothing is prorated.
+  - **First payout**: if the allowance is set up, or turned back on after being 0, after this month's payout time, the first payout happens on the next payout day. Nothing is prorated.
 - **Concurrency**:
   - **Pull-back during a purchase**: the parent pulls money back while a purchase is being checked. The two are handled one after the other, and the balance never goes below 0.00.
   - **Approval during a purchase**: the parent approves a request while a purchase is being checked. The purchase is evaluated either entirely before or entirely after the approval.
@@ -214,13 +226,14 @@ The parent can unlink a child. The child's remaining balance goes back to the pa
   - **Exact limit**: a purchase exactly equal to available today is approved and leaves 0.00.
 - **System problems**:
   - **Purchase can't be checked**: the purchase is declined with the reason "Service unavailable". No money moves, and the child and parent see the reason.
-  - **Payout during a system problem**: the payout is tried again later the same day. The parent is not told their funds were insufficient.
+  - **Payout during a system problem**: the payout is tried again later the same morning. If it still can't run, it is recorded as failed with the reason "Service unavailable", the parent is notified with "Pay now", and Ciro operations is alerted. The parent is never told their funds were insufficient.
 - **Connectivity and notifications**:
   - **Watch can't send a request**: the watch has no connection and the phone is not reachable. The request is not sent, and the watch says so clearly. Requests are never queued silently.
   - **Notification after the request was answered**: the parent answers from one device after the request was already answered elsewhere, or after it expired or was cancelled. The second answer is rejected and the parent sees the current state.
 - **Account lifecycle**:
   - **Child deletes their account while linked**: treated as unlinking, and the balance returns to the parent.
   - **Parent closes their account**: they must unlink all children first. Each child's balance returns to the parent's wallet as part of unlinking.
+  - Ciro has no account-deletion flow yet. This feature provides the unlinking step that flow must call. Connecting the two is part of the account-deletion work.
 
 ## Requirements *(mandatory)*
 
@@ -256,7 +269,7 @@ The parent can unlink a child. The child's remaining balance goes back to the pa
 - **FR-011**: The system MUST offer a fixed list of spending categories: food & dining, groceries, transport, entertainment, gaming, shopping, online purchases, education, health. Some categories MUST always be blocked for children and cannot be unblocked: gambling, alcohol & tobacco, adult content.
 - **FR-012**: Changes to the daily limit, per-purchase maximum, blocked categories and card status MUST take effect for the next purchase checked after the change is saved. Changes to the allowance amount MUST take effect from the next payout.
 - **FR-013**: The parent MUST be able to turn purchase notifications on or off for each child. The default is on.
-- **FR-014**: Before any action that moves money or changes a child's settings, the system MUST ask the parent to confirm their identity using their device's unlock method (biometrics or passcode).
+- **FR-014**: Before any action that moves money or changes a child's settings, the system MUST ask the parent to confirm their identity using their device's unlock method (biometrics or passcode). This check happens in the parent's app. The server does not require proof of it, and relies on the parent's signed-in session and the ownership rules in FR-007.
 
 **Money and records**
 
@@ -269,10 +282,10 @@ The parent can unlink a child. The child's remaining balance goes back to the pa
   - a link to the related request or purchase, where there is one
 
   Records MUST never be edited or deleted. Corrections MUST be made only by adding new, opposite movements.
-- **FR-022**: Each child's balance and each parent's wallet balance MUST always equal the sum of its recorded movements. Any mismatch MUST be detected and reported to Ciro operations within 24 hours.
+- **FR-022**: Each child's balance and each parent's wallet balance MUST always equal the sum of its recorded movements. Any mismatch MUST be detected within 24 hours and MUST raise an alert to Ciro operations.
 - **FR-023**: Every movement between the parent's wallet and a child's balance MUST be all-or-nothing. Money is never taken from one side without being added to the other.
-- **FR-024**: The parent's wallet MUST be a real, recorded balance held in a single **shared Ciro wallet**. That wallet is the one place where every money movement in the Ciro app is recorded. Child balances MUST live in the same shared wallet. Ciro already has a wallet capability inside the Ciro Fuel backend. This feature MUST move it into the Ciro app backend as the shared wallet module, so that any part of the app can use it. The Ciro app and Ciro Fuel MUST both use this one module, and neither may keep its own separate copy of balances.
-- **FR-025**: Ciro Fuel MUST be switched to the shared wallet module, and all its existing balances and money records MUST be moved into it. After the switch, Ciro Fuel's money flows MUST behave exactly as before. Every Ciro Fuel balance and record MUST stay the same, with no loss and no changed amounts. Ciro Fuel's old wallet MUST be deleted only after the moved data has been checked against the original and found identical.
+- **FR-024**: The parent's wallet MUST be a real, recorded balance held in a single **shared Ciro wallet**. That wallet is the one place where every money movement in the Ciro app is recorded. Child balances MUST live in the same shared wallet. Ciro already has a Ciro Fuel wallet module inside the Ciro app backend. It stores balances, but its money operations were never built and nothing uses it. This feature MUST replace it with the shared wallet module, which any part of the app can use. The Ciro app and Ciro Fuel MUST both use this one module, and neither may keep its own separate copy of balances.
+- **FR-025**: Every balance already stored in the Ciro Fuel wallet MUST be moved into the shared wallet, with no loss and no changed amounts. The old Ciro Fuel wallet module MUST be deleted only after the moved balances have been checked against the originals and found identical. Ciro Fuel has no money flows today. Any Ciro Fuel money flow built later MUST use the shared wallet module.
 - **FR-026**: The parent's wallet balance shown in the Ciro wallet section MUST come from the shared wallet, not from mock data.
 
 **Allowance payout**
@@ -288,11 +301,12 @@ The parent can unlink a child. The child's remaining balance goes back to the pa
 **Purchases (simulated)**
 
 - **FR-040**: The system MUST check each purchase against these rules, in this order, and decline it with the first reason that applies:
-  1. card paused → "Card paused"
-  2. blocked category → "Blocked category"
-  3. amount over the per-purchase maximum → "Over per-purchase limit"
-  4. amount over (effective daily limit − spent today) → "Over daily limit"
-  5. amount over the child balance → "Insufficient balance"
+  1. card inactive (the child was unlinked) → "Card inactive"
+  2. card paused → "Card paused"
+  3. blocked category → "Blocked category"
+  4. amount over the per-purchase maximum → "Over per-purchase limit"
+  5. amount over (effective daily limit − spent today) → "Over daily limit"
+  6. amount over the child balance → "Insufficient balance"
 
   If the purchase can't be checked at all because of a system problem, it MUST be declined with "Service unavailable".
 - **FR-041**: A purchase that passes every rule MUST be approved, take the amount off the child balance, and count toward spent today, all at once.
@@ -306,7 +320,7 @@ The parent can unlink a child. The child's remaining balance goes back to the pa
 - **FR-050**: A child MUST be able to ask for more money from the phone or the watch by choosing an amount and one reason (food, transport, school, other). On the watch, this MUST need no typing.
 - **FR-051**: A child MUST have at most one pending request at a time. The child MUST be able to cancel their pending request. There MUST be no other limit on how often a child can ask: as soon as the previous request is answered, expires or is cancelled, the child can send a new one.
 - **FR-052**: A pending request MUST expire 24 hours after it was sent if nobody answers it. The child MUST be notified when it expires.
-- **FR-053**: The parent MUST be notified of every request, no matter how purchase notifications are set. The notification MUST let the parent approve the full amount or decline directly. Approving a smaller amount or adding a note MUST be available within one more screen.
+- **FR-053**: The parent MUST be notified of every request, no matter how purchase notifications are set. On iPhone, the notification MUST let the parent approve the full amount or decline directly. On Android, tapping the notification MUST open the request with "Approve full amount" and "Decline" one tap away. Approving a smaller amount or adding a note MUST be available within one more screen.
 - **FR-054**: The parent MUST be able to:
   - approve the full amount
   - approve a smaller amount (more than 0.00 and less than the requested amount)
@@ -349,12 +363,14 @@ The parent can unlink a child. The child's remaining balance goes back to the pa
 - **FR-072**: The watch MUST offer a watch-face complication that shows available today.
 - **FR-073**: The watch MUST let the child send a request without the phone, as long as the watch has its own connection. Without any connection, the watch MUST say the request cannot be sent and MUST NOT queue it.
 - **FR-074**: When the watch or phone is offline, it MUST show the last known figures together with the time they were last updated.
-- **FR-075**: The child MUST be notified on phone and watch when:
+- **FR-075**: The child MUST be notified on their phone when:
   - a purchase is declined (with the merchant, amount and decline reason). Approved purchases MUST NOT trigger a notification to the child.
   - a request is answered or expires
   - an allowance is paid
   - the parent adds money or pulls it back
   - the card is paused or resumed
+
+  These notifications reach the watch through watchOS notification mirroring, which shows them on the watch when the iPhone is locked and the watch is worn. When the phone is off or out of range, the watch MUST still update its figures and complication after each of these events, but it does not show a banner.
 - **FR-076**: For a linked child, the allowance view MUST replace the standard wallet section in the child's Ciro app.
 
 **Parent experience**
@@ -376,7 +392,7 @@ The parent can unlink a child. The child's remaining balance goes back to the pa
 
 ### Key Entities *(include if feature involves data)*
 
-- **Shared Ciro Wallet**: the single, app-wide record of balances and money movements. It is a module in the Ciro app backend, moved there from Ciro Fuel's existing wallet. It holds parent wallet balances, child balances and all of Ciro Fuel's balances. Ciro Fuel uses it and no longer has a wallet of its own.
+- **Shared Ciro Wallet**: the single, app-wide record of balances and money movements. It is a module in the Ciro app backend that replaces the unused Ciro Fuel wallet module. It holds parent wallet balances, child balances and the balances moved over from the Ciro Fuel wallet. Ciro Fuel uses it and no longer has a wallet of its own.
 - **Parent**: an existing Ciro user who owns a wallet and has 0–10 linked children.
 - **Child**: an existing Ciro user (a minor) who is linked to exactly one parent. Has a child balance, a card status and allowance settings.
 - **Guardian Link**: the relationship between one parent and one child. It records when it was created and confirmed by each side, and its status (active or unlinked, with the unlink time).
@@ -399,46 +415,43 @@ The parent can unlink a child. The child's remaining balance goes back to the pa
 
 ### Measurable Outcomes
 
-- **SC-001**: After any purchase, the child's watch and the parent's app show the updated figures within 5 seconds while the app is open, measured under normal mobile network conditions.
+- **SC-001**: After any purchase, the child's watch and the parent's app show the updated figures within 5 seconds while the app is open. This is measured on a 4G/LTE or Wi-Fi connection with a round-trip time to the Ciro backend of 150 ms or less.
 - **SC-002**: A child can send a request for more money from the watch in under 15 seconds, with no typing, starting from the watch app's home screen.
 - **SC-003**: A parent can approve or decline a request from the notification in 2 taps. Unlocking with biometrics or passcode when the system asks for it is not counted.
 - **SC-004**: Across a test run of at least 1,000 simulated purchases, including at least 100 pairs submitted at the same moment, no purchase is approved past any limit or the balance.
 - **SC-005**: At every reconciliation check during testing, 100% of child balances and parent wallet balances equal the sum of their recorded money movements, with no differences.
-- **SC-006**: 100% of scheduled payouts are either completed on the payout day, or the parent is notified that it failed within 15 minutes of the attempt.
+- **SC-006**: 100% of scheduled payouts are either completed on the payout day, or the parent is notified that it failed within 15 minutes of the final attempt. For a system problem, the final attempt is the last same-morning retry.
 - **SC-007**: A parent can link a new child, from opening "Add child" to both confirming, in under 2 minutes.
 - **SC-008**: A parent can set all allowance settings for a child in under 3 minutes on their first try.
 - **SC-009**: 100% of declined purchases show their reason to both the child and the parent.
 - **SC-010**: In usability sessions, at least 90% of child participants correctly say how much they can spend today after looking at the watch complication or app for 5 seconds or less.
-- **SC-011**: After Ciro Fuel is switched to the shared wallet module, 100% of Ciro Fuel balances and records match their values from before the switch, and Ciro Fuel's existing money flows pass their existing acceptance checks.
+- **SC-011**: After the migration, 100% of Ciro Fuel wallet balances match their values from before it, as checked by the migration's verification step, and nothing in the Ciro app backend still uses the old Ciro Fuel wallet module.
 
 ## Assumptions
 
 - The child already has their own Ciro account, created through the normal Ciro sign-up with their own phone number. This feature does not change sign-up.
 - A "minor" means under 18. Ciro's existing minimum age for an account still applies. Identity checks on the child, and what happens when a child turns 18, are out of scope. The parent can unlink at any time.
-- The parent experience lives entirely inside the existing Ciro wallet section on the parent's iPhone. Parents don't get an Apple Watch experience in this feature.
+- The parent experience lives entirely inside the existing Ciro wallet section on the parent's phone (iPhone or Android). Parents don't get an Apple Watch experience in this feature.
+- A child on an Android phone can use every phone flow. The watch features need an iPhone paired with an Apple Watch.
 - The child's watch is paired with the child's iPhone. Using the watch without the phone needs the watch to have its own connection (Wi-Fi or cellular).
 - Watch amount presets are 5, 10, 20 and 50 SAR, plus fine adjustment on the watch. The exact presets can be tuned during design.
-- Linking codes expire after 10 minutes. Requests expire after 24 hours. Parent notes are up to 140 characters. A parent can have up to 10 children.
-- Payouts run no later than 07:00 Asia/Riyadh on the payout day, so notifications don't arrive in the middle of the night. Failed payouts are not retried automatically.
-- When several decline reasons apply to one purchase, only the first one in the FR-040 order is recorded and shown.
-- Approving a request raises the daily limit only. The per-purchase maximum is not raised, as stated in the business rules.
+- Payouts run early in the morning (FR-030) so that notifications don't arrive in the middle of the night.
 - Ciro may set upper limits on allowance, daily limit, per-purchase maximum and request amounts as product configuration. These limits are not part of this spec.
 - After unlinking, the former child's allowance screens are removed. All movement records stay permanently for audit and can be retrieved through Ciro support.
 - All new screens and notifications are available in the languages the Ciro app already supports, including right-to-left layout.
 - Ciro's existing notification capability is used to notify parents and children.
-- **Shared wallet scope**: this feature moves Ciro Fuel's existing wallet into the Ciro app backend as the shared wallet module. It switches Ciro Fuel over to that module and then deletes Ciro Fuel's old wallet. It uses the shared wallet for the parent's wallet balance, child balances and every allowance-related movement.
-- **System unavailable**: if a purchase can't be checked because of a system problem, it is declined with the reason "Service unavailable", because limits must never be broken. A payout that couldn't run because of a system problem is tried again later the same day. It is not reported to the parent as insufficient funds. The other existing wallet flows from spec 025 (send money, receive money, add money) are not moved onto the shared wallet here. The extraction makes that possible as follow-up work.
-- The existing wallet capability inside Ciro Fuel is assumed to support permanent, append-only money records and corrections made only by reversing entries. If it does not, bringing it up to FR-021–FR-023 is part of this feature.
-- Unused allowance carries over from month to month on the child's balance (decided 2026-11-18).
+- **Shared wallet scope**: this feature replaces the unused Ciro Fuel wallet module with the shared wallet module, moves its stored balances over, and then deletes the old module. It uses the shared wallet for the parent's wallet balance, child balances and every allowance-related movement.
+- **System unavailable**: purchases that can't be checked are declined, because limits must never be broken (FR-040). Payouts blocked by a system problem follow the "Payout during a system problem" edge case.
+- The Ciro Fuel wallet module has no money operations, so the shared wallet is built new to meet FR-021–FR-023. Only its stored balances are carried over.
 
 ### Out of Scope
 
 - Issuing a real payment card and adding it to Apple Pay. This is a separate future feature with a card-issuing partner. Purchases here are simulated.
 - Identity and regulatory onboarding of minors, which comes with real card issuing.
-- Android, Wear OS and Samsung watches.
+- Watches other than Apple Watch (Wear OS, Samsung and other Android watches). Android phones are in scope for the parent and child phone flows, without a watch.
 - Children without their own phone.
-- Ciro Fuel features. The exception is FR-024 and FR-025, which are in scope: moving Ciro Fuel's wallet into the shared wallet module, switching Ciro Fuel over to it, and deleting the old Fuel wallet. Ciro Fuel's behavior as users see it does not change.
+- Ciro Fuel features. The exception is FR-024 and FR-025, which are in scope: replacing the Ciro Fuel wallet module with the shared wallet module, moving its stored balances over, and deleting the old module. Ciro Fuel's behavior as users see it does not change.
 - More than one guardian per child.
 - Peer-to-peer money transfers by child accounts.
 - Real bank or card funding of the parent's wallet. Parent top-ups are simulated in this feature (FR-061).
-- Moving the other existing wallet flows from spec 025 (send money, receive money, add money) onto the shared wallet.
+- Moving the other existing wallet flows from spec 025 (send money, receive money, add money) onto the shared wallet. The shared wallet makes this possible as follow-up work.

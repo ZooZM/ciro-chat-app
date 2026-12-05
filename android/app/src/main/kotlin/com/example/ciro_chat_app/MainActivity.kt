@@ -19,6 +19,11 @@ class MainActivity : FlutterFragmentActivity() {
 
     companion object {
         const val CHANNEL = "com.example.ciro_chat_app/screen_share_service"
+
+        // 026 kids allowance. Android has no Apple Watch and no notification
+        // action buttons, so both channels are answered with "nothing here".
+        const val WATCH_SESSION_CHANNEL = "ciro/watch_session"
+        const val NOTIFICATION_ACTIONS_CHANNEL = "ciro/notification_actions"
     }
 
     private var screenSharePending = false
@@ -115,6 +120,42 @@ class MainActivity : FlutterFragmentActivity() {
                     stopService(Intent(this, CallForegroundService::class.java))
                     result.success(null)
                 }
+                else -> result.notImplemented()
+            }
+        }
+
+        registerAllowanceNoOpChannels(flutterEngine)
+    }
+
+    /**
+     * No-op handlers for the iOS-only allowance channels (research R8/R12):
+     * `WatchSessionService` reads `isSupported: false` and does nothing, and
+     * `NotificationActionService` finds no buffered actions. A parent's tap on
+     * an Android request notification opens the request sheet instead (FR-053).
+     */
+    private fun registerAllowanceNoOpChannels(flutterEngine: FlutterEngine) {
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+
+        MethodChannel(messenger, WATCH_SESSION_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getState" -> result.success(
+                    mapOf(
+                        "isSupported" to false,
+                        "isPaired" to false,
+                        "isWatchAppInstalled" to false,
+                        "isReachable" to false,
+                        "activationState" to 0,
+                        "pendingTokenRequest" to false,
+                    )
+                )
+                "sendTokens", "clear", "sendRefreshHint" -> result.success(false)
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(messenger, NOTIFICATION_ACTIONS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "takePendingActions" -> result.success(emptyList<Map<String, String>>())
                 else -> result.notImplemented()
             }
         }
