@@ -19,10 +19,11 @@ class FlowHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 76,
+    // Grows with large text instead of overflowing.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 76),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Row(
           children: [
             _RoundButton(

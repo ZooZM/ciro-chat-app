@@ -102,7 +102,12 @@ import '../../features/family_allowance/presentation/bloc/link_child_cubit.dart'
 import '../../features/family_allowance/presentation/bloc/link_to_parent_cubit.dart';
 import '../../features/family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../features/ciro_fuel/presentation/pages/fuel_home_page.dart';
+import '../../features/ciro_fuel/presentation/bloc/fuel_session_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart';
+import '../../features/ciro_fuel/presentation/pages/session/fuel_session_page.dart';
 import '../../features/ciro_fuel/presentation/bloc/smart_camera_lab_cubit.dart';
+import '../../features/ciro_fuel/presentation/pages/start/fuel_qr_scan_page.dart';
+import '../../features/ciro_fuel/presentation/pages/start/fuel_start_page.dart';
 import '../../features/ciro_fuel/presentation/pages/dev/smart_camera_lab_page.dart';
 import '../../features/family_allowance/presentation/bloc/request_money_cubit.dart';
 import '../../features/family_allowance/presentation/bloc/requests_inbox_cubit.dart';
@@ -1030,6 +1035,30 @@ final GoRouter appRouter = GoRouter(
         create: (_) => getIt<ParentWalletCubit>()..start(),
         child: const FuelHomePage(),
       ),
+    ),
+    GoRoute(
+      path: AppRouterName.fuelStart,
+      builder: (context, state) => MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => getIt<FuelStartCubit>()),
+          BlocProvider(create: (_) => getIt<ParentWalletCubit>()..start()),
+        ],
+        child: const FuelStartPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.fuelStartQr,
+      builder: (context, state) => const FuelQrScanPage(),
+    ),
+    GoRoute(
+      path: AppRouterName.fuelSession,
+      builder: (context, state) {
+        final id = state.pathParameters['sessionId']!;
+        return BlocProvider(
+          create: (_) => getIt<FuelSessionCubit>()..open(id),
+          child: FuelSessionPage(sessionId: id),
+        );
+      },
     ),
     GoRoute(
       path: AppRouterName.walletChildrenAdd,

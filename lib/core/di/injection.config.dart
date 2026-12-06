@@ -89,6 +89,12 @@ import '../../features/ciro_fuel/domain/services/pump_reader.dart' as _i3;
 import '../../features/ciro_fuel/domain/services/qr_image_reader.dart' as _i175;
 import '../../features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart'
     as _i637;
+import '../../features/ciro_fuel/presentation/bloc/fuel_session_cubit.dart'
+    as _i22;
+import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart'
+    as _i867;
+import '../../features/ciro_fuel/presentation/bloc/fuel_to_ask_cubit.dart'
+    as _i34;
 import '../../features/ciro_fuel/presentation/bloc/pump_capture_cubit.dart'
     as _i930;
 import '../../features/ciro_fuel/presentation/bloc/reading_lock_feedback.dart'
@@ -430,28 +436,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i45.FamilyRemoteDataSource>(
       () => _i45.FamilyRemoteDataSource(gh<_i494.AllowanceApi>()),
     );
-    gh.factoryParam<
-      _i637.DashboardCaptureCubit,
-      _i637.DashboardCaptureMode,
-      String
-    >(
-      (mode, sessionId) => _i637.DashboardCaptureCubit(
-        gh<_i438.ScanCamera>(),
-        gh<_i929.DashboardReader>(),
-        gh<_i543.ReadingLockFeedback>(),
-        mode,
-        sessionId,
-      ),
-    );
-    gh.factoryParam<_i930.PumpCaptureCubit, String, _i252.FuelType>(
-      (sessionId, carFuelType) => _i930.PumpCaptureCubit(
-        gh<_i438.ScanCamera>(),
-        gh<_i3.PumpReader>(),
-        gh<_i543.ReadingLockFeedback>(),
-        sessionId,
-        carFuelType,
-      ),
-    );
     gh.lazySingleton<_i980.ChatRemoteDataSource>(
       () => _i980.ChatRemoteDataSourceImpl(
         gh<_i667.DioClient>(),
@@ -506,11 +490,31 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i560.FuelLocalDataSource>(),
       ),
     );
+    gh.factory<_i34.FuelToAskCubit>(
+      () => _i34.FuelToAskCubit(gh<_i1018.StationsRepository>()),
+    );
     gh.factory<_i525.CallHistoryCubit>(
       () => _i525.CallHistoryCubit(gh<_i454.CallHistoryRepository>()),
     );
+    gh.factoryParam<
+      _i637.DashboardCaptureCubit,
+      _i637.DashboardCaptureMode,
+      String
+    >(
+      (mode, sessionId) => _i637.DashboardCaptureCubit(
+        gh<_i438.ScanCamera>(),
+        gh<_i929.DashboardReader>(),
+        gh<_i543.ReadingLockFeedback>(),
+        gh<_i1036.FuelSessionRepository>(),
+        mode,
+        sessionId,
+      ),
+    );
     gh.lazySingleton<_i973.MapRepository>(
       () => _i457.MapRepositoryImpl(gh<_i341.MapRemoteDataSource>()),
+    );
+    gh.factory<_i22.FuelSessionCubit>(
+      () => _i22.FuelSessionCubit(gh<_i1036.FuelSessionRepository>()),
     );
     gh.lazySingleton<_i171.StatusRepository>(
       () => _i539.StatusRepositoryImpl(
@@ -620,6 +624,25 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i629.FamilyRoleCubit>(
       () => _i629.FamilyRoleCubit(gh<_i881.FamilyRepository>()),
+    );
+    gh.factory<_i867.FuelStartCubit>(
+      () => _i867.FuelStartCubit(
+        gh<_i213.CarTagReader>(),
+        gh<_i900.CurrentPositionReader>(),
+        gh<_i1036.FuelSessionRepository>(),
+        gh<_i1018.StationsRepository>(),
+      ),
+    );
+    gh.factoryParam<_i930.PumpCaptureCubit, String, _i252.FuelType>(
+      (sessionId, carFuelType) => _i930.PumpCaptureCubit(
+        gh<_i438.ScanCamera>(),
+        gh<_i3.PumpReader>(),
+        gh<_i543.ReadingLockFeedback>(),
+        gh<_i1036.FuelSessionRepository>(),
+        gh<_i1018.StationsRepository>(),
+        sessionId,
+        carFuelType,
+      ),
     );
     gh.lazySingleton<_i607.NotificationActionService>(
       () => _i607.NotificationActionService(

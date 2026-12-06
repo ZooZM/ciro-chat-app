@@ -4,6 +4,7 @@ import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/services/scan_camera.dart';
 import '../../domain/entities/fuel_failure.dart';
@@ -28,6 +29,10 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
 
   /// Turns on once B-23 ships (T233); until then "ask the owner" stays off.
   bool ownerRequestsEnabled = false;
+
+  /// Called when the session changed under this step (a 409, 410 or 404, or a
+  /// step that went through). The session host reloads the session.
+  VoidCallback? onSessionChanged;
 
   /// Attempts that ended without a lock. Lives here, so it resets with the
   /// step (FR-026).
@@ -200,6 +205,38 @@ abstract class CaptureCubitBase<R> extends Cubit<CaptureState> {
         }
       }
     }
+  }
+
+  /// Sends the locked values with [send] (online only, FR-006). Success leaves
+  /// the state at "sending" until the session host swaps this step out;
+  /// a failure keeps the values and the photo so Continue can be tried again.
+  /// Nothing is retried or queued (SC-011).
+  @protected
+  Future<void> submitWith(
+    Future<Either<FuelFailure, Object?>> Function(CaptureLocked<R> locked) send,
+  ) async {
+    final s = state;
+    if (s is! CaptureLocked<R> || s.submit is SubmitSending) return;
+    emit(s.copyWith(submit: const SubmitSending()));
+    final result = await send(s);
+    if (isClosed) return;
+    final now = state;
+    result.match(
+      (f) {
+        if (now is CaptureLocked<R>) {
+          emit(now.copyWith(submit: SubmitFailed(f.code)));
+        }
+        if (f.code == FuelErrorCode.stepOutOfOrder ||
+            f.code == FuelErrorCode.sessionExpired ||
+            f.code == FuelErrorCode.notFound) {
+          onSessionChanged?.call();
+        }
+      },
+      (_) {
+        evidenceHandedOff();
+        onSessionChanged?.call();
+      },
+    );
   }
 
   /// Marks the evidence as handed to the repository, so closing the Cubit

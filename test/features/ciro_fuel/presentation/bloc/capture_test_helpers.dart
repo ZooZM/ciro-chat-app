@@ -10,11 +10,32 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/services/dashboard_reade
 import 'package:ciro_chat_app/features/ciro_fuel/domain/services/guide_box.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/services/pump_reader.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/reading_lock_feedback.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_session.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/fuel_session_repository.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/stations_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockScanCamera extends Mock implements ScanCamera {}
 
 class MockFeedback extends Mock implements ReadingLockFeedback {}
+
+class MockSessionRepo extends Mock implements FuelSessionRepository {}
+
+class MockStationsRepo extends Mock implements StationsRepository {}
+
+/// A repository with nothing cached, so the context is empty unless a test
+/// stubs `cachedActive`.
+MockSessionRepo mockSessionRepo({StartedSession? cached}) {
+  final r = MockSessionRepo();
+  when(r.cachedActive).thenAnswer((_) async => cached);
+  return r;
+}
+
+MockStationsRepo mockStationsRepo() {
+  final r = MockStationsRepo();
+  when(r.watchPrices).thenAnswer((_) => Stream.value(null));
+  return r;
+}
 
 /// Collects calls in order, so tests can assert the close() sequence.
 class CallLog {
@@ -114,3 +135,11 @@ File evidenceFile(Directory dir, String name) =>
     File('${dir.path}/$name.jpg')..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
 
 const scanning = {ScanField.odometer: ScanFieldState.reading};
+
+/// Mocktail needs a fallback for each type used with `any()`.
+void registerCaptureFallbacks() {
+  registerFallbackValue(dashboardReading);
+  registerFallbackValue(pumpReading);
+  registerFallbackValue(evidenceAt('/x.jpg'));
+  registerFallbackValue(FuelType.gasoline95);
+}

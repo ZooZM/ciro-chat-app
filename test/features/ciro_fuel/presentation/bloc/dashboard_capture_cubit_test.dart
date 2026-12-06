@@ -8,6 +8,10 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/scan_progress.d
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/capture_state.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_session.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/car.dart';
+import 'package:fpdart/fpdart.dart';
+
 import 'package:mocktail/mocktail.dart';
 
 import 'capture_test_helpers.dart';
@@ -17,20 +21,24 @@ void main() {
   late MockScanCamera camera;
   late MockFeedback feedback;
   late FakeDashboardReader reader;
+  late MockSessionRepo repo;
   late Directory tmp;
+
+  setUpAll(registerCaptureFallbacks);
 
   setUp(() {
     log = CallLog();
     camera = mockCamera(log);
     feedback = mockFeedback();
     reader = FakeDashboardReader(log);
+    repo = mockSessionRepo();
     tmp = Directory.systemTemp.createTempSync('dash_cubit');
   });
   tearDown(() => tmp.deleteSync(recursive: true));
 
   DashboardCaptureCubit cubit({
     DashboardCaptureMode mode = DashboardCaptureMode.before,
-  }) => DashboardCaptureCubit(camera, reader, feedback, mode, 'sess');
+  }) => DashboardCaptureCubit(camera, reader, feedback, repo, mode, 'sess');
 
   ScanProgress<DashboardReading> lockedProgress(File f) =>
       ScanProgress<DashboardReading>(
@@ -294,5 +302,193 @@ void main() {
     before.pickGauge(GaugePosition.half);
     expect((before.state as CaptureLocked<DashboardReading>).gauge, isNull);
     await before.close();
+  });
+
+  group('submit', () {
+    FuelSession sess(SessionStatus st, {DashboardReading? before}) => FuelSession(
+      id: 'sess',
+      carId: 'c1',
+      driverId: 'd1',
+      stationId: 'st1',
+      status: st,
+      readings: SessionReadings(before: before),
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+
+    Car car60() => Car(
+      id: 'c1',
+      ownerId: 'd1',
+      relation: CarRelation.owner,
+      brand: 'T',
+      model: 'C',
+      licensePlate: 'ABC1',
+      vehicleCategory: VehicleCategory.sedan,
+      fuelType: FuelType.gasoline95,
+      tankCapacityMl: 60000,
+      hasTag: true,
+      updatedAt: DateTime(2026),
+    );
+
+    Future<DashboardCaptureCubit> lockedCubit(
+      DashboardCaptureMode mode, {
+      required File photo,
+      DashboardReading? before,
+      DashboardReading reading = dashboardReading,
+    }) async {
+      when(repo.cachedActive).thenAnswer(
+        (_) async => StartedSession(
+          session: sess(SessionStatus.pumpDone, before: before),
+          car: car60(),
+        ),
+      );
+      final c = cubit(mode: mode);
+      await c.start(testPreview);
+      reader.controller!.add(
+        ScanProgress<DashboardReading>(
+          fields: const {ScanField.odometer: ScanFieldState.locked},
+          locked: reading,
+          evidence: evidenceAt(photo.path),
+        ),
+      );
+      await pumpEventQueue();
+      return c;
+    }
+
+    test('Continue → sending, the step is sent, the session host is told', () async {
+      final f = evidenceFile(tmp, 's1');
+      var told = 0;
+      when(() => repo.sendDashboardBefore(any(), any(), any()))
+          .thenAnswer((_) async => right(sess(SessionStatus.dashboardBeforeDone)));
+      final c = await lockedCubit(DashboardCaptureMode.before, photo: f)
+        ..onSessionChanged = () => told++;
+      final states = <CaptureState>[];
+      c.stream.listen(states.add);
+      await c.submit();
+      await pumpEventQueue();
+      expect(
+        states.whereType<CaptureLocked<DashboardReading>>().first.submit,
+        const SubmitSending(),
+      );
+      verify(() => repo.sendDashboardBefore('sess', dashboardReading, any())).called(1);
+      expect(told, 1);
+      await c.close();
+    });
+
+    test('offline → Locked with failed(offline), values and photo kept, Continue works again', () async {
+      final f = evidenceFile(tmp, 's2');
+      when(() => repo.sendDashboardBefore(any(), any(), any()))
+          .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+      final c = await lockedCubit(DashboardCaptureMode.before, photo: f);
+      await c.submit();
+      var s = c.state as CaptureLocked<DashboardReading>;
+      expect(s.submit, const SubmitFailed(FuelErrorCode.offline));
+      expect(s.reading, dashboardReading);
+      expect(f.existsSync(), isTrue);
+      when(() => repo.sendDashboardBefore(any(), any(), any()))
+          .thenAnswer((_) async => right(sess(SessionStatus.dashboardBeforeDone)));
+      await c.submit();
+      verify(() => repo.sendDashboardBefore(any(), any(), any())).called(2); // nothing queued in between
+      await c.close();
+    });
+
+    test('409 and 410 tell the host to reload the session', () async {
+      for (final code in [FuelErrorCode.stepOutOfOrder, FuelErrorCode.sessionExpired]) {
+        final f = evidenceFile(tmp, 's3${code.name}');
+        when(() => repo.sendDashboardBefore(any(), any(), any()))
+            .thenAnswer((_) async => left(FuelFailure(code)));
+        var told = 0;
+        final c = await lockedCubit(DashboardCaptureMode.before, photo: f)
+          ..onSessionChanged = () => told++;
+        await c.submit();
+        expect((c.state as CaptureLocked).submit, SubmitFailed(code));
+        expect(told, 1, reason: '$code');
+        await c.close();
+      }
+    });
+
+    test('imageRejected shows the error and keeps Rescan available', () async {
+      final f = evidenceFile(tmp, 's4');
+      when(() => repo.sendDashboardBefore(any(), any(), any()))
+          .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.imageRejected)));
+      final c = await lockedCubit(DashboardCaptureMode.before, photo: f);
+      await c.submit();
+      expect((c.state as CaptureLocked).submit, const SubmitFailed(FuelErrorCode.imageRejected));
+      await c.rescan();
+      await pumpEventQueue();
+      expect(c.state, isA<CaptureScanning>());
+      await c.close();
+    });
+
+    test('after: Continue does nothing until a gauge is picked', () async {
+      final f = evidenceFile(tmp, 's5');
+      final c = await lockedCubit(DashboardCaptureMode.after, photo: f);
+      await c.submit();
+      verifyNever(() => repo.sendDashboardAfter(any(), any(), any(), any()));
+      expect((c.state as CaptureLocked).submit, const SubmitIdle());
+      await c.close();
+    });
+
+    test('after: ¾ of a 60 L tank is sent as 45,000 ml, then complete', () async {
+      final f = evidenceFile(tmp, 's6');
+      when(() => repo.sendDashboardAfter(any(), any(), any(), any()))
+          .thenAnswer((_) async => right(sess(SessionStatus.dashboardAfterDone)));
+      when(() => repo.complete(any()))
+          .thenAnswer((_) async => right(sess(SessionStatus.accepted)));
+      final c = await lockedCubit(DashboardCaptureMode.after, photo: f);
+      c.pickGauge(GaugePosition.threeQuarters);
+      await c.submit();
+      verifyInOrder([
+        () => repo.sendDashboardAfter('sess', dashboardReading, 45000, any()),
+        () => repo.complete('sess'),
+      ]);
+      await c.close();
+    });
+
+    test('after: if complete fails, Finish calls complete only', () async {
+      final f = evidenceFile(tmp, 's7');
+      when(() => repo.sendDashboardAfter(any(), any(), any(), any()))
+          .thenAnswer((_) async => right(sess(SessionStatus.dashboardAfterDone)));
+      when(() => repo.complete(any()))
+          .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+      final c = await lockedCubit(DashboardCaptureMode.after, photo: f);
+      c.pickGauge(GaugePosition.half);
+      await c.submit();
+      var s = c.state as CaptureLocked<DashboardReading>;
+      expect(s.stepSent, isTrue);
+      expect(s.submit, const SubmitFailed(FuelErrorCode.offline));
+      when(() => repo.complete(any()))
+          .thenAnswer((_) async => right(sess(SessionStatus.accepted)));
+      await c.submit(); // Finish
+      verify(() => repo.sendDashboardAfter(any(), any(), any(), any())).called(1);
+      verify(() => repo.complete('sess')).called(2);
+      await c.close();
+    });
+
+    test('after: the odometer-drop warning shows when after < before (FR-046)', () async {
+      final f = evidenceFile(tmp, 's8');
+      final c = await lockedCubit(
+        DashboardCaptureMode.after,
+        photo: f,
+        before: const DashboardReading(odometerKm: 200000),
+        reading: const DashboardReading(odometerKm: 152340),
+      );
+      expect((c.state as CaptureLocked).warnings, {PumpWarning.odometerDrop});
+      await c.close();
+    });
+
+    test('after: no warning when the odometer went up or "before" is missing', () async {
+      final f = evidenceFile(tmp, 's9');
+      var c = await lockedCubit(
+        DashboardCaptureMode.after,
+        photo: f,
+        before: const DashboardReading(odometerKm: 100),
+      );
+      expect((c.state as CaptureLocked).warnings, isEmpty);
+      await c.close();
+      c = await lockedCubit(DashboardCaptureMode.after, photo: evidenceFile(tmp, 's9b'));
+      expect((c.state as CaptureLocked).warnings, isEmpty);
+      await c.close();
+    });
   });
 }

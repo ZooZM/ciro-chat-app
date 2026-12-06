@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 export '../../family_allowance/presentation/ui_test_helpers.dart'
-    show initUiTests, kLocales, pumpUi, tr, expectNoOverflow, expectDirection;
+    show initUiTests, kLocales, pumpUi, stub, tr, expectNoOverflow, expectDirection;
 
 /// A raw `fuel.` key on screen means a missing string.
 void expectNoRawFuelKeys(WidgetTester tester) {

@@ -606,7 +606,7 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 ### 4.3 Start: tag tap or car QR code
 
-- [ ] T126 [P] [US1] `FuelStartCubit` test in `test/features/ciro_fuel/presentation/bloc/fuel_start_cubit_test.dart`:
+- [x] T126 [P] [US1] `FuelStartCubit` test in `test/features/ciro_fuel/presentation/bloc/fuel_start_cubit_test.dart`:
   - availability enabled, disabled or unsupported decides which actions show;
   - location denied, denied forever, service off or timeout → an explanation state, and no API call;
   - a tap → started;
@@ -617,17 +617,17 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - the owner's own car with a balance (given through `setOwnerBalance`) below a full tank → the hint, with the balance; no balance given → no hint;
   - a driver who doesn't own the car → no hint until B-15;
   - offline → `offline`.
-- [ ] T127 [US1] `FuelStartCubit` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart`:
+- [x] T127 [US1] `FuelStartCubit` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart`:
   - constructor: `CarTagReader`, `CurrentPositionReader`, `FuelSessionRepository` and `StationsRepository` (prices), and nothing from family_allowance's data or domain layers (plan Complexity Tracking #4: reuse is presentation-only);
   - `setOwnerBalance(int? halalas)` takes the balance. The start page (T129) provides family_allowance's `ParentWalletCubit` and passes `state.wallet?.balance.halalas` whenever it changes;
   - the own-car hint is computed with `wallet_cover.dart`;
   - it stops NFC in `close()` and when the app pauses.
 
   Makes T126 pass.
-- [ ] T128 [P] [US1] Widgets:
+- [x] T128 [P] [US1] Widgets:
   - `lib/features/ciro_fuel/presentation/widgets/low_balance_hint.dart`: no balance for drivers; the balance for the owner's own car;
   - `lib/features/ciro_fuel/presentation/widgets/session_summary_card.dart`: car photo, brand, model, plate and fuel type, and station name and address (FR-012).
-- [ ] T129 [US1] Start page `lib/features/ciro_fuel/presentation/pages/start/fuel_start_page.dart`:
+- [x] T129 [US1] Start page `lib/features/ciro_fuel/presentation/pages/start/fuel_start_page.dart`:
   - the four steps and the partner-station reminder (FR-010);
   - "Tap the car tag" when NFC is enabled;
   - **Scan car QR code**, plus **Open NFC settings** on Android when NFC is off (FR-015);
@@ -635,12 +635,12 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - every error through `FuelErrorText`;
   - provides `ParentWalletCubit` (family_allowance, presentation) and forwards its balance to `FuelStartCubit.setOwnerBalance` with a `BlocListener`; no other logic;
   - on success, the summary card, then on to `fuelSession`.
-- [ ] T130 [US1] QR page `lib/features/ciro_fuel/presentation/pages/start/fuel_qr_scan_page.dart`:
+- [x] T130 [US1] QR page `lib/features/ciro_fuel/presentation/pages/start/fuel_qr_scan_page.dart`:
   - `MobileScanner(formats: [BarcodeFormat.qrCode], detectionSpeed: noDuplicates)`, behind an injectable scanner-widget builder so tests can replace it;
   - it stops on the first valid payload (`car_qr_payload.dart`);
   - an invalid payload shows `fuel.start.qr_not_ciro` and scanning continues;
   - there is no text input.
-- [ ] T131 [P] [US1] Widget test for **step 1 (start)** in `test/features/ciro_fuel/presentation/pages/fuel_start_page_test.dart`, with a mocked `FuelStartCubit`:
+- [x] T131 [P] [US1] Widget test for **step 1 (start)** in `test/features/ciro_fuel/presentation/pages/fuel_start_page_test.dart`, with a mocked `FuelStartCubit`:
   - the four steps show;
   - the tap prompt shows when NFC is enabled;
   - QR plus Open NFC settings when disabled, and QR only when unsupported;
@@ -648,14 +648,14 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - location denied shows the Settings link;
   - the summary card shows on success;
   - the page lays out in Arabic RTL.
-- [ ] T132 [P] [US1] Widget test for **step 1 (QR start)** in `test/features/ciro_fuel/presentation/pages/fuel_qr_scan_page_test.dart`, with a fake scanner:
+- [x] T132 [P] [US1] Widget test for **step 1 (QR start)** in `test/features/ciro_fuel/presentation/pages/fuel_qr_scan_page_test.dart`, with a fake scanner:
   - an invalid payload shows "not a Ciro Fuel car code";
   - a valid payload pops with the id;
   - there is no `TextField`.
 
 ### 4.4 Session host, resume, expiry and close
 
-- [ ] T133 [P] [US1] `FuelSessionCubit` test in `test/features/ciro_fuel/presentation/bloc/fuel_session_cubit_test.dart`:
+- [x] T133 [P] [US1] `FuelSessionCubit` test in `test/features/ciro_fuel/presentation/bloc/fuel_session_cubit_test.dart`:
   - it follows `FuelSessionRepository.watchSession(id)` and calls `refreshSession(id)` on open; it never takes state straight from an API result (constitution III);
   - it resumes from the cached `fuel_active_session`, then the refresh;
   - each status maps to its step: `nfc-scanned` → dashboard before; `dashboard-before-fueling` → fuel to ask, then pump; `pump-reading-captured` → dashboard after; `dashboard-after-fueling` → finishing; `accepted` / `rejected` → result; `expired` / `canceled` / 410 → expired;
@@ -664,22 +664,22 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - `stepOutOfOrder` from a step → reload;
   - the advisory countdown is `updatedAt + 30 min − now`;
   - the finished steps are listed.
-- [ ] T134 [US1] `FuelSessionCubit` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/fuel_session_cubit.dart`. Makes T133 pass.
-- [ ] T135 [P] [US1] Close and expiry:
+- [x] T134 [US1] `FuelSessionCubit` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/fuel_session_cubit.dart`. Makes T133 pass.
+- [x] T135 [P] [US1] Close and expiry:
   - `lib/features/ciro_fuel/presentation/widgets/close_session_dialog.dart` (FR-057): the session stays open for up to 30 minutes after the last step, and until then nobody else can start this car;
   - `lib/features/ciro_fuel/presentation/pages/session/session_expired_view.dart` (FR-054): tap the tag, or scan the QR code, to start again.
-- [ ] T136 [US1] Step host `lib/features/ciro_fuel/presentation/pages/session/fuel_session_page.dart`:
+- [x] T136 [US1] Step host `lib/features/ciro_fuel/presentation/pages/session/fuel_session_page.dart`:
   - one route for the whole session, with `FlowHeader` and `StepProgress` (done steps);
   - `PopScope` opens `CloseSessionDialog`;
   - it switches between the dashboard capture view, fuel to ask, the pump capture view, dashboard after, the result and expired;
   - it creates a capture Cubit per step and closes it when the step changes.
-- [ ] T137 [P] [US1] Widget tests for **expiry and close** in `test/features/ciro_fuel/presentation/pages/session_expired_view_test.dart` and `test/features/ciro_fuel/presentation/widgets/close_session_dialog_test.dart`:
+- [x] T137 [P] [US1] Widget tests for **expiry and close** in `test/features/ciro_fuel/presentation/pages/session_expired_view_test.dart` and `test/features/ciro_fuel/presentation/widgets/close_session_dialog_test.dart`:
   - the FR-054 and FR-057 wording in en and ar;
   - confirming Close returns to Fuel home; cancelling stays in the session.
 
 ### 4.5 Steps sent to the server
 
-- [ ] T138 [P] [US1] Add submit cases to `test/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit_test.dart` and `test/features/ciro_fuel/presentation/bloc/pump_capture_cubit_test.dart`:
+- [x] T138 [P] [US1] Add submit cases to `test/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit_test.dart` and `test/features/ciro_fuel/presentation/bloc/pump_capture_cubit_test.dart`:
   - Continue → sending; on success the evidence is deleted and `FuelSessionCubit` is told;
   - **offline** → `Locked` with `submit: failed(offline)`, the values and photo kept, and Continue works again. Nothing is retried or queued (FR-006, SC-011);
   - **409** → the session reloads; **410** → expired;
@@ -690,32 +690,32 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - dashboard after: the odometer-drop warning shows when after < before (FR-046);
   - dashboard after: Continue sends the step, then `complete`;
   - if `complete` fails → **Finish** shows, and it calls `complete` only.
-- [ ] T139 [US1] Implement `submit()` and `pickGauge(p)` in `lib/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart`:
+- [x] T139 [US1] Implement `submit()` and `pickGauge(p)` in `lib/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart`:
   - before: `StepRequestBuilder` with the readings and QR value;
   - after: `GaugePosition.levelMl(car tank)`, then `complete`;
   - the Finish retry.
 
   Makes the dashboard part of T138 pass.
-- [ ] T140 [US1] Implement `submit()` and the warnings in `lib/features/ciro_fuel/presentation/bloc/pump_capture_cubit.dart`. The car's fuel type is always sent (FR-041, FR-042, FR-043). Makes the pump part of T138 pass.
-- [ ] T141 [P] [US1] Step widgets in `lib/features/ciro_fuel/presentation/widgets/`:
+- [x] T140 [US1] Implement `submit()` and the warnings in `lib/features/ciro_fuel/presentation/bloc/pump_capture_cubit.dart`. The car's fuel type is always sent (FR-041, FR-042, FR-043). Makes the pump part of T138 pass.
+- [x] T141 [P] [US1] Step widgets in `lib/features/ciro_fuel/presentation/widgets/`:
   - `pump_warning_list.dart`: each warning says the payment will probably be rejected and suggests Rescan; none blocks;
   - `gauge_picker.dart`: empty, ¼, ½, ¾ and full, none preselected, with the liters next to the choice.
-- [ ] T142 [P] [US1] Fuel-to-ask view `lib/features/ciro_fuel/presentation/pages/session/fuel_to_ask_view.dart` (FR-037): the car's fuel type, its published price per liter from `StationsRepository`, and a reminder to keep the pump display readable. Continue opens the pump camera.
-- [ ] T143 [P] [US1] Widget test for **step 2 (dashboard before)** in `test/features/ciro_fuel/presentation/pages/dashboard_capture_view_test.dart`:
+- [x] T142 [P] [US1] Fuel-to-ask view `lib/features/ciro_fuel/presentation/pages/session/fuel_to_ask_view.dart` (FR-037): the car's fuel type, its published price per liter from `StationsRepository`, and a reminder to keep the pump display readable. Continue opens the pump camera.
+- [x] T143 [P] [US1] Widget test for **step 2 (dashboard before)** in `test/features/ciro_fuel/presentation/pages/dashboard_capture_view_test.dart`:
   - the scanning chips;
   - `Locked` shows the odometer and D.T.E. read-only, with Rescan and Continue;
   - an offline send shows "needs a connection" and keeps the values;
   - the permission-denied view;
   - tips after one failed attempt.
-- [ ] T144 [P] [US1] Widget test for **step 3a (fuel to ask)** in `test/features/ciro_fuel/presentation/pages/fuel_to_ask_view_test.dart`:
+- [x] T144 [P] [US1] Widget test for **step 3a (fuel to ask)** in `test/features/ciro_fuel/presentation/pages/fuel_to_ask_view_test.dart`:
   - the fuel type and the price in SAR with 2 decimals, in en and ar;
   - prices unavailable → an error with Retry.
-- [ ] T145 [P] [US1] Widget test for **step 3b (pump display)** in `test/features/ciro_fuel/presentation/pages/pump_capture_view_test.dart`:
+- [x] T145 [P] [US1] Widget test for **step 3b (pump display)** in `test/features/ciro_fuel/presentation/pages/pump_capture_view_test.dart`:
   - the three values and the fuel type are read-only;
   - each warning's text shows;
   - Continue stays enabled when there are warnings;
   - there is no `TextField`.
-- [ ] T146 [P] [US1] Widget test for **step 4 (dashboard after)** in `test/features/ciro_fuel/presentation/pages/dashboard_after_view_test.dart` (the dashboard capture view in `after` mode):
+- [x] T146 [P] [US1] Widget test for **step 4 (dashboard after)** in `test/features/ciro_fuel/presentation/pages/dashboard_after_view_test.dart` (the dashboard capture view in `after` mode):
   - the gauge starts with nothing selected, and Continue stays disabled until a pick;
   - ¾ of a 60 L tank shows 45.000 L;
   - the odometer-drop warning shows;

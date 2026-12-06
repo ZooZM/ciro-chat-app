@@ -9,6 +9,7 @@ This file is updated after every phase. Sections: **Done**, **Skipped / needs yo
 - Phase 3 (backend US1, B-01..B-25, branch `feat/027-ciro-fuel` in `../ciro-app-backend-local`): 251 unit tests and 15 e2e tests pass. No screens (backend only), so no screenshots; the local backend was used to log in for the simulator walkthroughs.
 
 - Phase 4.1 (smart camera, T067-T108 except the real-device tasks): `ScanCamera`, frame gate, crop, ML Kit pipeline, parsers, stabilizer, evidence encoder, QR reader, capture cubits, overlays, locked-values panel, tips sheet, capture views, `StepRequestBuilder`, the lab page (`fuelSmartCameraLab`, dev tools only) and `eval_test.dart`. All unit and widget tests pass. The OCR parser fixtures are **synthetic** (hand-made from the research rules): they prove the rules, not real ML Kit output.
+- Phases 4.2–4.5 (T113–T146): data/rules/devices/repositories (committed earlier), then the start page (NFC tap or QR → location → start), `FuelSessionCubit` + the session host page (`/wallet/fuel/session/:sessionId`, one route for all steps, resume from the cache, expiry view, close dialog, finishing view), fuel-to-ask step, and the steps sent to the server (dashboard before, pump with warnings, dashboard after with the gauge picker, `complete`, **Finish** retry). Result view is a placeholder until 4.6.
 
 ## Skipped / needs your decision
 - T005 portal step: enabling "NFC Tag Reading" on the App ID and refreshing the provisioning profiles is manual.
@@ -24,6 +25,9 @@ This file is updated after every phase. Sections: **Done**, **Skipped / needs yo
 - **T110 / T111** Performance on a mid-range Android and the oldest supported iPhone: UI-isolate p90 ≤ 8 ms, ~5 fps, smooth preview. Move the crop to an isolate only if over budget.
 - **T112** ML Kit go / no-go (lock ≤ 5 s in 90 % of attempts, ≥ 98 % accuracy) using `eval_test.dart`.
 - Camera permission, torch, backgrounding the app while scanning (camera released, scan resumes), portrait lock, haptic on lock.
+- **Start flow** (T126–T132): real NFC tap on Android and iPhone (reading `ciro:car:<id>` / the tag UID), "NFC off" → Open NFC settings, QR scan of a car code with `mobile_scanner`, location permission denied / services off → Settings link, partner-station and 30 m check against a real station.
+- **Session host**: closing the app mid-session and reopening resumes at the right step; Android back and the iOS swipe-back open the close dialog; capture views keep the camera released when the app goes inactive.
+- **Steps**: real pump display and dashboard reads; the evidence photo upload (multipart, ≤ 1,600 px JPEG) against a deployed backend with B-01.
 - (the list grows with each phase)
 
 ## Notes

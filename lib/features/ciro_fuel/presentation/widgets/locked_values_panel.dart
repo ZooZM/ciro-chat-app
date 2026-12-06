@@ -33,6 +33,7 @@ class LockedValuesPanel extends StatelessWidget {
     this.error,
     this.slots = const [],
     this.continueLabel,
+    this.hideRescan = false,
   }) : pumpReading = null,
        carFuelType = null;
 
@@ -49,6 +50,7 @@ class LockedValuesPanel extends StatelessWidget {
     this.error,
     this.slots = const [],
     this.continueLabel,
+    this.hideRescan = false,
   }) : dashboardReading = null;
 
   final DashboardReading? dashboardReading;
@@ -65,6 +67,9 @@ class LockedValuesPanel extends StatelessWidget {
   /// Warnings, the gauge picker: shown between the values and the buttons.
   final List<Widget> slots;
   final String? continueLabel;
+
+  /// After the step went through only Finish is left.
+  final bool hideRescan;
 
   List<_Row> _rows() {
     final d = dashboardReading;
@@ -214,16 +219,18 @@ class LockedValuesPanel extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const ValueKey('rescan'),
-                      onPressed: sending ? null : onRescan,
-                      child: Text('fuel.common.rescan'.tr()),
+                  if (!hideRescan) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const ValueKey('rescan'),
+                        onPressed: sending ? null : onRescan,
+                        child: Text('fuel.common.rescan'.tr()),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
-                    flex: 2,
+                    flex: hideRescan ? 1 : 2,
                     child: FilledButton(
                       key: const ValueKey('continue'),
                       onPressed: sending ? null : onContinue,

@@ -1,0 +1,277 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../../core/di/injection.dart';
+import '../../../../../core/routing/app_router.dart';
+import '../../../../../core/theme/app_colors.dart';
+import '../../../domain/entities/fuel_failure.dart';
+import '../../bloc/dashboard_capture_cubit.dart';
+import '../../bloc/fuel_session_cubit.dart';
+import '../../bloc/fuel_to_ask_cubit.dart';
+import '../../bloc/pump_capture_cubit.dart';
+import '../../widgets/close_session_dialog.dart';
+import '../../widgets/flow_header.dart';
+import '../../widgets/fuel_error_text.dart';
+import '../../widgets/step_progress.dart';
+import 'dashboard_capture_view.dart';
+import 'finishing_view.dart';
+import 'fuel_to_ask_view.dart';
+import 'pump_capture_view.dart';
+import 'session_expired_view.dart';
+
+/// One route for the whole session (FR-009, FR-056): it shows the step the
+/// server says is next and creates a capture Cubit per step.
+class FuelSessionPage extends StatefulWidget {
+  const FuelSessionPage({super.key, required this.sessionId});
+
+  final String sessionId;
+
+  @override
+  State<FuelSessionPage> createState() => _FuelSessionPageState();
+}
+
+class _FuelSessionPageState extends State<FuelSessionPage> {
+  /// The dashboard-after Cubit stays on screen through `finishing`, so its
+  /// "sending" and **Finish** states are not cut short.
+  bool _afterAlive = false;
+
+  Future<void> _confirmClose() async {
+    final close = await showCloseSessionDialog(context);
+    if (close && mounted) context.go(AppRouterName.fuelHome);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<FuelSessionCubit, FuelSessionState>(
+      listenWhen: (a, b) => a.phase != b.phase,
+      listener: (context, s) {
+        if (s.phase == SessionPhase.gone) context.go(AppRouterName.fuelHome);
+      },
+      builder: (context, state) {
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _confirmClose();
+          },
+          child: _scaffold(context, state),
+        );
+      },
+    );
+  }
+
+  Widget _scaffold(BuildContext context, FuelSessionState state) {
+    final cubit = context.read<FuelSessionCubit>();
+    final session = state.session;
+    final car = state.started?.car;
+    final fuel =
+        car?.fuelType ?? session?.carFuelTypeSnapshot ?? session?.fuelType;
+    final capacity = car?.tankCapacityMl ?? session?.carTankCapacityMlSnapshot;
+
+    // Capture phases are full-screen camera views with their own header.
+    switch (state.phase) {
+      case SessionPhase.dashboardBefore:
+        return _withBanner(
+          state,
+          BlocProvider<DashboardCaptureCubit>(
+            key: const ValueKey('capture-before'),
+            create: (_) => getIt<DashboardCaptureCubit>(
+              param1: DashboardCaptureMode.before,
+              param2: widget.sessionId,
+            )..onSessionChanged = cubit.reload,
+            child: DashboardCaptureView(
+              mode: DashboardCaptureMode.before,
+              onClose: _confirmClose,
+              onSkip: null,
+            ),
+          ),
+          dark: true,
+        );
+      case SessionPhase.pump:
+        if (fuel == null) {
+          return _plain(
+            state,
+            const Center(child: FuelErrorText(FuelErrorCode.carIncomplete)),
+          );
+        }
+        return _withBanner(
+          state,
+          BlocProvider<PumpCaptureCubit>(
+            key: const ValueKey('capture-pump'),
+            create: (_) =>
+                getIt<PumpCaptureCubit>(param1: widget.sessionId, param2: fuel)
+                  ..onSessionChanged = cubit.reload,
+            child: PumpCaptureView(onClose: _confirmClose),
+          ),
+          dark: true,
+        );
+      case SessionPhase.dashboardAfter:
+        _afterAlive = true;
+        return _withBanner(state, _afterView(cubit, capacity), dark: true);
+      case SessionPhase.finishing:
+        if (_afterAlive) {
+          return _withBanner(state, _afterView(cubit, capacity), dark: true);
+        }
+        return _plain(
+          state,
+          FinishingView(
+            completing: state.completing,
+            error: state.error,
+            onFinish: cubit.complete,
+          ),
+        );
+      case SessionPhase.fuelToAsk:
+        return _plain(
+          state,
+          BlocProvider<FuelToAskCubit>(
+            create: (_) => getIt<FuelToAskCubit>()..load(fuel),
+            child: FuelToAskView(
+              fuelType: fuel,
+              onContinue: cubit.continueToPump,
+            ),
+          ),
+          step: 3,
+        );
+      case SessionPhase.result:
+        return _plain(state, const _ResultPlaceholder(), step: 4);
+      case SessionPhase.expired:
+        return _plain(
+          state,
+          SessionExpiredView(
+            onStartAgain: () => context.go(AppRouterName.fuelStart),
+            onHome: () => context.go(AppRouterName.fuelHome),
+          ),
+        );
+      case SessionPhase.unavailable:
+        return _plain(
+          state,
+          _Message(
+            text: 'fuel.session.unavailable'.tr(),
+            action: 'fuel.common.retry'.tr(),
+            onAction: cubit.reload,
+          ),
+        );
+      case SessionPhase.loading:
+      case SessionPhase.gone:
+        return _plain(state, const Center(child: CircularProgressIndicator()));
+    }
+  }
+
+  Widget _afterView(FuelSessionCubit cubit, int? capacity) =>
+      BlocProvider<DashboardCaptureCubit>(
+        key: const ValueKey('capture-after'),
+        create: (_) => getIt<DashboardCaptureCubit>(
+          param1: DashboardCaptureMode.after,
+          param2: widget.sessionId,
+        )..onSessionChanged = cubit.reload,
+        child: DashboardCaptureView(
+          mode: DashboardCaptureMode.after,
+          onClose: _confirmClose,
+          capacityMl: capacity,
+        ),
+      );
+
+  /// A step on a light page: header, progress, countdown, offline note.
+  Widget _plain(FuelSessionState state, Widget body, {int step = 1}) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            FlowHeader(
+              title: 'fuel.start.title'.tr(),
+              stepLabel: 'fuel.capture.step_label'.tr(
+                namedArgs: {'n': '$step'},
+              ),
+              onClose: _confirmClose,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: StepProgress(current: step),
+            ),
+            if (state.offline) const _OfflineNote(),
+            Expanded(child: body),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _withBanner(
+    FuelSessionState state,
+    Widget child, {
+    required bool dark,
+  }) {
+    if (!state.offline) return child;
+    return Stack(
+      children: [
+        child,
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: SafeArea(child: _OfflineNote()),
+        ),
+      ],
+    );
+  }
+}
+
+class _OfflineNote extends StatelessWidget {
+  const _OfflineNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('offline-note'),
+      width: double.infinity,
+      color: const Color(0xFFFFF4E0),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Text(
+        'fuel.session.offline_note'.tr(),
+        style: const TextStyle(fontSize: 13),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({
+    required this.text,
+    required this.action,
+    required this.onAction,
+  });
+
+  final String text;
+  final String action;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(text, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const ValueKey('message-action'),
+            onPressed: onAction,
+            child: Text(action),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Replaced by the result view in 4.6.
+class _ResultPlaceholder extends StatelessWidget {
+  const _ResultPlaceholder();
+
+  @override
+  Widget build(BuildContext context) =>
+      Center(child: Text('fuel.session.result_placeholder'.tr()));
+}

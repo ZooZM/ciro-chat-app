@@ -6,7 +6,9 @@ import '../../../domain/entities/fuel_enums.dart';
 import '../../../domain/entities/readings.dart';
 import '../../../domain/services/guide_box.dart';
 import '../../bloc/pump_capture_cubit.dart';
+import '../../bloc/capture_state.dart';
 import '../../widgets/locked_values_panel.dart';
+import '../../widgets/pump_warning_list.dart';
 import '../../widgets/read_tips_sheet.dart';
 import 'capture_screen.dart';
 
@@ -36,6 +38,11 @@ class PumpCaptureView extends StatelessWidget {
           evidencePath: locked.evidence.filePath,
           onRescan: cubit.rescan,
           onContinue: cubit.submit,
+          sending: locked.submit is SubmitSending,
+          error: locked.submit is SubmitFailed
+              ? (locked.submit as SubmitFailed).code
+              : null,
+          slots: [PumpWarningList(warnings: locked.warnings)],
         );
       },
     );
