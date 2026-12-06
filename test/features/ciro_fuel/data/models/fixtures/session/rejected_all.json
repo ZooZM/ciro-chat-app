@@ -1,0 +1,27 @@
+{
+  "id": "v1",
+  "carId": "c1",
+  "driverId": "d1",
+  "stationId": "st1",
+  "createdAt": "2026-05-01T08:00:00.000Z",
+  "updatedAt": "2026-05-01T08:00:05.000Z",
+  "status": "rejected",
+  "fuelType": "gasoline_91",
+  "liters": 70.0,
+  "unitPrice": 2.5,
+  "totalAmount": 175.0,
+  "authoritativeUnitPrice": 2.18,
+  "calculatedTotalAmount": 152.6,
+  "carFuelTypeSnapshot": "gasoline_95",
+  "carTankCapacitySnapshot": 60,
+  "stationFuelTypesSnapshot": [
+    "diesel"
+  ],
+  "rejectionReasons": [
+    "car-fuel-type-mismatch",
+    "station-fuel-type-unsupported",
+    "fuel-volume-exceeds-tank-capacity",
+    "unit-price-mismatch",
+    "total-amount-mismatch"
+  ]
+}

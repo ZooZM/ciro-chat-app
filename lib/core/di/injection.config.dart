@@ -51,18 +51,38 @@ import '../../features/chat/data/repositories/chat_repository_impl.dart'
     as _i504;
 import '../../features/chat/domain/repositories/chat_repository.dart' as _i420;
 import '../../features/chat/presentation/bloc/chat_cubit.dart' as _i708;
+import '../../features/ciro_fuel/data/datasources/cars_remote_data_source.dart'
+    as _i460;
 import '../../features/ciro_fuel/data/datasources/fuel_api.dart' as _i536;
 import '../../features/ciro_fuel/data/datasources/fuel_evidence_cache_manager.dart'
     as _i830;
 import '../../features/ciro_fuel/data/datasources/fuel_local_data_source.dart'
     as _i560;
+import '../../features/ciro_fuel/data/datasources/session_remote_data_source.dart'
+    as _i12;
+import '../../features/ciro_fuel/data/datasources/stations_remote_data_source.dart'
+    as _i253;
+import '../../features/ciro_fuel/data/devices/geolocator_position_reader.dart'
+    as _i108;
 import '../../features/ciro_fuel/data/devices/mobile_scanner_qr_image_reader.dart'
     as _i12;
+import '../../features/ciro_fuel/data/devices/nfc_car_tag_reader.dart' as _i269;
 import '../../features/ciro_fuel/data/ocr/dashboard_reader_service.dart'
     as _i622;
 import '../../features/ciro_fuel/data/ocr/ocr_engine.dart' as _i846;
 import '../../features/ciro_fuel/data/ocr/pump_reader_service.dart' as _i244;
+import '../../features/ciro_fuel/data/repositories/fuel_session_repository_impl.dart'
+    as _i132;
+import '../../features/ciro_fuel/data/repositories/stations_repository_impl.dart'
+    as _i786;
 import '../../features/ciro_fuel/domain/entities/fuel_enums.dart' as _i252;
+import '../../features/ciro_fuel/domain/repositories/fuel_session_repository.dart'
+    as _i1036;
+import '../../features/ciro_fuel/domain/repositories/stations_repository.dart'
+    as _i1018;
+import '../../features/ciro_fuel/domain/services/car_tag_reader.dart' as _i213;
+import '../../features/ciro_fuel/domain/services/current_position_reader.dart'
+    as _i900;
 import '../../features/ciro_fuel/domain/services/dashboard_reader.dart'
     as _i929;
 import '../../features/ciro_fuel/domain/services/pump_reader.dart' as _i3;
@@ -272,6 +292,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i137.StatusLocalDataSource>(
       () => _i137.StatusLocalDataSourceImpl(),
     );
+    gh.factory<_i900.CurrentPositionReader>(
+      () => _i108.GeolocatorPositionReader(),
+    );
+    gh.factory<_i213.CarTagReader>(() => _i269.NfcCarTagReader());
     gh.lazySingleton<_i852.AuthLocalDataSource>(
       () => _i852.AuthLocalDataSourceImpl(gh<_i558.FlutterSecureStorage>()),
     );
@@ -372,6 +396,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => _i107.AuthRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i460.CarsRemoteDataSource>(
+      () => _i460.CarsRemoteDataSource(gh<_i536.FuelApi>()),
+    );
+    gh.lazySingleton<_i12.SessionRemoteDataSource>(
+      () => _i12.SessionRemoteDataSource(gh<_i536.FuelApi>()),
+    );
+    gh.lazySingleton<_i253.StationsRemoteDataSource>(
+      () => _i253.StationsRemoteDataSource(gh<_i536.FuelApi>()),
+    );
     gh.lazySingleton<_i341.MapRemoteDataSource>(
       () => _i341.MapRemoteDataSourceImpl(
         gh<_i667.DioClient>(),
@@ -424,6 +457,20 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i667.DioClient>(),
         gh<_i917.SocketService>(),
         gh<_i852.AuthLocalDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i1018.StationsRepository>(
+      () => _i786.StationsRepositoryImpl(
+        gh<_i253.StationsRemoteDataSource>(),
+        gh<_i560.FuelLocalDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i1036.FuelSessionRepository>(
+      () => _i132.FuelSessionRepositoryImpl(
+        gh<_i12.SessionRemoteDataSource>(),
+        gh<_i253.StationsRemoteDataSource>(),
+        gh<_i460.CarsRemoteDataSource>(),
+        gh<_i560.FuelLocalDataSource>(),
       ),
     );
     gh.lazySingleton<_i750.RecordingsLocalDataSource>(

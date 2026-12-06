@@ -540,7 +540,7 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 ### 4.2 Session data, rules and devices
 
-- [ ] T113 [P] [US1] Session model test in `test/features/ciro_fuel/data/models/fuel_session_model_test.dart`, with fixtures in `test/features/ciro_fuel/data/models/fixtures/` covering every session response in contracts §1:
+- [x] T113 [P] [US1] Session model test in `test/features/ciro_fuel/data/models/fuel_session_model_test.dart`, with fixtures in `test/features/ciro_fuel/data/models/fixtures/` covering every session response in contracts §1:
   - start (`nfc-scanned`, with and without `ownerWalletCoversFullTank`), and each step status;
   - accepted, with `authoritativeUnitPrice`, `calculatedTotalAmount`, and `fuelTransaction` in each status with and without `failureReason`;
   - rejected with all five reasons; expired; canceled;
@@ -548,15 +548,15 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - the image fields → `evidenceUploaded`;
   - `GET /payment-verification/active` with data and with `data: null`;
   - an unknown status or reason → `null` without throwing.
-- [ ] T114 [P] [US1] Rule tests in `test/features/ciro_fuel/domain/rules/`:
+- [x] T114 [P] [US1] Rule tests in `test/features/ciro_fuel/domain/rules/`:
   - `pump_checks_test.dart`: each `PumpWarning` alone and together; totals use `(ml × milli + 5000) ~/ 10000`; a missing station or price list skips that check; 44.72 L × 2.33 = 104.20 gives no warning;
   - `tank_level_test.dart`: for 60 L, empty 0, ¼ 15,000, ½ 30,000, ¾ 45,000 and full 60,000 ml; rounding for 55.5 L;
   - `odometer_check_test.dart`: a drop warns; equal or higher doesn't; skipped when either reading is `null`;
   - `payment_status_order_test.dart`: forward only; completed, failed and canceled are terminal; an equal status is a no-op;
   - `wallet_cover_test.dart`: the balance at, above and below a full tank;
   - `car_qr_payload_test.dart`: `ciro-fuel:car:04a2…` is accepted and upper-cased; a bare 8–32 hex id is accepted; URLs, short ids and other text → `null`.
-- [ ] T115 [P] [US1] Tag id test in `test/features/ciro_fuel/data/devices/nfc_tag_id_test.dart`: bytes → uppercase hex with no separators, for 4- and 7-byte UIDs; empty → `null`.
-- [ ] T116 [P] [US1] Session repository test in `test/features/ciro_fuel/data/repositories/fuel_session_repository_impl_test.dart`, with a mocked `FuelApi` and a real `FuelLocalDataSource` on `sqflite_common_ffi`:
+- [x] T115 [P] [US1] Tag id test in `test/features/ciro_fuel/data/devices/nfc_tag_id_test.dart`: bytes → uppercase hex with no separators, for 4- and 7-byte UIDs; empty → `null`.
+- [x] T116 [P] [US1] Session repository test in `test/features/ciro_fuel/data/repositories/fuel_session_repository_impl_test.dart`, with a mocked `FuelApi` and a real `FuelLocalDataSource` on `sqflite_common_ffi`:
   - a successful start saves `fuel_active_session` with the car, the station and `startedByOwner`;
   - **403** → `notDriverOfCar`;
   - **404** on start → `tagNotLinked` for `Car not found` / `FUEL_CAR_NOT_FOUND`, and `notAtStation` for `FUEL_NO_STATION_NEARBY`; on a step or a read → `notFound`, and the active session is cleared;
@@ -567,16 +567,16 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - reads go through the cache (constitution III): `refreshSession(id)` writes the `GET :id` result to `fuel_active_session`; when the response has `fuelTransaction`, it also writes a `fuel_transactions` row keyed by `verification_id`; `watchSession(id)` then emits both. Offline, `watchSession` still emits the last cached values and `refreshSession` returns `offline`;
   - `expired`, `canceled`, 404 and 410 clear the active session at once;
   - `accepted` and `rejected` keep the row for the result screen until `releaseSession(id)` is called (T150).
-- [ ] T117 [P] [US1] Stations repository test in `test/features/ciro_fuel/data/repositories/stations_repository_impl_test.dart`:
+- [x] T117 [P] [US1] Stations repository test in `test/features/ciro_fuel/data/repositories/stations_repository_impl_test.dart`:
   - prices and stations flow network → cache → stream;
   - offline serves the cache with `lastSyncedAt`;
   - 500 or 404 on `/fuel-prices` → `pricesUnavailable`;
   - **404** on a station → `notFound`.
-- [ ] T118 [P] [US1] Session entities `FuelSession` (with `nextStep`), `SessionPaymentRef` and `StartedSession` in `lib/features/ciro_fuel/domain/entities/fuel_session.dart` (data-model §3.4).
-- [ ] T119 [P] [US1] Rules in `lib/features/ciro_fuel/domain/rules/`: `pump_checks.dart`, `tank_level.dart`, `odometer_check.dart`, `payment_status_order.dart`, `wallet_cover.dart` and `car_qr_payload.dart` (data-model §4, contracts/nfc-qr.md §2). Makes T114 pass.
-- [ ] T120 [P] [US1] `FuelSessionModel` in `lib/features/ciro_fuel/data/models/fuel_session_model.dart`. It parses `readings` and `fuelTransaction`, and maps to and from the active-session row. Makes T113 pass.
-- [ ] T121 [P] [US1] Device interfaces `lib/features/ciro_fuel/domain/services/car_tag_reader.dart` and `lib/features/ciro_fuel/domain/services/current_position_reader.dart`. `PositionResult` is `granted(lat, lng, accuracyM) | denied | deniedForever | serviceOff | timeout`.
-- [ ] T122 [P] [US1] `NfcCarTagReader` (`@Injectable(as: CarTagReader)`) in `lib/features/ciro_fuel/data/devices/nfc_car_tag_reader.dart`, with the hex helper in `lib/features/ciro_fuel/data/devices/nfc_tag_id.dart`. It ports the sibling app's reader (F23; contracts/nfc-qr.md §1, §4):
+- [x] T118 [P] [US1] Session entities `FuelSession` (with `nextStep`), `SessionPaymentRef` and `StartedSession` in `lib/features/ciro_fuel/domain/entities/fuel_session.dart` (data-model §3.4).
+- [x] T119 [P] [US1] Rules in `lib/features/ciro_fuel/domain/rules/`: `pump_checks.dart`, `tank_level.dart`, `odometer_check.dart`, `payment_status_order.dart`, `wallet_cover.dart` and `car_qr_payload.dart` (data-model §4, contracts/nfc-qr.md §2). Makes T114 pass.
+- [x] T120 [P] [US1] `FuelSessionModel` in `lib/features/ciro_fuel/data/models/fuel_session_model.dart`. It parses `readings` and `fuelTransaction`, and maps to and from the active-session row. Makes T113 pass.
+- [x] T121 [P] [US1] Device interfaces `lib/features/ciro_fuel/domain/services/car_tag_reader.dart` and `lib/features/ciro_fuel/domain/services/current_position_reader.dart`. `PositionResult` is `granted(lat, lng, accuracyM) | denied | deniedForever | serviceOff | timeout`.
+- [x] T122 [P] [US1] `NfcCarTagReader` (`@Injectable(as: CarTagReader)`) in `lib/features/ciro_fuel/data/devices/nfc_car_tag_reader.dart`, with the hex helper in `lib/features/ciro_fuel/data/devices/nfc_tag_id.dart`. It ports the sibling app's reader (F23; contracts/nfc-qr.md §1, §4):
   - it is the only file that imports `nfc_manager`;
   - `availability()` → enabled, disabled or unsupported;
   - `readTagId()` stops any open session first and polls `iso14443` and `iso15693`;
@@ -586,16 +586,16 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - `stop()`.
 
   Makes T115 pass.
-- [ ] T123 [P] [US1] `GeolocatorPositionReader` (`@Injectable(as: CurrentPositionReader)`) in `lib/features/ciro_fuel/data/devices/geolocator_position_reader.dart` (R15):
+- [x] T123 [P] [US1] `GeolocatorPositionReader` (`@Injectable(as: CurrentPositionReader)`) in `lib/features/ciro_fuel/data/devices/geolocator_position_reader.dart` (R15):
   - permission through `permission_handler`, then a location-service check;
   - `LocationAccuracy.best` with a 10 s limit;
   - on iOS, `requestTemporaryFullAccuracy(purposeKey: 'CiroFuelStation')` when only approximate location was allowed;
   - no `BuildContext` and no geocoding.
-- [ ] T124 [US1] Remote data sources:
+- [x] T124 [US1] Remote data sources:
   - `lib/features/ciro_fuel/data/datasources/session_remote_data_source.dart`: start, get, active (B-13), `dashboardBefore`, `pumpReading`, `dashboardAfter` and `complete` (multipart through `StepRequestBuilder`), plus the URL builder for `/payment-verification/:id/images/:type`;
   - `lib/features/ciro_fuel/data/datasources/stations_remote_data_source.dart`: `GET /stations`, `/stations/:id` and `/fuel-prices`;
   - `lib/features/ciro_fuel/data/datasources/cars_remote_data_source.dart`: only `getCar(id)` (`GET /cars/:id`, which works after B-04) for now.
-- [ ] T125 [US1] Repositories:
+- [x] T125 [US1] Repositories:
   - `lib/features/ciro_fuel/domain/repositories/fuel_session_repository.dart` and `lib/features/ciro_fuel/data/repositories/fuel_session_repository_impl.dart`:
     - online-only writes, the active-session row and its clearing rules (R16);
     - reads follow network → `ciro_fuel.db` → stream: `refreshSession(id)` writes the session to `fuel_active_session` and its `fuelTransaction` to `fuel_transactions` (filled from the session's car, driver, station, fuel type, liters, `carOwnerIdSnapshot` and `completedAt`); `watchSession(id)` is the stream that Cubits follow; `releaseSession(id)` deletes the row;

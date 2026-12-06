@@ -1,0 +1,29 @@
+{
+  "id": "v1",
+  "carId": "c1",
+  "driverId": "d1",
+  "stationId": "st1",
+  "createdAt": "2026-05-01T08:00:00.000Z",
+  "updatedAt": "2026-05-01T08:00:05.000Z",
+  "fuelTransaction": {
+    "id": "t1",
+    "status": "failed",
+    "failureReason": "transfer_error",
+    "amountPaid": 104.2
+  },
+  "status": "accepted",
+  "fuelType": "gasoline_95",
+  "liters": 44.72,
+  "unitPrice": 2.33,
+  "totalAmount": 104.2,
+  "authoritativeUnitPrice": 2.33,
+  "calculatedTotalAmount": 104.2,
+  "carFuelTypeSnapshot": "gasoline_95",
+  "carTankCapacitySnapshot": 60,
+  "carOwnerIdSnapshot": "o1",
+  "stationFuelTypesSnapshot": [
+    "gasoline_91",
+    "gasoline_95"
+  ],
+  "completedAt": "2026-05-01T08:10:00.000Z"
+}

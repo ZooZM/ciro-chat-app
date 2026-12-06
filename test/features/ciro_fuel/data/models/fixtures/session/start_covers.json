@@ -1,0 +1,10 @@
+{
+  "id": "v1",
+  "carId": "c1",
+  "driverId": "d1",
+  "stationId": "st1",
+  "createdAt": "2026-05-01T08:00:00.000Z",
+  "updatedAt": "2026-05-01T08:00:05.000Z",
+  "status": "nfc-scanned",
+  "ownerWalletCoversFullTank": true
+}

@@ -1,0 +1,181 @@
+import 'package:equatable/equatable.dart';
+
+import 'car.dart';
+import 'fuel_enums.dart';
+import 'readings.dart';
+import 'station.dart';
+
+/// The transaction the server made when it accepted a session (B-02).
+class SessionPaymentRef extends Equatable {
+  const SessionPaymentRef({
+    required this.transactionId,
+    required this.status,
+    this.failureReason,
+    required this.amountHalalas,
+  });
+
+  final String transactionId;
+  final PaymentStatus status;
+  final PaymentFailureReason? failureReason;
+  final int amountHalalas;
+
+  @override
+  List<Object?> get props => [
+    transactionId,
+    status,
+    failureReason,
+    amountHalalas,
+  ];
+}
+
+/// A fueling session as the server holds it (data-model §3.4).
+class FuelSession extends Equatable {
+  const FuelSession({
+    required this.id,
+    required this.carId,
+    required this.driverId,
+    required this.stationId,
+    required this.status,
+    this.fuelType,
+    this.litersMl,
+    this.unitPriceMilli,
+    this.totalHalalas,
+    this.publishedPriceMilli,
+    this.calculatedTotalHalalas,
+    this.tankLevelMl,
+    this.rejectionReasons = const [],
+    this.carFuelTypeSnapshot,
+    this.carTankCapacityMlSnapshot,
+    this.carOwnerIdSnapshot,
+    this.stationFuelTypesSnapshot,
+    this.readings = SessionReadings.empty,
+    this.payment,
+    this.ownerWalletCoversFullTank = true,
+    this.evidenceUploaded = const {},
+    required this.createdAt,
+    required this.updatedAt,
+    this.completedAt,
+  });
+
+  final String id;
+  final String carId;
+  final String driverId;
+  final String stationId;
+  final SessionStatus status;
+  final FuelType? fuelType;
+  final int? litersMl;
+  final int? unitPriceMilli;
+  final int? totalHalalas;
+  final int? publishedPriceMilli;
+  final int? calculatedTotalHalalas;
+  final int? tankLevelMl;
+  final List<RejectionReason> rejectionReasons;
+  final FuelType? carFuelTypeSnapshot;
+  final int? carTankCapacityMlSnapshot;
+  final String? carOwnerIdSnapshot;
+  final Set<FuelType>? stationFuelTypesSnapshot;
+  final SessionReadings readings;
+  final SessionPaymentRef? payment;
+
+  /// B-15, start response only. `true` (no hint) when the field is absent.
+  final bool ownerWalletCoversFullTank;
+  final Set<CaptureStep> evidenceUploaded;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? completedAt;
+
+  /// What the app shows next (data-model §5.1); `null` once the session is
+  /// finished, rejected, expired or canceled.
+  CaptureStep? get nextStep => switch (status) {
+    SessionStatus.tagScanned => CaptureStep.dashboardBefore,
+    SessionStatus.dashboardBeforeDone => CaptureStep.pump,
+    SessionStatus.pumpDone => CaptureStep.dashboardAfter,
+    _ => null,
+  };
+
+  /// The after step is done; only `complete` is left.
+  bool get readyToComplete => status == SessionStatus.dashboardAfterDone;
+
+  bool get isOpen => switch (status) {
+    SessionStatus.tagScanned ||
+    SessionStatus.dashboardBeforeDone ||
+    SessionStatus.pumpDone ||
+    SessionStatus.dashboardAfterDone => true,
+    _ => false,
+  };
+
+  bool get isFinal => !isOpen;
+
+  FuelSession copyWith({
+    SessionStatus? status,
+    SessionPaymentRef? payment,
+    SessionReadings? readings,
+  }) => FuelSession(
+    id: id,
+    carId: carId,
+    driverId: driverId,
+    stationId: stationId,
+    status: status ?? this.status,
+    fuelType: fuelType,
+    litersMl: litersMl,
+    unitPriceMilli: unitPriceMilli,
+    totalHalalas: totalHalalas,
+    publishedPriceMilli: publishedPriceMilli,
+    calculatedTotalHalalas: calculatedTotalHalalas,
+    tankLevelMl: tankLevelMl,
+    rejectionReasons: rejectionReasons,
+    carFuelTypeSnapshot: carFuelTypeSnapshot,
+    carTankCapacityMlSnapshot: carTankCapacityMlSnapshot,
+    carOwnerIdSnapshot: carOwnerIdSnapshot,
+    stationFuelTypesSnapshot: stationFuelTypesSnapshot,
+    readings: readings ?? this.readings,
+    payment: payment ?? this.payment,
+    ownerWalletCoversFullTank: ownerWalletCoversFullTank,
+    evidenceUploaded: evidenceUploaded,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+    completedAt: completedAt,
+  );
+
+  @override
+  List<Object?> get props => [
+    id,
+    carId,
+    driverId,
+    stationId,
+    status,
+    fuelType,
+    litersMl,
+    unitPriceMilli,
+    totalHalalas,
+    publishedPriceMilli,
+    calculatedTotalHalalas,
+    tankLevelMl,
+    rejectionReasons,
+    carFuelTypeSnapshot,
+    carTankCapacityMlSnapshot,
+    carOwnerIdSnapshot,
+    stationFuelTypesSnapshot,
+    readings,
+    payment,
+    ownerWalletCoversFullTank,
+    evidenceUploaded,
+    createdAt,
+    updatedAt,
+    completedAt,
+  ];
+}
+
+/// The result of starting a session plus what the header shows (FR-012).
+class StartedSession extends Equatable {
+  const StartedSession({required this.session, this.car, this.station});
+
+  final FuelSession session;
+
+  /// From the cache or `GET /cars/:id`; `null` shows an id-only header.
+  final Car? car;
+  final Station? station;
+
+  @override
+  List<Object?> get props => [session, car, station];
+}

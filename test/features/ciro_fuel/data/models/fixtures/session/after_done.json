@@ -1,0 +1,26 @@
+{
+  "id": "v1",
+  "carId": "c1",
+  "driverId": "d1",
+  "stationId": "st1",
+  "createdAt": "2026-05-01T08:00:00.000Z",
+  "updatedAt": "2026-05-01T08:00:05.000Z",
+  "status": "dashboard-after-fueling",
+  "carDashboardImageBefore": "/uploads/a.jpg",
+  "pumper_image": "/uploads/b.jpg",
+  "carDashboardImageAfter": "/uploads/c.jpg",
+  "fuelType": "gasoline_95",
+  "liters": 44.72,
+  "unitPrice": 2.33,
+  "totalAmount": 104.2,
+  "currentTankLevelLiters": 45,
+  "readings": {
+    "before": {
+      "odometerKm": 152340
+    },
+    "after": {
+      "odometerKm": 152342,
+      "distanceToEmptyKm": 610
+    }
+  }
+}

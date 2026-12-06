@@ -1,0 +1,18 @@
+{
+  "id": "v1",
+  "carId": "c1",
+  "driverId": "d1",
+  "stationId": "st1",
+  "createdAt": "2026-05-01T08:00:00.000Z",
+  "updatedAt": "2026-05-01T08:00:05.000Z",
+  "status": "dashboard-before-fueling",
+  "carDashboardImageBefore": "/uploads/a.jpg",
+  "readings": {
+    "before": {
+      "odometerKm": 152340,
+      "distanceToEmptyKm": 80,
+      "dashboardQrValue": "ciro-fuel:car:04A2",
+      "dashboardQrMatchesCar": true
+    }
+  }
+}
