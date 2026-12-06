@@ -129,6 +129,9 @@ class FuelErrorMapper {
         }
         return make(FuelErrorCode.notFound);
       case 409:
+        if (op == FuelOperation.invitation && has(FuelErrorMessages.inviteAnswered)) {
+          return make(FuelErrorCode.inviteAnswered);
+        }
         if (has(FuelErrorMessages.noStationNearby)) return make(FuelErrorCode.notAtStation);
         if (has(FuelErrorMessages.stationInactive)) return make(FuelErrorCode.stationInactive);
         if (has(FuelErrorMessages.carFuelTypeMissing) || has(FuelErrorMessages.carTankMissing)) {

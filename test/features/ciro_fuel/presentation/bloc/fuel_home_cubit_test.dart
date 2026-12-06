@@ -8,6 +8,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/cars_reposi
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/fuel_session_repository.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../fake_drivers_repository.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -18,6 +19,8 @@ class _Cars extends Mock implements CarsRepository {}
 void main() {
   late _Repo repo;
   late _Cars cars;
+  late FakeDriversRepository drivers;
+  late StreamController<List<Car>> drivingStream;
   late StreamController<List<Car>> carStream;
   final updated = DateTime.utc(2026, 5, 1, 8);
 
@@ -34,12 +37,16 @@ void main() {
   );
 
   FuelHomeCubit cubit({Duration since = const Duration(minutes: 5)}) =>
-      FuelHomeCubit(repo, cars)..now = () => updated.add(since);
+      FuelHomeCubit(repo, cars, drivers)..now = () => updated.add(since);
 
   setUp(() {
     repo = _Repo();
     cars = _Cars();
+    drivers = FakeDriversRepository();
+    drivingStream = StreamController<List<Car>>.broadcast();
     carStream = StreamController<List<Car>>.broadcast();
+    when(() => cars.watchDrivingCars()).thenAnswer((_) => drivingStream.stream);
+    when(() => cars.refreshDrivingCars()).thenAnswer((_) async => right(<Car>[]));
     when(() => repo.restoreActive()).thenAnswer((_) async => right(null));
     when(() => repo.cachedActive()).thenAnswer((_) async => null);
     when(() => cars.watchOwnedCars()).thenAnswer((_) => carStream.stream);
@@ -47,7 +54,11 @@ void main() {
     when(() => cars.lastSyncedAt()).thenAnswer((_) async => null);
   });
 
-  tearDown(() => carStream.close());
+  tearDown(() async {
+    await carStream.close();
+    await drivingStream.close();
+    await drivers.close();
+  });
 
   Car aCar(String id) => Car(
     id: id,
@@ -187,5 +198,54 @@ void main() {
     await c.load();
     expect(c.state.active, isNotNull);
     expect(c.state.loading, isFalse);
+  });
+
+  group('driver side', () {
+    test('cars I drive, and pending invitations, follow their caches', () async {
+      final c = cubit();
+      await c.load();
+      drivingStream.add([
+        Car(
+          id: 'x1',
+          ownerId: 'o9',
+          relation: CarRelation.driver,
+          brand: 'Kia',
+          model: 'Rio',
+          licensePlate: 'JKL1111',
+          vehicleCategory: VehicleCategory.sedan,
+          updatedAt: updated,
+        ),
+      ]);
+      drivers.received.add([
+        invitation(),
+        invitation(id: 'i2', status: InvitationStatus.accepted),
+      ]);
+      drivers.sent.add([invitation(id: 's1', direction: InvitationDirection.sent)]);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.drivingCars.single.id, 'x1');
+      expect(c.state.pendingInvitations, 1);
+      expect(c.state.sentPending, 1);
+      await c.close();
+    });
+
+    test('the drivers row counts distinct drivers across my cars', () async {
+      final c = cubit();
+      await c.load();
+      carStream.add([
+        aCar('c1').copyWith(driverIds: ['d1', 'd2']),
+        aCar('c2').copyWith(driverIds: ['d2']),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.driversCount, 2);
+      await c.close();
+    });
+
+    test('a refresh also asks for the cars I drive and my invitations', () async {
+      final c = cubit();
+      await c.load();
+      verify(() => cars.refreshDrivingCars()).called(1);
+      expect(drivers.calls, contains('refresh'));
+      await c.close();
+    });
   });
 }

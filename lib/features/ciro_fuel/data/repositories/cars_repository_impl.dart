@@ -26,6 +26,7 @@ class CarsRepositoryImpl implements CarsRepository {
   final AuthLocalDataSource _auth;
 
   static const String syncKey = 'cars_owner';
+  static const String drivingSyncKey = 'cars_driving';
 
   // ── reads: the cache ──────────────────────────────────────────────────
 
@@ -35,6 +36,18 @@ class CarsRepositoryImpl implements CarsRepository {
           FuelTable.cars,
           where: 'relation = ?',
           whereArgs: [CarRelation.owner.name],
+          orderBy: 'brand COLLATE NOCASE, model COLLATE NOCASE',
+        );
+        return rows.map(CarModel.fromRow).toList();
+      });
+
+  @override
+  Stream<List<Car>> watchDrivingCars() =>
+      watchTable(_local, FuelTable.cars, () async {
+        final rows = await _local.read(
+          FuelTable.cars,
+          where: 'relation = ?',
+          whereArgs: [CarRelation.driver.name],
           orderBy: 'brand COLLATE NOCASE, model COLLATE NOCASE',
         );
         return rows.map(CarModel.fromRow).toList();
@@ -93,6 +106,23 @@ class CarsRepositoryImpl implements CarsRepository {
       return cars;
     }
   }
+
+  @override
+  Future<Either<FuelFailure, List<Car>>> refreshDrivingCars() => _guard(() async {
+        final raw = await _remote.drivingCars();
+        final cars = [
+          for (final j in raw)
+            CarModel.fromJson(j, relation: CarRelation.driver),
+        ];
+        await _local.replace(
+          FuelTable.cars,
+          [for (final c in cars) CarModel.toRow(c)],
+          where: 'relation = ?',
+          whereArgs: [CarRelation.driver.name],
+        );
+        await _local.markSynced(drivingSyncKey);
+        return cars;
+      });
 
   @override
   Future<Either<FuelFailure, Car>> refreshCar(String id) => _guard(() async {

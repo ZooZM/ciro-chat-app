@@ -11,6 +11,12 @@ abstract interface class CarsRepository {
   /// Cars the signed-in user owns, from the cache.
   Stream<List<Car>> watchOwnedCars();
 
+  /// Cars the signed-in user drives for someone else, from the cache.
+  Stream<List<Car>> watchDrivingCars();
+
+  /// `GET /cars/driving`, written to the cache (relation driver).
+  Future<Either<FuelFailure, List<Car>>> refreshDrivingCars();
+
   /// One cached car (owned or driven), or `null`.
   Stream<Car?> watchCar(String id);
 

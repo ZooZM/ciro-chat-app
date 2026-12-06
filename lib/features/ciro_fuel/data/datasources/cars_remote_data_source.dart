@@ -22,6 +22,12 @@ class CarsRemoteDataSource {
     return readMapList(data);
   }
 
+  /// `GET /cars/driving`: the cars I drive, with the owner populated.
+  Future<List<Map<String, dynamic>>> drivingCars() async {
+    final data = await _api.get('/cars/driving', op: FuelOperation.car);
+    return readMapList(data);
+  }
+
   /// `POST /cars`. [body] carries `owner` = the signed-in user.
   Future<Map<String, dynamic>?> createCar(Map<String, Object?> body) async {
     final data = await _api.post('/cars', body: body, op: FuelOperation.car);

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/car.dart';
+import '../../domain/entities/fuel_enums.dart';
+import 'fuel_labels.dart';
 import 'car_photo.dart';
 
 /// A car in a list: photo, brand and model, plate, and a "No tag" badge when
@@ -43,9 +45,23 @@ class CarTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      car.licensePlate,
+                      car.fuelType != null && car.relation == CarRelation.driver
+                          ? '${car.licensePlate} · ${fuelTypeLabel(car.fuelType!)}'
+                          : car.licensePlate,
                       style: const TextStyle(color: AppColors.textSecondary),
                     ),
+                    if (car.relation == CarRelation.driver &&
+                        car.owner?.name != null)
+                      Text(
+                        'fuel.home.owned_by'.tr(
+                          namedArgs: {'name': car.owner!.name!},
+                        ),
+                        key: ValueKey('car-owner-${car.id}'),
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
                     if (!car.hasTag) ...[
                       const SizedBox(height: 6),
                       Container(

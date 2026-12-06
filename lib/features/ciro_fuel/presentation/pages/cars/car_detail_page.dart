@@ -9,7 +9,9 @@ import '../../../domain/entities/car.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../../domain/rules/liters_display.dart';
 import '../../bloc/car_detail_cubit.dart';
+import '../../../domain/entities/person.dart';
 import '../../widgets/car_photo.dart';
+import '../../widgets/driver_tile.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_labels.dart';
 import '../../widgets/fuel_page_text.dart';
@@ -43,6 +45,34 @@ class CarDetailPage extends StatelessWidget {
       ),
     );
     if (ok == true) await cubit.delete();
+  }
+
+  Future<void> _confirmRemove(BuildContext context, DriverEntry d) async {
+    final cubit = context.read<CarDetailCubit>();
+    final name = d.person.name ?? 'fuel.drivers.unknown'.tr();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('fuel.drivers.remove_title'.tr()),
+        content: Text(
+          'fuel.drivers.remove_body'.tr(namedArgs: {'name': name}),
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('remove-cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('fuel.common.cancel'.tr()),
+          ),
+          TextButton(
+            key: const ValueKey('remove-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text('fuel.drivers.remove_confirm'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await cubit.removeDriver(d.person.id);
   }
 
   Future<void> _pickCategory(BuildContext context, Car car) async {
@@ -115,6 +145,10 @@ class CarDetailPage extends StatelessWidget {
                       await context.push<Car>(AppRouterName.fuelCarEditPath(car.id));
                     },
                     onDelete: () => _confirmDelete(context),
+                    onRemoveDriver: (d) => _confirmRemove(context, d),
+                    onInvite: () => context.push(
+                      AppRouterName.fuelCarInvitePath(car.id),
+                    ),
                   ),
           ),
         );
@@ -130,6 +164,8 @@ class _Body extends StatelessWidget {
     required this.onChangeCategory,
     required this.onEdit,
     required this.onDelete,
+    required this.onRemoveDriver,
+    required this.onInvite,
   });
 
   final Car car;
@@ -137,6 +173,8 @@ class _Body extends StatelessWidget {
   final VoidCallback onChangeCategory;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final void Function(DriverEntry) onRemoveDriver;
+  final VoidCallback onInvite;
 
   @override
   Widget build(BuildContext context) {
@@ -194,6 +232,14 @@ class _Body extends StatelessWidget {
         if (state.error != null) ...[
           const SizedBox(height: 8),
           FuelErrorText(state.error!),
+        ],
+        if (isOwner) ...[
+          const SizedBox(height: 20),
+          _DriversSection(
+            state: state,
+            onRemove: onRemoveDriver,
+            onInvite: onInvite,
+          ),
         ],
         const SizedBox(height: 20),
         if (isOwner) ...[
@@ -256,6 +302,68 @@ class _TagBanner extends StatelessWidget {
           Expanded(child: Text(text)),
         ],
       ),
+    );
+  }
+}
+
+class _DriversSection extends StatelessWidget {
+  const _DriversSection({
+    required this.state,
+    required this.onRemove,
+    required this.onInvite,
+  });
+
+  final CarDetailState state;
+  final void Function(DriverEntry) onRemove;
+  final VoidCallback onInvite;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<CarDetailCubit>();
+    final empty = state.drivers.isEmpty && state.invitations.isEmpty;
+    return Column(
+      key: const ValueKey('drivers-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'fuel.drivers.title'.tr(),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            TextButton.icon(
+              key: const ValueKey('invite-driver'),
+              onPressed: onInvite,
+              icon: const Icon(Icons.person_add_alt_1),
+              label: Text('fuel.drivers.invite'.tr()),
+            ),
+          ],
+        ),
+        if (empty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'fuel.drivers.none'.tr(),
+              key: const ValueKey('drivers-empty'),
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+        for (final d in state.drivers)
+          DriverTile(
+            person: d.person,
+            categories: d.categories,
+            busy: state.removingId == d.person.id,
+            onRemove: state.removingId == null ? () => onRemove(d) : null,
+          ),
+        for (final i in state.invitations)
+          DriverTile(
+            person: i.counterpart ?? Person(id: i.driverId),
+            invitation: i,
+            onCancel: () => cubit.cancelInvitation(i.id),
+          ),
+      ],
     );
   }
 }

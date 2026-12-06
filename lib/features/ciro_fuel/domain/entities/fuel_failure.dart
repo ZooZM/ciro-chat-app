@@ -15,6 +15,9 @@ enum FuelErrorCode {
   pricesUnavailable,
   plateTaken,
   inviteExists,
+
+  /// The invitation was already accepted or rejected.
+  inviteAnswered,
   invalidInput,
   notFound,
   forbidden,

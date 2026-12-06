@@ -898,17 +898,17 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 **Purpose**: B-05 (cars I drive), B-06 (my invitations), B-07 (remove a driver from one car) and B-08 (invitation rules). **Blocking for US3.**
 
-- [ ] T185 [P] [US3] Tests:
+- [x] T185 [P] [US3] Tests:
   - `../ciro-app-backend-local/src/modules/ciro-fuel/cars/cars.service.spec.ts`: B-05 returns only active, not-deleted cars, with the owner populated; B-07 removes the driver from `car.drivers`, and from `owner-drivers` only when they drive no other car of this owner; 404 when they aren't a driver; a session start afterwards → 403;
   - `../ciro-app-backend-local/src/modules/ciro-fuel/driver-invitations/driver-invitations.service.spec.ts`: B-06 received and sent lists are populated and filtered by the JWT user; B-08: the sender must own the car, the driver isn't the owner and isn't already a driver, a second `sent` invitation → 409 `FUEL_INVITE_EXISTS`, a re-invite after a rejection is allowed, and only the invited driver can accept or reject.
-- [ ] T186 [US3] B-05: `GET /cars/driving` (JWT, declared before `/cars/:id`), returning `PopulatedCarResponseDto[]`, in `../ciro-app-backend-local/src/modules/ciro-fuel/cars/cars.controller.ts`, `cars.service.ts` and `cars.repository.ts`.
-- [ ] T187 [US3] B-07: `DELETE /cars/:carId/drivers/:driverId` (JWT, owner only) in `../ciro-app-backend-local/src/modules/ciro-fuel/cars/cars.controller.ts` and `cars.service.ts`. When the driver drives no other car of this owner, also remove them through `../ciro-app-backend-local/src/modules/ciro-fuel/owner-drivers/owner-drivers.service.ts`.
-- [ ] T188 [P] [US3] B-06: `GET /driver-invitations/received` and `/sent` (JWT, declared before `/:id`) in `../ciro-app-backend-local/src/modules/ciro-fuel/driver-invitations/driver-invitations.controller.ts`, `driver-invitations.service.ts` and `driver-invitations.repository.ts`, with a populated DTO in `interface/driver-invitation-response.dto.ts` and `mapper/driver-invitation.mapper.ts`.
-- [ ] T189 [US3] B-08:
+- [x] T186 [US3] B-05: `GET /cars/driving` (JWT, declared before `/cars/:id`), returning `PopulatedCarResponseDto[]`, in `../ciro-app-backend-local/src/modules/ciro-fuel/cars/cars.controller.ts`, `cars.service.ts` and `cars.repository.ts`.
+- [x] T187 [US3] B-07: `DELETE /cars/:carId/drivers/:driverId` (JWT, owner only) in `../ciro-app-backend-local/src/modules/ciro-fuel/cars/cars.controller.ts` and `cars.service.ts`. When the driver drives no other car of this owner, also remove them through `../ciro-app-backend-local/src/modules/ciro-fuel/owner-drivers/owner-drivers.service.ts`.
+- [x] T188 [P] [US3] B-06: `GET /driver-invitations/received` and `/sent` (JWT, declared before `/:id`) in `../ciro-app-backend-local/src/modules/ciro-fuel/driver-invitations/driver-invitations.controller.ts`, `driver-invitations.service.ts` and `driver-invitations.repository.ts`, with a populated DTO in `interface/driver-invitation-response.dto.ts` and `mapper/driver-invitation.mapper.ts`.
+- [x] T189 [US3] B-08:
   - put the rules in `../ciro-app-backend-local/src/modules/ciro-fuel/driver-invitations/driver-invitations.service.ts`;
   - in `schemas/driver-invitation.schema.ts`, replace the `{owner, driver, car}` unique index with a partial unique index on `status: "sent"`, and drop the old index at startup;
   - use `FUEL_INVITE_EXISTS` from `fuel-error-codes.ts`.
-- [ ] T190 [US3] Backend US3 exit: e2e cases in `../ciro-app-backend-local/test/ciro-fuel.e2e-spec.ts`:
+- [x] T190 [US3] Backend US3 exit: e2e cases in `../ciro-app-backend-local/test/ciro-fuel.e2e-spec.ts`:
   - invite → accept → the car is in the driving list → a session start works → remove → a session start → 403;
   - reject → re-invite.
 
@@ -922,14 +922,14 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 ### Tests
 
-- [ ] T191 [P] [US3] Model tests in `test/features/ciro_fuel/data/models/drivers_model_test.dart`:
+- [x] T191 [P] [US3] Model tests in `test/features/ciro_fuel/data/models/drivers_model_test.dart`:
   - `DriverInvitationResponseDto` (the `POST` result and `GET /:id`);
   - accept and reject (`data: null`);
   - `PopulatedDriverInvitationResponseDto` for `/received` (owner populated) and `/sent` (driver populated);
   - `OwnerDriversResponseDto`, where 404 "Owner drivers not found" → an empty list;
   - `PopulatedCarResponseDto` from `/cars/driving` (owner name and avatar, relation driver);
   - the B-07 response (`CarResponseDto`).
-- [ ] T192 [P] [US3] Drivers repository test in `test/features/ciro_fuel/data/repositories/drivers_repository_impl_test.dart`:
+- [x] T192 [P] [US3] Drivers repository test in `test/features/ciro_fuel/data/repositories/drivers_repository_impl_test.dart`:
   - invite: **409** → `inviteExists`; **403** → `forbidden`; **404** → `notFound`;
   - accept or reject: **409** "already accepted|rejected" → `inviteAnswered`, and the invitation is refreshed;
   - remove driver: **404** → `notFound`;
@@ -937,7 +937,7 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - received and sent lists are cached in `fuel_invitations`, people in `fuel_people`;
   - driving cars are cached in `fuel_cars` with relation driver;
   - the repository never calls `GET /driver-invitations`.
-- [ ] T193 [P] [US3] Cubit tests in `test/features/ciro_fuel/presentation/bloc/`:
+- [x] T193 [P] [US3] Cubit tests in `test/features/ciro_fuel/presentation/bloc/`:
   - `invite_driver_cubit_test.dart`: contacts from `ContactsService.syncContacts()`; the owner, current drivers and people already invited are hidden; send is online-only; the `inviteExists` message;
   - `invitations_cubit_test.dart`: the pending list; accept → the car appears in My cars; reject; offline;
   - extend `car_detail_cubit_test.dart`: drivers and invitations with their status; remove after confirmation;
@@ -945,35 +945,35 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 ### Implementation
 
-- [ ] T194 [P] [US3] Types and errors:
+- [x] T194 [P] [US3] Types and errors:
   - entity `lib/features/ciro_fuel/domain/entities/driver_invitation.dart`;
   - models `lib/features/ciro_fuel/data/models/driver_invitation_model.dart` and `lib/features/ciro_fuel/data/models/owner_drivers_model.dart`;
   - add `inviteAnswered` to `lib/features/ciro_fuel/domain/entities/fuel_failure.dart`, `lib/features/ciro_fuel/data/datasources/fuel_error_messages.dart` and `lib/features/ciro_fuel/data/datasources/fuel_error_mapper.dart`, and its `fuel.errors` key.
 
   Makes T191 pass.
-- [ ] T195 [US3] Remote data sources:
+- [x] T195 [US3] Remote data sources:
   - `DriversRemoteDataSource` in `lib/features/ciro_fuel/data/datasources/drivers_remote_data_source.dart`: `POST /driver-invitations {owner, driver, car}`, `PUT /:id/accept` and `/reject`, `DELETE /:id`, `GET /received`, `GET /sent`, `GET /owner-drivers/owner/:ownerId` and `DELETE /cars/:carId/drivers/:driverId`;
   - `getDrivingCars()` (`GET /cars/driving`) in `lib/features/ciro_fuel/data/datasources/cars_remote_data_source.dart`.
-- [ ] T196 [US3] Repositories:
+- [x] T196 [US3] Repositories:
   - `lib/features/ciro_fuel/domain/repositories/drivers_repository.dart` and `lib/features/ciro_fuel/data/repositories/drivers_repository_impl.dart`;
   - driving cars in `lib/features/ciro_fuel/data/repositories/cars_repository_impl.dart`.
 
   Makes T192 pass.
-- [ ] T197 [P] [US3] `InviteDriverCubit` in `lib/features/ciro_fuel/presentation/bloc/invite_driver_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/invite_driver_page.dart`: a contact picker with search (R26).
-- [ ] T198 [P] [US3] `InvitationsCubit` in `lib/features/ciro_fuel/presentation/bloc/invitations_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/driver/invitations_page.dart`: the owner's name and photo, the car's photo, brand, model and plate, and **Accept** / **Reject** (FR-072).
-- [ ] T199 [US3] Owner view of drivers (FR-071, FR-074):
+- [x] T197 [P] [US3] `InviteDriverCubit` in `lib/features/ciro_fuel/presentation/bloc/invite_driver_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/invite_driver_page.dart`: a contact picker with search (R26).
+- [x] T198 [P] [US3] `InvitationsCubit` in `lib/features/ciro_fuel/presentation/bloc/invitations_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/driver/invitations_page.dart`: the owner's name and photo, the car's photo, brand, model and plate, and **Accept** / **Reject** (FR-072).
+- [x] T199 [US3] Owner view of drivers (FR-071, FR-074):
   - in `lib/features/ciro_fuel/presentation/bloc/car_detail_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/car_detail_page.dart`: drivers and invitations with their status, **Invite driver**, and remove after a confirmation;
   - `DriverTile` in `lib/features/ciro_fuel/presentation/widgets/driver_tile.dart`, which shows the categories of the cars the driver drives (design D-6).
-- [ ] T200 [US3] Fuel home in `lib/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart`:
+- [x] T200 [US3] Fuel home in `lib/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart`:
   - "My cars" with the owner's name and each car's photo, brand, model, plate and fuel type (FR-075);
   - an entry for pending invitations;
   - a drivers row for owners (FR-060).
-- [ ] T201 [US3] Start header for drivers: in `lib/features/ciro_fuel/data/repositories/fuel_session_repository_impl.dart`, look the car up in `fuel_cars` (relation driver) before `GET /cars/:id`.
-- [ ] T202 [P] [US3] Widget tests in `test/features/ciro_fuel/presentation/pages/`:
+- [x] T201 [US3] Start header for drivers: in `lib/features/ciro_fuel/data/repositories/fuel_session_repository_impl.dart`, look the car up in `fuel_cars` (relation driver) before `GET /cars/:id`.
+- [x] T202 [P] [US3] Widget tests in `test/features/ciro_fuel/presentation/pages/`:
   - `invite_driver_page_test.dart`: hidden picks and the invite-exists message;
   - `invitations_page_test.dart`: the Accept and Reject buttons;
   - `car_detail_drivers_test.dart`: driver statuses and the remove confirmation.
-- [ ] T203 [US3] Register `fuelCarInvite` and `fuelInvitations` in `lib/core/routing/app_router.dart`. Add `fuel.drivers.*` and `fuel.invitations.*` to `assets/translations/en.json` and `assets/translations/ar.json`. Regenerate DI.
+- [x] T203 [US3] Register `fuelCarInvite` and `fuelInvitations` in `lib/core/routing/app_router.dart`. Add `fuel.drivers.*` and `fuel.invitations.*` to `assets/translations/en.json` and `assets/translations/ar.json`. Regenerate DI.
 - [ ] T204 [US3] US3 exit: the two-phone script in `specs/027-ciro-fuel/quickstart.md` §6 passes:
   - invite → accept → the car is in My cars → a tag tap works → remove → a tag tap is refused (`notDriverOfCar`);
   - reject → re-invite.

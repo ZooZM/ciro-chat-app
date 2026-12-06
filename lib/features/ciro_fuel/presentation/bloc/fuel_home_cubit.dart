@@ -6,9 +6,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/car.dart';
+import '../../domain/entities/driver_invitation.dart';
+import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/fuel_session.dart';
 import '../../domain/repositories/cars_repository.dart';
+import '../../domain/repositories/drivers_repository.dart';
 import '../../domain/repositories/fuel_session_repository.dart';
 import 'fuel_session_cubit.dart';
 
@@ -23,6 +26,9 @@ class FuelHomeState extends Equatable {
     this.carsLoaded = false,
     this.carsError,
     this.carsSyncedAt,
+    this.drivingCars = const [],
+    this.pendingInvitations = 0,
+    this.sentPending = 0,
   });
 
   /// The open, unexpired session, or `null`.
@@ -40,6 +46,18 @@ class FuelHomeState extends Equatable {
   final FuelErrorCode? carsError;
   final DateTime? carsSyncedAt;
 
+  /// Cars I drive for someone else (FR-075).
+  final List<Car> drivingCars;
+
+  /// Invitations waiting for my answer.
+  final int pendingInvitations;
+
+  /// Invitations I sent that nobody answered yet.
+  final int sentPending;
+
+  /// Distinct drivers across my cars (the owner's drivers row, FR-060).
+  int get driversCount => {for (final c in cars) ...c.driverIds}.length;
+
   bool get offline => carsError == FuelErrorCode.offline;
 
   FuelHomeState copyWith({
@@ -51,6 +69,9 @@ class FuelHomeState extends Equatable {
     FuelErrorCode? carsError,
     bool clearCarsError = false,
     DateTime? carsSyncedAt,
+    List<Car>? drivingCars,
+    int? pendingInvitations,
+    int? sentPending,
   }) => FuelHomeState(
     active: clearActive ? null : (active ?? this.active),
     loading: loading ?? this.loading,
@@ -58,6 +79,9 @@ class FuelHomeState extends Equatable {
     carsLoaded: carsLoaded ?? this.carsLoaded,
     carsError: clearCarsError ? null : (carsError ?? this.carsError),
     carsSyncedAt: carsSyncedAt ?? this.carsSyncedAt,
+    drivingCars: drivingCars ?? this.drivingCars,
+    pendingInvitations: pendingInvitations ?? this.pendingInvitations,
+    sentPending: sentPending ?? this.sentPending,
   );
 
   @override
@@ -68,16 +92,24 @@ class FuelHomeState extends Equatable {
     carsLoaded,
     carsError,
     carsSyncedAt,
+    drivingCars,
+    pendingInvitations,
+    sentPending,
   ];
 }
 
 @injectable
 class FuelHomeCubit extends Cubit<FuelHomeState> {
-  FuelHomeCubit(this._repository, this._cars) : super(const FuelHomeState());
+  FuelHomeCubit(this._repository, this._cars, this._drivers)
+    : super(const FuelHomeState());
 
   final FuelSessionRepository _repository;
   final CarsRepository _cars;
+  final DriversRepository _drivers;
   StreamSubscription<List<Car>>? _carsSub;
+  StreamSubscription<List<Car>>? _drivingSub;
+  StreamSubscription<List<DriverInvitation>>? _receivedSub;
+  StreamSubscription<List<DriverInvitation>>? _sentSub;
 
   @visibleForTesting
   DateTime Function() now = DateTime.now;
@@ -87,6 +119,31 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
   Future<void> load() async {
     _carsSub ??= _cars.watchOwnedCars().listen((cars) {
       if (!isClosed) emit(state.copyWith(cars: cars, carsLoaded: true));
+    });
+    _drivingSub ??= _cars.watchDrivingCars().listen((cars) {
+      if (!isClosed) emit(state.copyWith(drivingCars: cars));
+    });
+    _receivedSub ??= _drivers.watchReceived().listen((list) {
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            pendingInvitations: list
+                .where((i) => i.status == InvitationStatus.sent)
+                .length,
+          ),
+        );
+      }
+    });
+    _sentSub ??= _drivers.watchSent().listen((list) {
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            sentPending: list
+                .where((i) => i.status == InvitationStatus.sent)
+                .length,
+          ),
+        );
+      }
     });
     final cached = await _repository.cachedActive();
     if (isClosed) return;
@@ -107,6 +164,10 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
   }
 
   Future<void> refreshCars() async {
+    // The cars I drive and my invitations are best-effort: their failure
+    // never replaces the owner's list with an error.
+    unawaited(_cars.refreshDrivingCars());
+    unawaited(_drivers.refreshInvitations());
     final result = await _cars.refreshOwnedCars();
     if (isClosed) return;
     final synced = await _cars.lastSyncedAt();
@@ -134,6 +195,9 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
   @override
   Future<void> close() async {
     await _carsSub?.cancel();
+    await _drivingSub?.cancel();
+    await _receivedSub?.cancel();
+    await _sentSub?.cancel();
     return super.close();
   }
 }

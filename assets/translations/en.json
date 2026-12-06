@@ -925,7 +925,11 @@
       "add_car": "Add car",
       "empty_title": "Add your first car",
       "empty_body": "Ciro Fuel pays at the pump from your Ciro wallet. Add your car here, then ask Ciro to pair its tag.",
-      "cars_error": "We couldn't load your cars."
+      "cars_error": "We couldn't load your cars.",
+      "driving_title": "Cars I drive",
+      "invitations_waiting": "{n} invitation(s) waiting for you",
+      "drivers_row": "Drivers: {drivers} · invitations waiting: {pending}",
+      "owned_by": "Owner: {name}"
     },
     "start": {
       "title": "Start fueling",
@@ -1108,7 +1112,8 @@
       "checkoutUnavailable": "Payment is not available right now. Try again later.",
       "cameraUnavailable": "The camera could not start. Close other apps that use it and try again.",
       "ocrUnavailable": "Reading the screen is not available right now. Try again.",
-      "unknown": "Something went wrong. Please try again."
+      "unknown": "Something went wrong. Please try again.",
+      "inviteAnswered": "This invitation was already answered."
     },
     "cars": {
       "add_title": "Add a car",
@@ -1181,8 +1186,39 @@
         "deleted": "Car deleted"
       }
     },
-    "drivers": {},
-    "invitations": {},
+    "drivers": {
+      "title": "Drivers",
+      "invite": "Invite driver",
+      "none": "No drivers yet. Invite someone from your contacts.",
+      "unknown": "Ciro user",
+      "drives": "Drives: {categories}",
+      "remove": "Remove",
+      "remove_title": "Remove this driver?",
+      "remove_body": "{name} will no longer be able to fuel this car.",
+      "remove_confirm": "Remove",
+      "pending": "Invitation sent",
+      "rejected": "Declined",
+      "cancel_invite": "Cancel invitation",
+      "invite_title": "Invite a driver",
+      "search": "Search contacts",
+      "no_contacts": "None of your contacts can be invited to this car.",
+      "contacts_denied": "Allow access to your contacts to find people on Ciro.",
+      "contacts_failed": "Could not load your contacts. Check your connection.",
+      "send": "Invite",
+      "sending": "Sending…",
+      "sent": "Invitation sent to {name}"
+    },
+    "invitations": {
+      "title": "Invitations",
+      "empty": "You have no invitations.",
+      "from": "{name} invited you to drive",
+      "accept": "Accept",
+      "reject": "Reject",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "earlier": "Earlier",
+      "refresh_error": "Could not refresh your invitations."
+    },
     "history": {},
     "prices": {},
     "stations": {},

@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/car.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/person.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/cars_repository.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/car_detail_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../fake_drivers_repository.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -15,6 +17,8 @@ void main() {
   late _Cars cars;
   late StreamController<Car?> stream;
   late CarDetailCubit cubit;
+  late FakeDriversRepository drivers;
+  late StreamController<List<Car>> ownedStream;
 
   Car car({
     bool tag = true,
@@ -45,11 +49,16 @@ void main() {
     stream = StreamController<Car?>.broadcast();
     when(() => cars.watchCar('c1')).thenAnswer((_) => stream.stream);
     when(() => cars.refreshCar('c1')).thenAnswer((_) async => right(car()));
-    cubit = CarDetailCubit(cars);
+    drivers = FakeDriversRepository();
+    ownedStream = StreamController<List<Car>>.broadcast();
+    when(() => cars.watchOwnedCars()).thenAnswer((_) => ownedStream.stream);
+    cubit = CarDetailCubit(cars, drivers);
   });
   tearDown(() async {
     await cubit.close();
     await stream.close();
+    await ownedStream.close();
+    await drivers.close();
   });
 
   Future<void> pump() => Future<void>.delayed(Duration.zero);
@@ -162,5 +171,97 @@ void main() {
     await cubit.open('c1');
     await cubit.close();
     expect(stream.hasListener, isFalse);
+  });
+
+  group('drivers (owner view)', () {
+    Car withDrivers(List<String> ids) =>
+        car().copyWith(driverIds: ids);
+
+    test('drivers get their names, and open invitations are listed with a status', () async {
+      await cubit.open('c1');
+      stream.add(withDrivers(['d1', 'd2']));
+      drivers.people.add({'d1': const Person(id: 'd1', name: 'Sara')});
+      drivers.sent.add([
+        invitation(
+          id: 's1',
+          direction: InvitationDirection.sent,
+          driverId: 'd3',
+          counterpart: const Person(id: 'd3', name: 'Omar'),
+        ),
+        invitation(
+          id: 's2',
+          direction: InvitationDirection.sent,
+          driverId: 'd4',
+          status: InvitationStatus.rejected,
+        ),
+        // Accepted: it shows as the driver, not as an invitation.
+        invitation(
+          id: 's3',
+          direction: InvitationDirection.sent,
+          driverId: 'd1',
+          status: InvitationStatus.accepted,
+        ),
+        invitation(
+          id: 's4',
+          direction: InvitationDirection.sent,
+          carId: 'other',
+        ),
+      ]);
+      await pump();
+      expect(cubit.state.drivers.map((d) => d.person.name), ['Sara', null]);
+      expect(cubit.state.invitations.map((i) => i.id), ['s1', 's2']);
+    });
+
+    test('a driver tile lists the categories of the cars they drive', () async {
+      await cubit.open('c1');
+      stream.add(withDrivers(['d1']));
+      ownedStream.add([
+        withDrivers(['d1']),
+        Car(
+          id: 'c2',
+          ownerId: 'o1',
+          relation: CarRelation.owner,
+          brand: 'Kia',
+          model: 'Rio',
+          licensePlate: 'JKL1111',
+          vehicleCategory: VehicleCategory.sedan,
+          driverIds: const ['d1'],
+          ownershipCategory: OwnershipCategory.business,
+          updatedAt: DateTime.utc(2026, 5, 1),
+        ),
+      ]);
+      await pump();
+      expect(cubit.state.drivers.single.categories, [
+        OwnershipCategory.private,
+        OwnershipCategory.business,
+      ]);
+    });
+
+    test('removing a driver goes to the server and clears the busy flag', () async {
+      await cubit.open('c1');
+      stream.add(withDrivers(['d1']));
+      await pump();
+      await cubit.removeDriver('d1');
+      expect(drivers.calls, contains('remove:c1:d1'));
+      expect(cubit.state.removingId, isNull);
+      expect(cubit.state.error, isNull);
+    });
+
+    test('a failed removal shows the error', () async {
+      await cubit.open('c1');
+      stream.add(withDrivers(['d1']));
+      await pump();
+      drivers.failure = const FuelFailure(FuelErrorCode.offline);
+      await cubit.removeDriver('d1');
+      expect(cubit.state.error, FuelErrorCode.offline);
+      expect(cubit.state.removingId, isNull);
+    });
+
+    test('a driver sees no drivers list', () async {
+      await cubit.open('c1');
+      stream.add(car(relation: CarRelation.driver).copyWith(driverIds: ['d1']));
+      await pump();
+      expect(cubit.state.drivers, isEmpty);
+    });
   });
 }

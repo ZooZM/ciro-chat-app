@@ -41,6 +41,9 @@ class FuelErrorMessages {
   static const checkoutInProgress =
       'Checkout initialization is already in progress for this idempotency key';
 
+  static const inviteAnswered = 'Driver invitation already';
+  static const ownerDriversNotFound = 'Owner drivers not found';
+
   static const all = <String>[
     carNotFound,
     noStationNearby,
@@ -70,5 +73,7 @@ class FuelErrorMessages {
     paymentNotFound,
     idempotencyDifferentAmount,
     checkoutInProgress,
+    inviteAnswered,
+    ownerDriversNotFound,
   ];
 }

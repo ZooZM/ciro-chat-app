@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:ciro_chat_app/core/network/dio_client.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/cars_remote_data_source.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/drivers_remote_data_source.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_api.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_local_data_source.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/session_remote_data_source.dart';
@@ -99,6 +100,7 @@ class RepoHarness {
   late final session = SessionRemoteDataSource(api);
   late final stations = StationsRemoteDataSource(api);
   late final cars = CarsRemoteDataSource(api);
+  late final drivers = DriversRemoteDataSource(api);
 
   static Future<RepoHarness> create() async {
     sqfliteFfiInit();

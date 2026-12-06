@@ -10,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../../family_allowance/presentation/widgets/last_updated_label.dart';
 import '../../../family_allowance/presentation/widgets/parent_balance_card.dart';
+import '../../domain/entities/car.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_session.dart';
 import '../bloc/fuel_home_cubit.dart';
@@ -100,8 +101,19 @@ class _FuelHomePageState extends State<FuelHomePage> {
                   onStart: () =>
                       _open(context, AppRouterName.fuelStart),
                 ),
+                if (state.pendingInvitations > 0) ...[
+                  const SizedBox(height: 16),
+                  _InvitationsEntry(
+                    count: state.pendingInvitations,
+                    onTap: () => _open(context, AppRouterName.fuelInvitations),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 _CarsSection(state: state),
+                if (state.drivingCars.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  _DrivingSection(cars: state.drivingCars),
+                ],
               ],
             ),
             );
@@ -174,6 +186,34 @@ class _CarsSection extends StatelessWidget {
             onAdd: () => _open(context, AppRouterName.fuelCarNew),
           )
         else ...[
+          if (state.driversCount > 0 || state.sentPending > 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Container(
+                key: const ValueKey('drivers-row'),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.groups_outlined, color: AppColors.primaryDark),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'fuel.home.drivers_row'.tr(
+                          namedArgs: {
+                            'drivers': '${state.driversCount}',
+                            'pending': '${state.sentPending}',
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           for (final car in state.cars) ...[
             CarTile(
               car: car,
@@ -199,6 +239,77 @@ class _CarsSection extends StatelessWidget {
                 ],
               ),
             ),
+        ],
+      ],
+    );
+  }
+}
+
+class _InvitationsEntry extends StatelessWidget {
+  const _InvitationsEntry({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: const ValueKey('invitations-entry'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.primary),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.mail_outline, color: AppColors.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'fuel.home.invitations_waiting'.tr(
+                    namedArgs: {'n': '$count'},
+                  ),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cars I drive for someone else (FR-075).
+class _DrivingSection extends StatelessWidget {
+  const _DrivingSection({required this.cars});
+
+  final List<Car> cars;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('driving-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'fuel.home.driving_title'.tr(),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        for (final car in cars) ...[
+          CarTile(
+            car: car,
+            onTap: () => _open(context, AppRouterName.fuelCarPath(car.id)),
+          ),
+          const SizedBox(height: 10),
         ],
       ],
     );

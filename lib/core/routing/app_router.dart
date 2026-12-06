@@ -108,6 +108,10 @@ import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/car_detail_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/car_form_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_top_up_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/invite_driver_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/invitations_cubit.dart';
+import '../../features/ciro_fuel/presentation/pages/cars/invite_driver_page.dart';
+import '../../features/ciro_fuel/presentation/pages/driver/invitations_page.dart';
 import '../../features/ciro_fuel/presentation/pages/cars/car_detail_page.dart';
 import '../../features/ciro_fuel/presentation/pages/cars/car_form_page.dart';
 import '../../features/ciro_fuel/presentation/pages/top_up/fuel_top_up_page.dart';
@@ -1080,6 +1084,23 @@ final GoRouter appRouter = GoRouter(
           child: const CarFormPage(),
         );
       },
+    ),
+    GoRoute(
+      path: AppRouterName.fuelCarInvite,
+      builder: (context, state) {
+        final id = state.pathParameters['carId']!;
+        return BlocProvider(
+          create: (_) => getIt<InviteDriverCubit>()..open(id),
+          child: const InviteDriverPage(),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRouterName.fuelInvitations,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<InvitationsCubit>()..open(),
+        child: const InvitationsPage(),
+      ),
     ),
     GoRoute(
       path: AppRouterName.fuelTopUp,
