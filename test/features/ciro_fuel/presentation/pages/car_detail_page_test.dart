@@ -11,6 +11,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../fake_transactions_repository.dart';
 import '../fuel_ui_test_helpers.dart';
 
 class _MockDetail extends MockCubit<CarDetailState> implements CarDetailCubit {}
@@ -63,7 +64,11 @@ void main() {
       tester,
       const CarDetailPage(),
       providers: [BlocProvider<CarDetailCubit>.value(value: cubit)],
-      extraRoutes: {'/wallet/fuel/cars/c1/edit': (_) => const Scaffold(body: Text('EDIT PAGE'))},
+      extraRoutes: {
+        '/wallet/fuel/cars/c1/edit': (_) => const Scaffold(body: Text('EDIT PAGE')),
+        '/wallet/fuel/transactions': (_) => const Scaffold(body: Text('HISTORY PAGE')),
+        '/wallet/fuel/transactions/:id': (_) => const Scaffold(body: Text('ONE TX')),
+      },
       locale: locale,
       textScale: 2,
       height: 2200,
@@ -129,7 +134,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text(tr(const Locale('en'), 'fuel.cars.detail.delete_body')), findsOneWidget);
     expect(find.textContaining('lose access'), findsOneWidget);
-    expect(find.textContaining('history'), findsOneWidget);
+    expect(find.textContaining('stay in your history'), findsOneWidget);
     verifyNever(() => cubit.delete());
 
     await tester.tap(find.byKey(const ValueKey('delete-cancel')));
@@ -184,5 +189,43 @@ void main() {
       tester.widget<FilledButton>(find.byKey(const ValueKey('car-edit'))).onPressed,
       isNull,
     );
+  });
+
+  group('recent fuelings (FR-067)', () {
+    testWidgets('the owner sees the newest ones and Full history', (tester) async {
+      await pump(
+        tester,
+        CarDetailState(
+          car: car(),
+          loaded: true,
+          recent: [for (final n in [1, 2, 3]) item(t: tx(id: 't$n'))],
+        ),
+      );
+      expect(find.byKey(const ValueKey('recent-section')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tx-tile-t1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tx-tile-t3')), findsOneWidget);
+      expect(find.byKey(const ValueKey('full-history')), findsOneWidget);
+      expectNoRawFuelKeys(tester);
+      expectNoOverflow(tester);
+    });
+
+    testWidgets('Full history opens the history for this car', (tester) async {
+      await pump(tester, CarDetailState(car: car(), loaded: true));
+      expect(find.byKey(const ValueKey('recent-empty')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('full-history')));
+      await tester.tap(find.byKey(const ValueKey('full-history')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('HISTORY PAGE'), findsOneWidget);
+    });
+
+    testWidgets('a driver sees no history of the owner', (tester) async {
+      await pump(
+        tester,
+        CarDetailState(car: car(relation: CarRelation.driver), loaded: true),
+      );
+      expect(find.byKey(const ValueKey('recent-section')), findsNothing);
+      expect(find.byKey(const ValueKey('full-history')), findsNothing);
+    });
   });
 }

@@ -26,3 +26,29 @@ Stream<T> watchTable<T>(
   );
   return controller.stream;
 }
+
+/// Like [watchTable] for a read that joins several [tables].
+Stream<T> watchTables<T>(
+  FuelLocalDataSource local,
+  Set<FuelTable> tables,
+  Future<T> Function() read,
+) {
+  late final StreamController<T> controller;
+  StreamSubscription<FuelTable>? sub;
+  var chain = Future<void>.value();
+  Future<void> emit() async {
+    final value = await read();
+    if (!controller.isClosed) controller.add(value);
+  }
+
+  controller = StreamController<T>(
+    onListen: () {
+      sub = local.changes
+          .where(tables.contains)
+          .listen((_) => chain = chain.then((_) => emit()));
+      chain = chain.then((_) => emit());
+    },
+    onCancel: () => sub?.cancel(),
+  );
+  return controller.stream;
+}

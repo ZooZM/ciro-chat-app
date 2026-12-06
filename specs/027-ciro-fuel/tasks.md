@@ -1010,19 +1010,19 @@ Prices and stations match the backend.
 
 ### Tests
 
-- [ ] T208 [P] [US4] Model tests in `test/features/ciro_fuel/data/models/fuel_transaction_model_test.dart`:
+- [x] T208 [P] [US4] Model tests in `test/features/ciro_fuel/data/models/fuel_transaction_model_test.dart`:
   - the list DTO (§7.1) in every status, with `failureReason` present and absent;
   - an unknown status → `null`;
   - `amountPaid` → halalas and `amountRefueled` → ml;
   - the B-16 detail DTO (car, driver, station, `unitPrice`, `readings`, flags, evidence);
   - a detail from before B-16 (ids only).
-- [ ] T209 [P] [US4] Transactions repository test in `test/features/ciro_fuel/data/repositories/fuel_transactions_repository_impl_test.dart`:
+- [x] T209 [P] [US4] Transactions repository test in `test/features/ciro_fuel/data/repositories/fuel_transactions_repository_impl_test.dart`:
   - newest first;
   - filters for car, driver, month (Asia/Riyadh month boundaries) and a status set, alone and combined;
   - monthly totals count completed payments only;
   - offline → the cache;
   - **403** → `forbidden`; **404** → `notFound`.
-- [ ] T210 [P] [US4] Cubit tests in `test/features/ciro_fuel/presentation/bloc/`:
+- [x] T210 [P] [US4] Cubit tests in `test/features/ciro_fuel/presentation/bloc/`:
   - `fuel_transactions_cubit_test.dart`: the filters, Clear all, a `carId` filter that can be removed, and the "no match" state;
   - `fuel_transaction_detail_cubit_test.dart`: the detail, whether evidence is available, and the skipped and owner-entered labels;
   - `fuel_prices_cubit_test.dart`: the five types, "last updated", and `pricesUnavailable`;
@@ -1031,32 +1031,32 @@ Prices and stations match the backend.
 
 ### Implementation
 
-- [ ] T211 [P] [US4] Entities `FuelTransaction`, `FuelTransactionDetail`, `TransactionFilter` and `MonthlyTotals` in `lib/features/ciro_fuel/domain/entities/fuel_transaction.dart`.
-- [ ] T212 [P] [US4] `FuelTransactionModel` (list and detail; cache rows with `detail_json`) in `lib/features/ciro_fuel/data/models/fuel_transaction_model.dart`. Makes T208 pass.
-- [ ] T213 [US4] Data:
+- [x] T211 [P] [US4] Entities `FuelTransaction`, `FuelTransactionDetail`, `TransactionFilter` and `MonthlyTotals` in `lib/features/ciro_fuel/domain/entities/fuel_transaction.dart`.
+- [x] T212 [P] [US4] `FuelTransactionModel` (list and detail; cache rows with `detail_json`) in `lib/features/ciro_fuel/data/models/fuel_transaction_model.dart`. Makes T208 pass.
+- [x] T213 [US4] Data:
   - `TransactionsRemoteDataSource` in `lib/features/ciro_fuel/data/datasources/transactions_remote_data_source.dart`: `GET /ciro-fuel-transactions/owner/:ownerId` and `GET /:id`;
   - `lib/features/ciro_fuel/domain/repositories/fuel_transactions_repository.dart` and `lib/features/ciro_fuel/data/repositories/fuel_transactions_repository_impl.dart`: sorting, filters and totals on the phone; until B-16, names are joined from `fuel_cars`, `fuel_stations` and `fuel_people`.
 
   Makes T209 pass.
-- [ ] T214 [P] [US4] Evidence images:
+- [x] T214 [P] [US4] Evidence images:
   - `EvidenceImage` in `lib/features/ciro_fuel/presentation/widgets/evidence_image.dart`: `CachedNetworkImage` with `FuelEvidenceCacheManager`, at `UrlUtils.resolveMediaUrl('/payment-verification/$id/images/$type')`;
   - `lib/features/ciro_fuel/presentation/pages/history/evidence_viewer_page.dart`: full screen with zoom.
-- [ ] T215 [P] [US4] `FuelTransactionsCubit` in `lib/features/ciro_fuel/presentation/bloc/fuel_transactions_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/history/fuel_transactions_page.dart` (FR-080):
+- [x] T215 [P] [US4] `FuelTransactionsCubit` in `lib/features/ciro_fuel/presentation/bloc/fuel_transactions_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/history/fuel_transactions_page.dart` (FR-080):
   - each row shows the car, driver, date and time, liters, SAR amount and status chip;
   - filter chips for car, driver, month and status, plus Clear all;
   - an empty state and a "no match" state.
-- [ ] T216 [P] [US4] `FuelTransactionDetailCubit` in `lib/features/ciro_fuel/presentation/bloc/fuel_transaction_detail_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/history/fuel_transaction_detail_page.dart`:
+- [x] T216 [P] [US4] `FuelTransactionDetailCubit` in `lib/features/ciro_fuel/presentation/bloc/fuel_transaction_detail_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/history/fuel_transaction_detail_page.dart`:
   - every FR-081 field, plus the odometer and D.T.E. when present, and never `ocrRaw`;
   - the three evidence photos, each opening the viewer;
   - the skipped and owner-entered labels.
-- [ ] T217 [P] [US4] Prices and stations:
+- [x] T217 [P] [US4] Prices and stations:
   - `FuelPricesCubit` in `lib/features/ciro_fuel/presentation/bloc/fuel_prices_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/info/fuel_prices_page.dart` (FR-084);
   - `StationsCubit` in `lib/features/ciro_fuel/presentation/bloc/stations_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/info/stations_page.dart` (FR-085), with distances from `CurrentPositionReader`.
-- [ ] T218 [US4] Home and car detail:
+- [x] T218 [US4] Home and car detail:
   - this month's totals and the 3 most recent transactions in `lib/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart` (FR-083);
   - recent transactions and **Full history** (`fuelTransactions?carId=`) in `lib/features/ciro_fuel/presentation/bloc/car_detail_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/car_detail_page.dart` (FR-067).
-- [ ] T219 [P] [US4] Widget tests `fuel_transactions_page_test.dart`, `fuel_transaction_detail_page_test.dart`, `fuel_prices_page_test.dart` and `stations_page_test.dart` in `test/features/ciro_fuel/presentation/pages/`.
-- [ ] T220 [US4] Register `fuelTransactions` (with `?carId`), `fuelTransactionDetail`, `fuelPrices` and `fuelStations` in `lib/core/routing/app_router.dart`. Add `fuel.history.*`, `fuel.prices.*` and `fuel.stations.*` to `assets/translations/en.json` and `assets/translations/ar.json`. Regenerate DI.
+- [x] T219 [P] [US4] Widget tests `fuel_transactions_page_test.dart`, `fuel_transaction_detail_page_test.dart`, `fuel_prices_page_test.dart` and `stations_page_test.dart` in `test/features/ciro_fuel/presentation/pages/`.
+- [x] T220 [US4] Register `fuelTransactions` (with `?carId`), `fuelTransactionDetail`, `fuelPrices` and `fuelStations` in `lib/core/routing/app_router.dart`. Add `fuel.history.*`, `fuel.prices.*` and `fuel.stations.*` to `assets/translations/en.json` and `assets/translations/ar.json`. Regenerate DI.
 - [ ] T221 [US4] US4 exit: the History, Prices and Stations checks in `specs/027-ciro-fuel/quickstart.md` §6 pass.
 
 ---

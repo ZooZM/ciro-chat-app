@@ -10,6 +10,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_api.dart'
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_local_data_source.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/session_remote_data_source.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/stations_remote_data_source.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/transactions_remote_data_source.dart';
 import 'package:dio/dio.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -101,6 +102,7 @@ class RepoHarness {
   late final stations = StationsRemoteDataSource(api);
   late final cars = CarsRemoteDataSource(api);
   late final drivers = DriversRemoteDataSource(api);
+  late final transactions = TransactionsRemoteDataSource(api);
 
   static Future<RepoHarness> create() async {
     sqfliteFfiInit();
@@ -185,3 +187,31 @@ Future<void> until(bool Function() cond) async {
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
 }
+
+/// A `CiroFuelTransactionResponseDto` (contracts §7.1).
+Map<String, dynamic> txJson({
+  String id = 't1',
+  String status = 'completed',
+  String ownerId = 'o1',
+  String carId = 'c1',
+  String driverId = 'd1',
+  String createdAt = '2026-05-10T08:00:00.000Z',
+  num amountPaid = 104.2,
+  num amountRefueled = 44.72,
+  String fuelType = 'gasoline_95',
+  Map<String, dynamic> extra = const {},
+}) => {
+  'id': id,
+  'amountPaid': amountPaid,
+  'amountRefueled': amountRefueled,
+  'stationId': 'st1',
+  'carId': carId,
+  'driverId': driverId,
+  'ownerId': ownerId,
+  'paymentVerificationId': 'v-$id',
+  'fuelType': fuelType,
+  'status': status,
+  'createdAt': createdAt,
+  'updatedAt': createdAt,
+  ...extra,
+};

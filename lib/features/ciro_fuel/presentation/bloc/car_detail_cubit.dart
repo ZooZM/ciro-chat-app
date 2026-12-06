@@ -9,8 +9,11 @@ import '../../domain/entities/driver_invitation.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/person.dart';
+import '../../domain/entities/transaction_item.dart';
 import '../../domain/repositories/cars_repository.dart';
 import '../../domain/repositories/drivers_repository.dart';
+import '../../domain/repositories/fuel_transactions_repository.dart';
+import '../../domain/entities/fuel_transaction.dart';
 
 /// A driver of this car, as the owner sees them (FR-071).
 class DriverEntry extends Equatable {
@@ -35,6 +38,7 @@ class CarDetailState extends Equatable {
     this.drivers = const [],
     this.invitations = const [],
     this.removingId,
+    this.recent = const [],
   });
 
   final Car? car;
@@ -56,6 +60,9 @@ class CarDetailState extends Equatable {
   /// The driver being removed right now.
   final String? removingId;
 
+  /// The newest transactions of this car (owner view, FR-067).
+  final List<TransactionItem> recent;
+
   /// Edit and Delete are the owner's; a driver sees the car read-only (FR-068).
   bool get isOwner => car?.relation == CarRelation.owner;
 
@@ -71,6 +78,7 @@ class CarDetailState extends Equatable {
     List<DriverInvitation>? invitations,
     String? removingId,
     bool clearRemoving = false,
+    List<TransactionItem>? recent,
   }) => CarDetailState(
     car: clearCar ? null : (car ?? this.car),
     loaded: loaded ?? this.loaded,
@@ -80,6 +88,7 @@ class CarDetailState extends Equatable {
     drivers: drivers ?? this.drivers,
     invitations: invitations ?? this.invitations,
     removingId: clearRemoving ? null : (removingId ?? this.removingId),
+    recent: recent ?? this.recent,
   );
 
   @override
@@ -92,16 +101,20 @@ class CarDetailState extends Equatable {
     drivers,
     invitations,
     removingId,
+    recent,
   ];
 }
 
 /// One car. The screen follows the cache; a refresh only writes it.
 @injectable
 class CarDetailCubit extends Cubit<CarDetailState> {
-  CarDetailCubit(this._cars, this._drivers) : super(const CarDetailState());
+  CarDetailCubit(this._cars, this._drivers, this._transactions)
+    : super(const CarDetailState());
 
   final CarsRepository _cars;
   final DriversRepository _drivers;
+  final FuelTransactionsRepository _transactions;
+  StreamSubscription<TransactionHistory>? _recentSub;
   StreamSubscription<Car?>? _sub;
   StreamSubscription<List<DriverInvitation>>? _sentSub;
   StreamSubscription<Map<String, Person>>? _peopleSub;
@@ -128,6 +141,12 @@ class CarDetailCubit extends Cubit<CarDetailState> {
       );
       _recomputeDrivers();
     });
+    await _recentSub?.cancel();
+    _recentSub = _transactions
+        .watchHistory(TransactionFilter(carId: id))
+        .listen((h) {
+          if (!isClosed) emit(state.copyWith(recent: h.items.take(3).toList()));
+        });
     _sentSub = _drivers.watchSent().listen((list) {
       _sent = list;
       _recomputeDrivers();
@@ -175,6 +194,7 @@ class CarDetailCubit extends Cubit<CarDetailState> {
     if (state.isOwner) {
       // Best effort: the invitations only add names and statuses.
       unawaited(_drivers.refreshInvitations());
+      unawaited(_transactions.refresh());
     }
     result.fold((f) {
       // A failed refresh keeps the cached car on screen.
@@ -235,6 +255,7 @@ class CarDetailCubit extends Cubit<CarDetailState> {
     await _sentSub?.cancel();
     await _peopleSub?.cancel();
     await _ownedSub?.cancel();
+    await _recentSub?.cancel();
     await _sub?.cancel();
     return super.close();
   }

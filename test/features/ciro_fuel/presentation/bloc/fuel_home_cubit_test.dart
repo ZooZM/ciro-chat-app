@@ -9,6 +9,9 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/fuel_sessio
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../fake_drivers_repository.dart';
+import '../fake_transactions_repository.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_transaction.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/transaction_item.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -20,6 +23,7 @@ void main() {
   late _Repo repo;
   late _Cars cars;
   late FakeDriversRepository drivers;
+  late FakeTransactionsRepository txs;
   late StreamController<List<Car>> drivingStream;
   late StreamController<List<Car>> carStream;
   final updated = DateTime.utc(2026, 5, 1, 8);
@@ -37,12 +41,13 @@ void main() {
   );
 
   FuelHomeCubit cubit({Duration since = const Duration(minutes: 5)}) =>
-      FuelHomeCubit(repo, cars, drivers)..now = () => updated.add(since);
+      FuelHomeCubit(repo, cars, drivers, txs)..now = () => updated.add(since);
 
   setUp(() {
     repo = _Repo();
     cars = _Cars();
     drivers = FakeDriversRepository();
+    txs = FakeTransactionsRepository();
     drivingStream = StreamController<List<Car>>.broadcast();
     carStream = StreamController<List<Car>>.broadcast();
     when(() => cars.watchDrivingCars()).thenAnswer((_) => drivingStream.stream);
@@ -58,6 +63,7 @@ void main() {
     await carStream.close();
     await drivingStream.close();
     await drivers.close();
+    await txs.close();
   });
 
   Car aCar(String id) => Car(
@@ -245,6 +251,43 @@ void main() {
       await c.load();
       verify(() => cars.refreshDrivingCars()).called(1);
       expect(drivers.calls, contains('refresh'));
+      await c.close();
+    });
+  });
+
+  group('spending (FR-083)', () {
+    test('shows this month\'s totals from the repository stream', () async {
+      final c = cubit();
+      await c.load();
+      expect(c.state.monthly, const MonthlyTotals());
+      txs.totals.add(const MonthlyTotals(spentHalalas: 15050, litersMl: 60250));
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.monthly.spentHalalas, 15050);
+      expect(c.state.monthly.litersMl, 60250);
+      await c.close();
+    });
+
+    test('keeps only the 3 most recent transactions', () async {
+      final c = cubit();
+      await c.load();
+      txs.history.add(
+        TransactionHistory(
+          totalCount: 5,
+          items: [for (final n in [1, 2, 3, 4, 5]) item(t: tx(id: 't$n'))],
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect([for (final i in c.state.recent) i.transaction.id], ['t1', 't2', 't3']);
+      await c.close();
+    });
+
+    test('a refresh also asks for the transactions, and a failure there is silent', () async {
+      txs.failure = const FuelFailure(FuelErrorCode.offline);
+      final c = cubit();
+      await c.load();
+      await c.refreshCars();
+      expect(txs.calls, contains('refresh'));
+      expect(c.state.carsError, isNull);
       await c.close();
     });
   });

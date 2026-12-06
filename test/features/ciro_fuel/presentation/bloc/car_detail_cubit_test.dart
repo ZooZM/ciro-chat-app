@@ -8,6 +8,9 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/cars_reposi
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/car_detail_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../fake_drivers_repository.dart';
+import '../fake_transactions_repository.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_transaction.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/transaction_item.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -18,6 +21,7 @@ void main() {
   late StreamController<Car?> stream;
   late CarDetailCubit cubit;
   late FakeDriversRepository drivers;
+  late FakeTransactionsRepository txs;
   late StreamController<List<Car>> ownedStream;
 
   Car car({
@@ -52,13 +56,15 @@ void main() {
     drivers = FakeDriversRepository();
     ownedStream = StreamController<List<Car>>.broadcast();
     when(() => cars.watchOwnedCars()).thenAnswer((_) => ownedStream.stream);
-    cubit = CarDetailCubit(cars, drivers);
+    txs = FakeTransactionsRepository();
+    cubit = CarDetailCubit(cars, drivers, txs);
   });
   tearDown(() async {
     await cubit.close();
     await stream.close();
     await ownedStream.close();
     await drivers.close();
+    await txs.close();
   });
 
   Future<void> pump() => Future<void>.delayed(Duration.zero);
@@ -262,6 +268,38 @@ void main() {
       stream.add(car(relation: CarRelation.driver).copyWith(driverIds: ['d1']));
       await pump();
       expect(cubit.state.drivers, isEmpty);
+    });
+  });
+
+  group('recent transactions (FR-067)', () {
+    test('asks for this car only and keeps the 3 newest', () async {
+      await cubit.open('c1');
+      expect(txs.filters.single, const TransactionFilter(carId: 'c1'));
+      txs.history.add(
+        TransactionHistory(
+          totalCount: 4,
+          items: [for (final n in [1, 2, 3, 4]) item(t: tx(id: 't$n'))],
+        ),
+      );
+      await pump();
+      expect([for (final i in cubit.state.recent) i.transaction.id], ['t1', 't2', 't3']);
+    });
+
+    test('an owner refresh also refreshes the transactions', () async {
+      await cubit.open('c1');
+      stream.add(car());
+      await pump();
+      await cubit.refresh();
+      expect(txs.calls, contains('refresh'));
+    });
+
+    test('a driver does not refresh the owner\'s transactions', () async {
+      await cubit.open('c1');
+      stream.add(car(relation: CarRelation.driver));
+      await pump();
+      txs.calls.clear();
+      await cubit.refresh();
+      expect(txs.calls, isEmpty);
     });
   });
 }

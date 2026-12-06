@@ -10,9 +10,12 @@ import '../../domain/entities/driver_invitation.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/fuel_session.dart';
+import '../../domain/entities/fuel_transaction.dart';
+import '../../domain/entities/transaction_item.dart';
 import '../../domain/repositories/cars_repository.dart';
 import '../../domain/repositories/drivers_repository.dart';
 import '../../domain/repositories/fuel_session_repository.dart';
+import '../../domain/repositories/fuel_transactions_repository.dart';
 import 'fuel_session_cubit.dart';
 
 /// Fuel home: Start fueling, the "continue your session" banner (FR-056) and
@@ -29,6 +32,8 @@ class FuelHomeState extends Equatable {
     this.drivingCars = const [],
     this.pendingInvitations = 0,
     this.sentPending = 0,
+    this.monthly = const MonthlyTotals(),
+    this.recent = const [],
   });
 
   /// The open, unexpired session, or `null`.
@@ -55,6 +60,12 @@ class FuelHomeState extends Equatable {
   /// Invitations I sent that nobody answered yet.
   final int sentPending;
 
+  /// This month's completed payments (FR-083).
+  final MonthlyTotals monthly;
+
+  /// The 3 newest transactions (FR-083).
+  final List<TransactionItem> recent;
+
   /// Distinct drivers across my cars (the owner's drivers row, FR-060).
   int get driversCount => {for (final c in cars) ...c.driverIds}.length;
 
@@ -72,6 +83,8 @@ class FuelHomeState extends Equatable {
     List<Car>? drivingCars,
     int? pendingInvitations,
     int? sentPending,
+    MonthlyTotals? monthly,
+    List<TransactionItem>? recent,
   }) => FuelHomeState(
     active: clearActive ? null : (active ?? this.active),
     loading: loading ?? this.loading,
@@ -82,6 +95,8 @@ class FuelHomeState extends Equatable {
     drivingCars: drivingCars ?? this.drivingCars,
     pendingInvitations: pendingInvitations ?? this.pendingInvitations,
     sentPending: sentPending ?? this.sentPending,
+    monthly: monthly ?? this.monthly,
+    recent: recent ?? this.recent,
   );
 
   @override
@@ -95,17 +110,26 @@ class FuelHomeState extends Equatable {
     drivingCars,
     pendingInvitations,
     sentPending,
+    monthly,
+    recent,
   ];
 }
 
 @injectable
 class FuelHomeCubit extends Cubit<FuelHomeState> {
-  FuelHomeCubit(this._repository, this._cars, this._drivers)
-    : super(const FuelHomeState());
+  FuelHomeCubit(
+    this._repository,
+    this._cars,
+    this._drivers,
+    this._transactions,
+  ) : super(const FuelHomeState());
 
   final FuelSessionRepository _repository;
   final CarsRepository _cars;
   final DriversRepository _drivers;
+  final FuelTransactionsRepository _transactions;
+  StreamSubscription<MonthlyTotals>? _totalsSub;
+  StreamSubscription<TransactionHistory>? _recentSub;
   StreamSubscription<List<Car>>? _carsSub;
   StreamSubscription<List<Car>>? _drivingSub;
   StreamSubscription<List<DriverInvitation>>? _receivedSub;
@@ -145,6 +169,12 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
         );
       }
     });
+    _totalsSub ??= _transactions.watchMonthlyTotals().listen((t) {
+      if (!isClosed) emit(state.copyWith(monthly: t));
+    });
+    _recentSub ??= _transactions.watchHistory().listen((h) {
+      if (!isClosed) emit(state.copyWith(recent: h.items.take(3).toList()));
+    });
     final cached = await _repository.cachedActive();
     if (isClosed) return;
     _emitActive(cached, loading: true);
@@ -168,6 +198,7 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
     // never replaces the owner's list with an error.
     unawaited(_cars.refreshDrivingCars());
     unawaited(_drivers.refreshInvitations());
+    unawaited(_transactions.refresh());
     final result = await _cars.refreshOwnedCars();
     if (isClosed) return;
     final synced = await _cars.lastSyncedAt();
@@ -194,6 +225,8 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
 
   @override
   Future<void> close() async {
+    await _totalsSub?.cancel();
+    await _recentSub?.cancel();
     await _carsSub?.cancel();
     await _drivingSub?.cancel();
     await _receivedSub?.cancel();

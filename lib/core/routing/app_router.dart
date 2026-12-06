@@ -109,7 +109,15 @@ import '../../features/ciro_fuel/presentation/bloc/car_detail_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/car_form_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_top_up_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/invite_driver_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/fuel_prices_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/fuel_transaction_detail_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/fuel_transactions_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/invitations_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/stations_cubit.dart';
+import '../../features/ciro_fuel/presentation/pages/history/fuel_transaction_detail_page.dart';
+import '../../features/ciro_fuel/presentation/pages/history/fuel_transactions_page.dart';
+import '../../features/ciro_fuel/presentation/pages/info/fuel_prices_page.dart';
+import '../../features/ciro_fuel/presentation/pages/info/stations_page.dart';
 import '../../features/ciro_fuel/presentation/pages/cars/invite_driver_page.dart';
 import '../../features/ciro_fuel/presentation/pages/driver/invitations_page.dart';
 import '../../features/ciro_fuel/presentation/pages/cars/car_detail_page.dart';
@@ -279,6 +287,9 @@ class AppRouterName {
       '/wallet/fuel/cars/${Uri.encodeComponent(carId)}';
   static String fuelCarEditPath(String carId) => '${fuelCarPath(carId)}/edit';
   static String fuelCarInvitePath(String carId) => '${fuelCarPath(carId)}/invite';
+  static String fuelTransactionsPath({String? carId}) => carId == null
+      ? fuelTransactions
+      : '$fuelTransactions?carId=${Uri.encodeQueryComponent(carId)}';
   static String fuelTransactionPath(String id) =>
       '/wallet/fuel/transactions/${Uri.encodeComponent(id)}';
   static String fuelRejectionPath(String sessionId) =>
@@ -1100,6 +1111,39 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => BlocProvider(
         create: (_) => getIt<InvitationsCubit>()..open(),
         child: const InvitationsPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.fuelTransactions,
+      builder: (context, state) => BlocProvider(
+        create: (_) =>
+            getIt<FuelTransactionsCubit>()
+              ..open(carId: state.uri.queryParameters['carId']),
+        child: const FuelTransactionsPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.fuelTransactionDetail,
+      builder: (context, state) {
+        final id = state.pathParameters['transactionId']!;
+        return BlocProvider(
+          create: (_) => getIt<FuelTransactionDetailCubit>()..open(id),
+          child: const FuelTransactionDetailPage(),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRouterName.fuelPrices,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<FuelPricesCubit>()..open(),
+        child: const FuelPricesPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.fuelStations,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<StationsCubit>()..open(),
+        child: const StationsPage(),
       ),
     ),
     GoRoute(

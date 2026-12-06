@@ -18,6 +18,10 @@ import '../widgets/car_tile.dart';
 import '../widgets/fuel_error_text.dart';
 import '../widgets/fuel_page_text.dart';
 import '../widgets/session_summary_card.dart';
+import '../widgets/transaction_tile.dart';
+import '../../../family_allowance/domain/entities/money.dart';
+import '../../../family_allowance/presentation/widgets/money_text.dart';
+import '../../domain/rules/liters_display.dart';
 
 /// Opens [location] on top of the home and reloads when it comes back: the
 /// session page ends with `go(fuelHome)`, which pops to this page without
@@ -114,6 +118,12 @@ class _FuelHomePageState extends State<FuelHomePage> {
                   const SizedBox(height: 24),
                   _DrivingSection(cars: state.drivingCars),
                 ],
+                if (state.cars.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  _SpendingSection(state: state),
+                ],
+                const SizedBox(height: 24),
+                const _InfoLinks(),
               ],
             ),
             );
@@ -240,6 +250,130 @@ class _CarsSection extends StatelessWidget {
               ),
             ),
         ],
+      ],
+    );
+  }
+}
+
+/// This month's spending and the newest fuelings (FR-083).
+class _SpendingSection extends StatelessWidget {
+  const _SpendingSection({required this.state});
+
+  final FuelHomeState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = state.monthly;
+    return Column(
+      key: const ValueKey('spending-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'fuel.history.this_month'.tr(),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              _Figure(
+                label: 'fuel.history.spent'.tr(),
+                child: MoneyText(
+                  Money(m.spentHalalas),
+                  key: const ValueKey('month-spent'),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+              ),
+              _Figure(
+                label: 'fuel.history.fueled'.tr(),
+                child: Text(
+                  '${LitersDisplay.format(m.litersMl)} ${'fuel.common.liters'.tr()}',
+                  key: const ValueKey('month-liters'),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (state.recent.isEmpty)
+          Text(
+            'fuel.history.empty_title'.tr(),
+            key: const ValueKey('recent-empty'),
+            style: const TextStyle(color: AppColors.textSecondary),
+          )
+        else
+          for (final i in state.recent) ...[
+            TransactionTile(
+              item: i,
+              onTap: () => _open(
+                context,
+                AppRouterName.fuelTransactionPath(i.transaction.id),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            key: const ValueKey('see-history'),
+            onPressed: () => _open(context, AppRouterName.fuelTransactionsPath()),
+            child: Text('fuel.history.see_all'.tr()),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Figure extends StatelessWidget {
+  const _Figure({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: const TextStyle(color: AppColors.textSecondary)),
+      const SizedBox(height: 2),
+      child,
+    ],
+  );
+}
+
+/// Anyone can look up prices and partner stations (FR-084, FR-085).
+class _InfoLinks extends StatelessWidget {
+  const _InfoLinks();
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        OutlinedButton.icon(
+          key: const ValueKey('open-prices'),
+          onPressed: () => _open(context, AppRouterName.fuelPrices),
+          icon: const Icon(Icons.sell_outlined),
+          label: Text('fuel.prices.title'.tr()),
+        ),
+        OutlinedButton.icon(
+          key: const ValueKey('open-stations'),
+          onPressed: () => _open(context, AppRouterName.fuelStations),
+          icon: const Icon(Icons.local_gas_station_outlined),
+          label: Text('fuel.stations.title'.tr()),
+        ),
       ],
     );
   }

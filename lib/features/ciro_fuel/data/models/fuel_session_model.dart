@@ -71,7 +71,7 @@ class FuelSessionModel {
               stationTypes,
             ).map(FuelEnumCodec.fuelType).whereType<FuelType>().toSet()
           : null,
-      readings: _readings(json),
+      readings: readingsFrom(json),
       payment: _payment(readMap(json['fuelTransaction'])),
       ownerWalletCoversFullTank: readBool(
         json['ownerWalletCoversFullTank'],
@@ -101,7 +101,9 @@ class FuelSessionModel {
     );
   }
 
-  static SessionReadings _readings(Map<String, dynamic> json) {
+  /// `readings`, `skipped` and `pumpEnteredByOwnerAt` of a session or a
+  /// transaction detail.
+  static SessionReadings readingsFrom(Map<String, dynamic> json) {
     final r = readMap(json['readings']);
     final skipped = readMap(json['skipped']);
     final before = _dashboard(readMap(r?['before']));

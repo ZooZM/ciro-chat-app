@@ -10,12 +10,14 @@ import '../../../domain/entities/fuel_enums.dart';
 import '../../../domain/rules/liters_display.dart';
 import '../../bloc/car_detail_cubit.dart';
 import '../../../domain/entities/person.dart';
+import '../../../domain/entities/transaction_item.dart';
 import '../../widgets/car_photo.dart';
 import '../../widgets/driver_tile.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_labels.dart';
 import '../../widgets/fuel_page_text.dart';
 import '../../widgets/info_row.dart';
+import '../../widgets/transaction_tile.dart';
 
 /// One car: its details, its category, and Edit / Delete for the owner.
 /// A driver sees the same page read-only (FR-068).
@@ -241,6 +243,10 @@ class _Body extends StatelessWidget {
             onInvite: onInvite,
           ),
         ],
+        if (isOwner) ...[
+          const SizedBox(height: 20),
+          _RecentSection(carId: car.id, items: state.recent),
+        ],
         const SizedBox(height: 20),
         if (isOwner) ...[
           FilledButton(
@@ -265,6 +271,54 @@ class _Body extends StatelessWidget {
             ),
             child: Text('fuel.cars.detail.read_only'.tr()),
           ),
+      ],
+    );
+  }
+}
+
+/// The newest fuelings of this car and the way to the full history (FR-067).
+class _RecentSection extends StatelessWidget {
+  const _RecentSection({required this.carId, required this.items});
+
+  final String carId;
+  final List<TransactionItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('recent-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'fuel.history.recent'.tr(),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        if (items.isEmpty)
+          Text(
+            'fuel.history.car_empty'.tr(),
+            key: const ValueKey('recent-empty'),
+            style: const TextStyle(color: AppColors.textSecondary),
+          )
+        else
+          for (final i in items) ...[
+            TransactionTile(
+              item: i,
+              onTap: () => context.push(
+                AppRouterName.fuelTransactionPath(i.transaction.id),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            key: const ValueKey('full-history'),
+            onPressed: () =>
+                context.push(AppRouterName.fuelTransactionsPath(carId: carId)),
+            child: Text('fuel.history.full_history'.tr()),
+          ),
+        ),
       ],
     );
   }
