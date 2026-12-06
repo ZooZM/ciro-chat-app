@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_session.dart';
 import '../bloc/fuel_home_cubit.dart';
+import '../widgets/fuel_page_text.dart';
 import '../widgets/session_summary_card.dart';
 
 /// Fuel home. This part: **Start fueling** and the banner that resumes an open
@@ -15,25 +18,44 @@ import '../widgets/session_summary_card.dart';
 class FuelHomePage extends StatelessWidget {
   const FuelHomePage({super.key});
 
+  /// Opens [location] on top of the home and reloads when it comes back: the
+  /// session page ends with `go(fuelHome)`, which pops to this page without
+  /// rebuilding it.
+  static Future<void> _open(BuildContext context, String location) async {
+    final cubit = context.read<FuelHomeCubit>();
+    await context.push<void>(location);
+    if (!cubit.isClosed) unawaited(cubit.load());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text('fuel.common.title'.tr())),
-      body: BlocBuilder<FuelHomeCubit, FuelHomeState>(
-        builder: (context, state) {
-          final active = state.active;
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              if (active != null) ...[
-                _ResumeBanner(active),
-                const SizedBox(height: 16),
+      body: FuelPageText(
+        child: BlocBuilder<FuelHomeCubit, FuelHomeState>(
+          builder: (context, state) {
+            final active = state.active;
+            return ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                if (active != null) ...[
+                  _ResumeBanner(
+                    active,
+                    onResume: () => _open(
+                      context,
+                      AppRouterName.fuelSessionPath(active.session.id),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                _StartCard(
+                  onStart: () => _open(context, AppRouterName.fuelStart),
+                ),
               ],
-              _StartCard(onStart: () => context.push(AppRouterName.fuelStart)),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -79,9 +101,10 @@ class _StartCard extends StatelessWidget {
 }
 
 class _ResumeBanner extends StatelessWidget {
-  const _ResumeBanner(this.active);
+  const _ResumeBanner(this.active, {required this.onResume});
 
   final StartedSession active;
+  final VoidCallback onResume;
 
   @override
   Widget build(BuildContext context) {

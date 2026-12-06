@@ -14,6 +14,7 @@ import '../../bloc/fuel_to_ask_cubit.dart';
 import '../../bloc/pump_capture_cubit.dart';
 import '../../widgets/close_session_dialog.dart';
 import '../../widgets/flow_header.dart';
+import '../../widgets/fuel_page_text.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/step_progress.dart';
 import 'dashboard_capture_view.dart';
@@ -189,23 +190,25 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
   Widget _plain(FuelSessionState state, Widget body, {int step = 1}) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            FlowHeader(
-              title: 'fuel.start.title'.tr(),
-              stepLabel: 'fuel.capture.step_label'.tr(
-                namedArgs: {'n': '$step'},
+      body: FuelPageText(
+        child: SafeArea(
+          child: Column(
+            children: [
+              FlowHeader(
+                title: 'fuel.start.title'.tr(),
+                stepLabel: 'fuel.capture.step_label'.tr(
+                  namedArgs: {'n': '$step'},
+                ),
+                onClose: _confirmClose,
               ),
-              onClose: _confirmClose,
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: StepProgress(current: step),
-            ),
-            if (state.offline) const _OfflineNote(),
-            Expanded(child: body),
-          ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: StepProgress(current: step),
+              ),
+              if (state.offline) const _OfflineNote(),
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
     );

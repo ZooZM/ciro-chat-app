@@ -12,6 +12,7 @@ import '../../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart'
 import '../../../domain/entities/fuel_enums.dart';
 import '../../bloc/fuel_start_cubit.dart';
 import '../../widgets/flow_header.dart';
+import '../../widgets/fuel_page_text.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/low_balance_hint.dart';
 import '../../widgets/session_summary_card.dart';
@@ -68,28 +69,32 @@ class _FuelStartPageState extends State<FuelStartPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: _WalletBalanceBridge(
-          child: Column(
-            children: [
-              FlowHeader(
-                title: 'fuel.start.title'.tr(),
-                stepLabel: 'fuel.capture.step_label'.tr(namedArgs: {'n': '1'}),
-                onClose: () => context.pop(),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: const StepProgress(current: 1),
-              ),
-              Expanded(
-                child: BlocBuilder<FuelStartCubit, FuelStartState>(
-                  builder: (context, state) => SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    child: _content(context, state),
+      body: FuelPageText(
+        child: SafeArea(
+          child: _WalletBalanceBridge(
+            child: Column(
+              children: [
+                FlowHeader(
+                  title: 'fuel.start.title'.tr(),
+                  stepLabel: 'fuel.capture.step_label'.tr(
+                    namedArgs: {'n': '1'},
+                  ),
+                  onClose: () => context.pop(),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: const StepProgress(current: 1),
+                ),
+                Expanded(
+                  child: BlocBuilder<FuelStartCubit, FuelStartState>(
+                    builder: (context, state) => SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: _content(context, state),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

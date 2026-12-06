@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
@@ -197,6 +198,7 @@ class FuelSessionCubit extends Cubit<FuelSessionState> {
   };
 
   void _onFailure(FuelFailure f) {
+    debugPrint('[FuelSession] ${_id} failed: ${f.code} ${f.statusCode} ${f.message}');
     switch (f.code) {
       case FuelErrorCode.sessionExpired:
         emit(state.copyWith(phase: SessionPhase.expired, clearError: true));

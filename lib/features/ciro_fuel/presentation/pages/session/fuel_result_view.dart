@@ -73,6 +73,9 @@ class FuelResultView extends StatelessWidget {
               const SizedBox(height: 12),
               TextButton(
                 key: const ValueKey('result-home'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primaryDark,
+                ),
                 onPressed: onHome,
                 child: Text('fuel.result.back_home'.tr()),
               ),
@@ -210,13 +213,14 @@ class _Accepted extends StatelessWidget {
             ),
           ),
           const Divider(height: 24),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              'fuel.result.accepted_paid_from'.tr(),
-              style: const TextStyle(color: AppColors.textSecondary),
+          if (!state.paymentFailed)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                'fuel.result.accepted_paid_from'.tr(),
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
             ),
-          ),
           const SizedBox(height: 10),
           Align(
             alignment: AlignmentDirectional.centerStart,

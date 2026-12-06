@@ -104,9 +104,13 @@ void main() {
             find.text(paid),
             status == PaymentStatus.completed ? findsOneWidget : findsNothing,
           );
+          // "Paid from the owner's wallet" is not said of a payment that failed.
+          final failed =
+              status == PaymentStatus.failed ||
+              status == PaymentStatus.canceled;
           expect(
             find.text(tr(locale, 'fuel.result.accepted_paid_from')),
-            findsOneWidget,
+            failed ? findsNothing : findsOneWidget,
           );
           expectNoRawFuelKeys(tester);
           expectNoOverflow(tester);
