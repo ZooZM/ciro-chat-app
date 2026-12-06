@@ -42,7 +42,7 @@ description: "Task list for 027 Ciro Fuel"
   - check `.specify/templates/plan-template.md` (Constitution Check V) and update it in the same PR if it lists the logout steps (Governance rule 3), and record the result in the Sync Impact Report.
 
   This must be merged before T038.
-- [ ] T002 Create branch `027-ciro-fuel` from `main` in `../ciro-app-backend-local`. Start it with `docker compose -f docker-compose.local.yml up -d` (quickstart §2.1) and check that the API answers on :3000.
+- [x] T002 Create branch `027-ciro-fuel` from `main` in `../ciro-app-backend-local`. Start it with `docker compose -f docker-compose.local.yml up -d` (quickstart §2.1) and check that the API answers on :3000.
 - [x] T003 In `pubspec.yaml`, add the exact pins `google_mlkit_text_recognition: 0.16.0`, `nfc_manager: 4.4.0` and `webview_flutter: 4.14.1`, then run `flutter pub get`. Check `pubspec.lock`:
   - it resolves `google_mlkit_commons 0.12.0` and `camera 0.11.4`;
   - `mobile_scanner`, `geolocator`, `permission_handler`, `image` and `url_launcher` are unchanged.
