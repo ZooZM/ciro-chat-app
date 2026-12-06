@@ -2,6 +2,7 @@ import 'package:ciro_chat_app/features/auth/data/datasources/auth_local_data_sou
 import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_local_data_source.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/models/car_model.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/repositories/fuel_transactions_repository_impl.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/data/repositories/stations_repository_impl.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_transaction.dart';
@@ -22,7 +23,12 @@ void main() {
     h = await RepoHarness.create();
     final auth = _MockAuth();
     when(() => auth.getUserId()).thenAnswer((_) async => 'o1');
-    repo = FuelTransactionsRepositoryImpl(h.transactions, h.local, auth)
+    repo = FuelTransactionsRepositoryImpl(
+      h.transactions,
+      h.local,
+      auth,
+      StationsRepositoryImpl(h.stations, h.local),
+    )
       ..now = () => DateTime.utc(2026, 5, 20, 12);
   });
   tearDown(() => h.dispose());
@@ -271,6 +277,32 @@ void main() {
       expect(item.driver, isNull);
       expect((await history()).drivers.single.id, 'd1');
       expect(item.station, isNull);
+    });
+  });
+
+  group('station names', () {
+    test('a refresh fetches the stations when one is not cached', () async {
+      h.adapter.on('GET /stations', Reply.ok([stationJson()]));
+      list([txJson()]);
+      await repo.refresh();
+      expect(h.adapter.calls, contains('GET /stations'));
+      expect((await history()).items.single.station!.name, 'Ciro Station');
+    });
+
+    test('a failing stations call does not fail the refresh', () async {
+      h.adapter.on('GET /stations', Reply.offline());
+      list([txJson()]);
+      expect((await repo.refresh()).isRight(), isTrue);
+      expect(await ids(), ['t1']);
+    });
+
+    test('cached stations are not fetched again', () async {
+      h.adapter.on('GET /stations', Reply.ok([stationJson()]));
+      list([txJson()]);
+      await repo.refresh();
+      h.adapter.calls.clear();
+      await repo.refresh();
+      expect(h.adapter.calls, isNot(contains('GET /stations')));
     });
   });
 

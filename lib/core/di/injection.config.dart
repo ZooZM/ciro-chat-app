@@ -544,13 +544,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i852.AuthLocalDataSource>(),
       ),
     );
-    gh.lazySingleton<_i754.FuelTransactionsRepository>(
-      () => _i36.FuelTransactionsRepositoryImpl(
-        gh<_i255.TransactionsRemoteDataSource>(),
-        gh<_i560.FuelLocalDataSource>(),
-        gh<_i852.AuthLocalDataSource>(),
-      ),
-    );
     gh.factory<_i670.StationsCubit>(
       () => _i670.StationsCubit(
         gh<_i1018.StationsRepository>(),
@@ -699,6 +692,14 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i484.StatusCubit>(
       () => _i484.StatusCubit(gh<_i171.StatusRepository>()),
+    );
+    gh.lazySingleton<_i754.FuelTransactionsRepository>(
+      () => _i36.FuelTransactionsRepositoryImpl(
+        gh<_i255.TransactionsRemoteDataSource>(),
+        gh<_i560.FuelLocalDataSource>(),
+        gh<_i852.AuthLocalDataSource>(),
+        gh<_i1018.StationsRepository>(),
+      ),
     );
     gh.lazySingleton<_i851.ReelsInteractionCubit>(
       () => _i851.ReelsInteractionCubit(gh<_i695.ReelsRepository>()),

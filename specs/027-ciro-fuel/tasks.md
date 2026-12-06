@@ -1057,7 +1057,7 @@ Prices and stations match the backend.
   - recent transactions and **Full history** (`fuelTransactions?carId=`) in `lib/features/ciro_fuel/presentation/bloc/car_detail_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/car_detail_page.dart` (FR-067).
 - [x] T219 [P] [US4] Widget tests `fuel_transactions_page_test.dart`, `fuel_transaction_detail_page_test.dart`, `fuel_prices_page_test.dart` and `stations_page_test.dart` in `test/features/ciro_fuel/presentation/pages/`.
 - [x] T220 [US4] Register `fuelTransactions` (with `?carId`), `fuelTransactionDetail`, `fuelPrices` and `fuelStations` in `lib/core/routing/app_router.dart`. Add `fuel.history.*`, `fuel.prices.*` and `fuel.stations.*` to `assets/translations/en.json` and `assets/translations/ar.json`. Regenerate DI.
-- [ ] T221 [US4] US4 exit: the History, Prices and Stations checks in `specs/027-ciro-fuel/quickstart.md` §6 pass.
+- [x] T221 [US4] US4 exit: the History, Prices and Stations checks in `specs/027-ciro-fuel/quickstart.md` §6 pass.
 
 ---
 

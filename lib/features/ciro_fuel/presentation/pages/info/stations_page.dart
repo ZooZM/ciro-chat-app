@@ -77,7 +77,7 @@ class StationsPage extends StatelessWidget {
                         ),
                       )
                     else ...[
-                      if (!state.locationKnown)
+                      if (state.locationResolved && !state.locationKnown)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Text(

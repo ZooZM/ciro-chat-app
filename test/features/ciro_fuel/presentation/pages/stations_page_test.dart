@@ -97,12 +97,22 @@ void main() {
       StationsState(
         entries: [StationEntry(station('a', 'Olaya')), StationEntry(station('b', 'Malaz'))],
         loaded: true,
+        locationResolved: true,
       ),
       textScale: 1,
     );
     expect(find.byKey(const ValueKey('stations-location-off')), findsOneWidget);
     expect(find.byKey(const ValueKey('station-distance-a')), findsNothing);
     expect(find.byKey(const ValueKey('station-a')), findsOneWidget);
+  });
+
+  testWidgets('no location note while the permission is still being asked', (tester) async {
+    await pump(
+      tester,
+      StationsState(entries: [StationEntry(station('a', 'Olaya'))], loaded: true),
+      textScale: 1,
+    );
+    expect(find.byKey(const ValueKey('stations-location-off')), findsNothing);
   });
 
   testWidgets('a station lists its address and fuel types', (tester) async {

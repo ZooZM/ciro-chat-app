@@ -13,6 +13,7 @@ import '../../domain/entities/person.dart';
 import '../../domain/entities/station.dart';
 import '../../domain/entities/transaction_item.dart';
 import '../../domain/repositories/fuel_transactions_repository.dart';
+import '../../domain/repositories/stations_repository.dart';
 import '../../domain/rules/payment_status_order.dart';
 import '../../domain/rules/riyadh_month.dart';
 import '../datasources/fuel_local_data_source.dart';
@@ -24,11 +25,17 @@ import 'table_watch.dart';
 
 @LazySingleton(as: FuelTransactionsRepository)
 class FuelTransactionsRepositoryImpl implements FuelTransactionsRepository {
-  FuelTransactionsRepositoryImpl(this._remote, this._local, this._auth);
+  FuelTransactionsRepositoryImpl(
+    this._remote,
+    this._local,
+    this._auth,
+    this._stationsRepo,
+  );
 
   final TransactionsRemoteDataSource _remote;
   final FuelLocalDataSource _local;
   final AuthLocalDataSource _auth;
+  final StationsRepository _stationsRepo;
 
   static const String syncKey = 'transactions';
 
@@ -205,8 +212,19 @@ class FuelTransactionsRepositoryImpl implements FuelTransactionsRepository {
       whereArgs: [me],
     );
     await _local.markSynced(syncKey);
+    await _fillStationNames(incoming);
     return unit;
   });
+
+  /// Rows name their station by id only: fetch the stations when one is not
+  /// cached yet. Best effort, a failure here never fails the refresh.
+  Future<void> _fillStationNames(List<FuelTransaction> list) async {
+    final cached = {
+      for (final r in await _local.read(FuelTable.stations)) r['id']! as String,
+    };
+    if (list.every((t) => cached.contains(t.stationId))) return;
+    await _stationsRepo.refreshStations();
+  }
 
   /// A status never moves backward (constitution II): when the cache holds a
   /// later one, the cached row stays. A cached detail is kept.

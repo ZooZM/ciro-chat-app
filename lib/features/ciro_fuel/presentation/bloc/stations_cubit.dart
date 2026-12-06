@@ -27,6 +27,7 @@ class StationsState extends Equatable {
     this.entries = const [],
     this.loaded = false,
     this.locationKnown = false,
+    this.locationResolved = false,
     this.error,
     this.syncedAt,
   });
@@ -35,6 +36,9 @@ class StationsState extends Equatable {
   final List<StationEntry> entries;
   final bool loaded;
   final bool locationKnown;
+
+  /// The position request has finished (granted or not).
+  final bool locationResolved;
   final FuelErrorCode? error;
   final DateTime? syncedAt;
 
@@ -44,6 +48,7 @@ class StationsState extends Equatable {
     List<StationEntry>? entries,
     bool? loaded,
     bool? locationKnown,
+    bool? locationResolved,
     FuelErrorCode? error,
     bool clearError = false,
     DateTime? syncedAt,
@@ -51,12 +56,20 @@ class StationsState extends Equatable {
     entries: entries ?? this.entries,
     loaded: loaded ?? this.loaded,
     locationKnown: locationKnown ?? this.locationKnown,
+    locationResolved: locationResolved ?? this.locationResolved,
     error: clearError ? null : (error ?? this.error),
     syncedAt: syncedAt ?? this.syncedAt,
   );
 
   @override
-  List<Object?> get props => [entries, loaded, locationKnown, error, syncedAt];
+  List<Object?> get props => [
+    entries,
+    loaded,
+    locationKnown,
+    locationResolved,
+    error,
+    syncedAt,
+  ];
 }
 
 /// Partner stations (FR-085): the active ones, nearest first when the phone
@@ -70,6 +83,7 @@ class StationsCubit extends Cubit<StationsState> {
   StreamSubscription<List<Station>>? _sub;
   List<Station> _all = const [];
   PositionGranted? _here;
+  bool _located = false;
 
   Future<void> open() async {
     _sub ??= _stations.watchStations().listen((list) {
@@ -87,6 +101,7 @@ class StationsCubit extends Cubit<StationsState> {
     final result = await _position.currentPosition();
     if (isClosed) return;
     _here = result is PositionGranted ? result : null;
+    _located = true;
     _emit();
   }
 
@@ -125,6 +140,7 @@ class StationsCubit extends Cubit<StationsState> {
       state.copyWith(
         entries: entries,
         locationKnown: here != null,
+        locationResolved: _located,
         loaded: loaded ? true : state.loaded,
       ),
     );

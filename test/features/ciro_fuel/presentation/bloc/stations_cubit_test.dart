@@ -60,6 +60,7 @@ void main() {
     repo.stations.add([far, mid, near]);
     await pump();
     expect(c.state.locationKnown, isTrue);
+    expect(c.state.locationResolved, isTrue);
     expect([for (final e in c.state.entries) e.station.id], ['near', 'mid', 'far']);
     final d = [for (final e in c.state.entries) e.distanceM!];
     expect(d[0], inInclusiveRange(850, 920));
@@ -74,6 +75,7 @@ void main() {
     repo.stations.add([near, far, mid]);
     await pump();
     expect(c.state.locationKnown, isFalse);
+    expect(c.state.locationResolved, isTrue);
     expect([for (final e in c.state.entries) e.station.name], [
       'Alpha Station',
       'Mid Station',
