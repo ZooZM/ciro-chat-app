@@ -20,9 +20,36 @@ class FuelPageText extends StatelessWidget {
     scaffoldBackgroundColor: AppColors.background,
   );
 
+  /// Arabic joins its letters, so any letter spacing breaks the words
+  /// (design/screens.md §5.2). Material's button and label styles carry some.
+  static ThemeData _forLocale(Locale locale) {
+    if (locale.languageCode != 'ar') return _light;
+    TextStyle? flat(TextStyle? s) => s?.copyWith(letterSpacing: 0);
+    final t = _light.textTheme;
+    return _light.copyWith(
+      textTheme: t.copyWith(
+        displayLarge: flat(t.displayLarge),
+        displayMedium: flat(t.displayMedium),
+        displaySmall: flat(t.displaySmall),
+        headlineLarge: flat(t.headlineLarge),
+        headlineMedium: flat(t.headlineMedium),
+        headlineSmall: flat(t.headlineSmall),
+        titleLarge: flat(t.titleLarge),
+        titleMedium: flat(t.titleMedium),
+        titleSmall: flat(t.titleSmall),
+        bodyLarge: flat(t.bodyLarge),
+        bodyMedium: flat(t.bodyMedium),
+        bodySmall: flat(t.bodySmall),
+        labelLarge: flat(t.labelLarge),
+        labelMedium: flat(t.labelMedium),
+        labelSmall: flat(t.labelSmall),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Theme(
-    data: _light,
+    data: _forLocale(Localizations.localeOf(context)),
     child: DefaultTextStyle.merge(
       style: const TextStyle(color: AppColors.textPrimary),
       child: child,

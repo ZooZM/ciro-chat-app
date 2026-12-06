@@ -1141,7 +1141,7 @@ US1 already works without these. They're needed before release.
 
 ## Phase 12: Polish and cross-cutting checks
 
-- [ ] T238 [P] RTL and state review (SC-012): open every Fuel screen in ar and en, in its loading, empty, offline and error states. Fix problems in that screen's file under `lib/features/ciro_fuel/presentation/`. Arabic button labels use letter spacing 0 (design/screens.md §5.2).
+- [x] T238 [P] RTL and state review (SC-012): open every Fuel screen in ar and en, in its loading, empty, offline and error states. Fix problems in that screen's file under `lib/features/ciro_fuel/presentation/`. Arabic button labels use letter spacing 0 (design/screens.md §5.2).
 - [x] T239 [P] Architecture test in `test/features/ciro_fuel/architecture_test.dart`. It scans `lib/features/ciro_fuel/` and fails on:
   - `Image.network`, hard-coded URLs, or raw server messages in the UI;
   - ML Kit imported outside `data/ocr/ocr_snapshot.dart`, `ocr_engine.dart` and `input_image_factory.dart`;
@@ -1150,11 +1150,11 @@ US1 already works without these. They're needed before release.
   - a `domain/` import other than `equatable` (and `fpdart` in repositories).
 - [x] T240 [P] Teardown audit (constitution V): every `close()` in `lib/features/ciro_fuel/presentation/bloc/` stops its streams, pollers, timers, NFC session and camera. The pages dispose their webview and text controllers.
 - [x] T241 Remove the T014 placeholder from `lib/core/routing/app_router.dart` and any unused `fuel.*` keys from `assets/translations/en.json` and `assets/translations/ar.json`.
-- [ ] T242 Full run:
+- [x] T242 Full run:
   - `flutter analyze` (warnings count as errors) and `flutter test` pass;
   - `npm test` and `npm run test:e2e` pass in `../ciro-app-backend-local`;
   - record the final APK and IPA size change against `main` for the PR.
-- [ ] T243 Logout check (`specs/027-ciro-fuel/quickstart.md` §7). With cars, transactions, an open session and viewed evidence photos, log out, then log in as another user:
+- [x] T243 Logout check (`specs/027-ciro-fuel/quickstart.md` §7). With cars, transactions, an open session and viewed evidence photos, log out, then log in as another user:
   - Ciro Fuel shows nothing from the first user;
   - the `ciro_fuel.db` tables are empty;
   - `tmp/fuel_evidence/` is gone;

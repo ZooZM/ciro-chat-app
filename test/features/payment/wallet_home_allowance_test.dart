@@ -42,7 +42,7 @@ void main() {
     final original = FlutterError.onError;
     FlutterError.onError = (details) {
       final text = details.toString();
-      if (text.contains('wallet_transaction_tile.dart') || text.contains('wallet_home_screen.dart:123:')) {
+      if (text.contains('wallet_transaction_tile.dart') || text.contains('wallet_home_screen.dart:131:')) {
         preExisting.add(details.exceptionAsString());
         return;
       }

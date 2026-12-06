@@ -4,11 +4,9 @@ import 'package:ciro_chat_app/features/ciro_fuel/data/models/car_model.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/repositories/cars_repository_impl.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/data/repositories/drivers_repository_impl.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/car.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/driver_invitation.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'repo_test_harness.dart';
