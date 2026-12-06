@@ -901,13 +901,7 @@
       "continue": "Continue",
       "rescan": "Rescan",
       "close": "Close",
-      "back": "Back",
       "cancel": "Cancel",
-      "needs_connection": "This needs an internet connection",
-      "last_updated": "Updated {when}",
-      "loading": "Loading…",
-      "ok": "OK",
-      "finish": "Finish",
       "done": "Done",
       "sar": "SAR",
       "liters": "L",
@@ -959,7 +953,6 @@
       "location_denied_forever": "Location access is off for Ciro. Turn it on in Settings to continue.",
       "location_service_off": "Location services are off. Turn them on to continue.",
       "location_timeout": "We couldn't get a precise location. Move away from buildings and try again.",
-      "allow_location": "Allow location",
       "open_settings": "Open Settings",
       "qr_title": "Scan the car QR code",
       "qr_hint": "Point the camera at the QR code on your car",
@@ -970,7 +963,6 @@
       "low_balance_driver": "The owner's wallet may not cover a full tank. You can still fuel; the payment may be declined.",
       "started_title": "Ready to fuel",
       "car_unknown": "Your car",
-      "station": "Station",
       "nfc_alert": "Hold the top of your phone near the car tag"
     },
     "session": {
@@ -981,14 +973,11 @@
       "expired_title": "This session has ended",
       "expired_body": "The session expired or was canceled. To start again, tap the car tag or scan its QR code.",
       "start_again": "Start again",
-      "loading": "Loading your session…",
       "offline_note": "You are offline. Showing your last saved step.",
       "unavailable": "We can't load this session without a connection.",
       "finishing_title": "Almost done",
       "finishing_body": "Your readings are in. Finish to send them for checking.",
       "finish_button": "Finish",
-      "finishing_sending": "Finishing…",
-      "countdown": "About {minutes} min left before this session expires",
       "fuel_to_ask_title": "Ask for {fuel}",
       "fuel_to_ask_body": "Tell the attendant which fuel to put in. Keep the pump display clear and in view for the camera.",
       "fuel_to_ask_price": "Price per liter",
@@ -1027,7 +1016,6 @@
       "total": "Total",
       "fuel_type": "Fuel type",
       "km_value": "{value} km",
-      "sending": "Sending…",
       "warn_station_fuel": "This station may not sell your car's fuel type.",
       "warn_liters_over_tank": "The liters are more than your car's tank holds.",
       "warn_price_mismatch": "The price per liter is different from the published price.",
@@ -1057,7 +1045,6 @@
       "rescan": "Scan again"
     },
     "result": {
-      "title": "Fueling result",
       "accepted_title": "Fueling accepted",
       "accepted_paid_from": "Paid from the owner's Ciro wallet",
       "car": "Car",
@@ -1067,7 +1054,6 @@
       "price_per_liter": "Price per liter",
       "total": "Total charged",
       "when": "Date and time",
-      "payment": "Payment",
       "checking": "Checking the payment…",
       "rejected_title": "Fueling was not accepted",
       "failed_title": "The payment did not go through",
@@ -1184,7 +1170,6 @@
         "change": "Change",
         "edit": "Edit",
         "delete": "Delete",
-        "drivers": "Drivers",
         "read_only": "You drive this car. Only its owner can change it.",
         "delete_title": "Delete this car?",
         "delete_body": "Its drivers lose access to it. Past fuel records stay in your history.",
@@ -1222,8 +1207,7 @@
       "reject": "Reject",
       "accepted": "Accepted",
       "rejected": "Rejected",
-      "earlier": "Earlier",
-      "refresh_error": "Could not refresh your invitations."
+      "earlier": "Earlier"
     },
     "history": {
       "title": "History",
@@ -1305,7 +1289,6 @@
       "pending_body": "We haven't heard back yet. If money was taken, it will show in your wallet shortly.",
       "check_again": "Check again",
       "try_again": "Try again",
-      "webview_title": "Secure payment",
       "profile_link": "Open profile"
     },
     "requests": {
@@ -1331,7 +1314,6 @@
       "station": "Station",
       "when": "Date and time",
       "reasons": "Why it was rejected",
-      "unavailable": "We can't load this fueling without a connection.",
       "not_found": "This fueling is no longer available.",
       "retry": "Try again"
     },

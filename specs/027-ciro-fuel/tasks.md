@@ -1133,7 +1133,7 @@ US1 already works without these. They're needed before release.
   - `PumpEntryCubit` in `lib/features/ciro_fuel/presentation/bloc/pump_entry_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/session/pump_entry_page.dart`: a zoomable frame; car, driver, station, fuel type and published price; liters up to 3 decimals, price and total in whole halalas; `PumpChecks` warnings; **Send** / **Decline**; an "ended" state;
   - register the `fuelRequest` route;
   - tests: `owner_requests_cubit_test.dart`, `pump_entry_cubit_test.dart` and `pump_entry_page_test.dart`.
-- [ ] T237 [US1] Phase exit:
+- [x] T237 [US1] Phase exit:
   - "Notifications and requests" in `specs/027-ciro-fuel/quickstart.md` §6 passes: the paid push opens the transaction; the rejected push opens the reasons; the insufficient-balance push and banner show; skip and pump entry follow the published contract;
   - `fuel.push.*` and `fuel.requests.*` are in `assets/translations/en.json` and `assets/translations/ar.json`.
 
@@ -1142,14 +1142,14 @@ US1 already works without these. They're needed before release.
 ## Phase 12: Polish and cross-cutting checks
 
 - [ ] T238 [P] RTL and state review (SC-012): open every Fuel screen in ar and en, in its loading, empty, offline and error states. Fix problems in that screen's file under `lib/features/ciro_fuel/presentation/`. Arabic button labels use letter spacing 0 (design/screens.md §5.2).
-- [ ] T239 [P] Architecture test in `test/features/ciro_fuel/architecture_test.dart`. It scans `lib/features/ciro_fuel/` and fails on:
+- [x] T239 [P] Architecture test in `test/features/ciro_fuel/architecture_test.dart`. It scans `lib/features/ciro_fuel/` and fails on:
   - `Image.network`, hard-coded URLs, or raw server messages in the UI;
   - ML Kit imported outside `data/ocr/ocr_snapshot.dart`, `ocr_engine.dart` and `input_image_factory.dart`;
   - `camera` imported outside `lib/core/services/scan_camera.dart` and `data/ocr/`;
   - `nfc_manager` imported outside `data/devices/nfc_car_tag_reader.dart`;
   - a `domain/` import other than `equatable` (and `fpdart` in repositories).
-- [ ] T240 [P] Teardown audit (constitution V): every `close()` in `lib/features/ciro_fuel/presentation/bloc/` stops its streams, pollers, timers, NFC session and camera. The pages dispose their webview and text controllers.
-- [ ] T241 Remove the T014 placeholder from `lib/core/routing/app_router.dart` and any unused `fuel.*` keys from `assets/translations/en.json` and `assets/translations/ar.json`.
+- [x] T240 [P] Teardown audit (constitution V): every `close()` in `lib/features/ciro_fuel/presentation/bloc/` stops its streams, pollers, timers, NFC session and camera. The pages dispose their webview and text controllers.
+- [x] T241 Remove the T014 placeholder from `lib/core/routing/app_router.dart` and any unused `fuel.*` keys from `assets/translations/en.json` and `assets/translations/ar.json`.
 - [ ] T242 Full run:
   - `flutter analyze` (warnings count as errors) and `flutter test` pass;
   - `npm test` and `npm run test:e2e` pass in `../ciro-app-backend-local`;
