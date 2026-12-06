@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/car.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_session.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/cars_repository.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/fuel_session_repository.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,8 +13,12 @@ import 'package:mocktail/mocktail.dart';
 
 class _Repo extends Mock implements FuelSessionRepository {}
 
+class _Cars extends Mock implements CarsRepository {}
+
 void main() {
   late _Repo repo;
+  late _Cars cars;
+  late StreamController<List<Car>> carStream;
   final updated = DateTime.utc(2026, 5, 1, 8);
 
   StartedSession started(SessionStatus s) => StartedSession(
@@ -26,11 +34,91 @@ void main() {
   );
 
   FuelHomeCubit cubit({Duration since = const Duration(minutes: 5)}) =>
-      FuelHomeCubit(repo)..now = () => updated.add(since);
+      FuelHomeCubit(repo, cars)..now = () => updated.add(since);
 
   setUp(() {
     repo = _Repo();
+    cars = _Cars();
+    carStream = StreamController<List<Car>>.broadcast();
     when(() => repo.restoreActive()).thenAnswer((_) async => right(null));
+    when(() => repo.cachedActive()).thenAnswer((_) async => null);
+    when(() => cars.watchOwnedCars()).thenAnswer((_) => carStream.stream);
+    when(() => cars.refreshOwnedCars()).thenAnswer((_) async => right(<Car>[]));
+    when(() => cars.lastSyncedAt()).thenAnswer((_) async => null);
+  });
+
+  tearDown(() => carStream.close());
+
+  Car aCar(String id) => Car(
+    id: id,
+    ownerId: 'o1',
+    relation: CarRelation.owner,
+    brand: 'Toyota',
+    model: 'Camry',
+    licensePlate: 'ABD1234',
+    vehicleCategory: VehicleCategory.sedan,
+    updatedAt: updated,
+  );
+
+  group('owner cars', () {
+    test('the cars come from the cache stream, and an empty list is "no cars"', () async {
+      final c = cubit();
+      await c.load();
+      carStream.add([]);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.carsLoaded, isTrue);
+      expect(c.state.cars, isEmpty);
+      carStream.add([aCar('c1'), aCar('c2')]);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.cars.map((x) => x.id), ['c1', 'c2']);
+      await c.close();
+    });
+
+    test('a refresh only asks the repository; the screen follows the stream', () async {
+      final c = cubit();
+      await c.load();
+      verify(() => cars.refreshOwnedCars()).called(1);
+      expect(c.state.cars, isEmpty, reason: 'a refresh result is not used directly');
+      await c.close();
+    });
+
+    test('offline keeps the cache and shows last updated', () async {
+      final synced = DateTime.utc(2026, 5, 1, 7);
+      when(() => cars.refreshOwnedCars())
+          .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+      when(() => cars.lastSyncedAt()).thenAnswer((_) async => synced);
+      final c = cubit();
+      await c.load();
+      carStream.add([aCar('c1')]);
+      await Future<void>.delayed(Duration.zero);
+      await c.refreshCars();
+      expect(c.state.offline, isTrue);
+      expect(c.state.carsSyncedAt, synced);
+      expect(c.state.cars, hasLength(1));
+      await c.close();
+    });
+
+    test('an error shows Retry, and Retry clears it', () async {
+      when(() => cars.refreshOwnedCars())
+          .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.unknown)));
+      final c = cubit();
+      await c.load();
+      await c.refreshCars();
+      expect(c.state.carsError, FuelErrorCode.unknown);
+      expect(c.state.offline, isFalse);
+
+      when(() => cars.refreshOwnedCars()).thenAnswer((_) async => right(<Car>[]));
+      await c.refreshCars();
+      expect(c.state.carsError, isNull);
+      await c.close();
+    });
+
+    test('closing stops listening to the cache', () async {
+      final c = cubit();
+      await c.load();
+      await c.close();
+      expect(carStream.hasListener, isFalse);
+    });
   });
 
   test('no session → no banner, loading ends', () async {

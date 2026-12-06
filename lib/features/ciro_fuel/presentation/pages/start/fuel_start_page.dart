@@ -154,7 +154,10 @@ class _FuelStartPageState extends State<FuelStartPage>
             SessionSummaryCard(car: started.car, station: started.station),
             if (hint != null) ...[
               const SizedBox(height: 12),
-              LowBalanceHintBanner(balanceHalalas: hint.balanceHalalas),
+              LowBalanceHintBanner(
+                balanceHalalas: hint.balanceHalalas,
+                onTopUp: () => context.push(AppRouterName.fuelTopUp),
+              ),
             ],
             const SizedBox(height: 24),
             FilledButton(

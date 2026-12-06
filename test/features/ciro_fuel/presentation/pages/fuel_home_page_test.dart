@@ -3,6 +3,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_session.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/pages/fuel_home_page.dart';
+import 'package:ciro_chat_app/features/family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,12 +13,18 @@ import '../fuel_ui_test_helpers.dart';
 
 class _MockHome extends MockCubit<FuelHomeState> implements FuelHomeCubit {}
 
+class _MockWallet extends MockCubit<ParentWalletState>
+    implements ParentWalletCubit {}
+
 void main() {
   setUpAll(initUiTests);
 
   late _MockHome cubit;
+  late _MockWallet wallet;
   setUp(() {
     cubit = _MockHome();
+    wallet = _MockWallet();
+    stub(wallet, const ParentWalletState(loaded: true));
     when(() => cubit.close()).thenAnswer((_) async {});
   });
 
@@ -42,7 +49,10 @@ void main() {
     await pumpUi(
       tester,
       const FuelHomePage(),
-      providers: [BlocProvider<FuelHomeCubit>.value(value: cubit)],
+      providers: [
+        BlocProvider<FuelHomeCubit>.value(value: cubit),
+        BlocProvider<ParentWalletCubit>.value(value: wallet),
+      ],
       extraRoutes: {
         '/wallet/fuel/start': (_) => const Scaffold(body: Text('START PAGE')),
         '/wallet/fuel/session/v1': (_) =>

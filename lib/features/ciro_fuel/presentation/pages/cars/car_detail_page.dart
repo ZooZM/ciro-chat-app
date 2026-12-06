@@ -1,0 +1,261 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../../core/routing/app_router.dart';
+import '../../../../../core/theme/app_colors.dart';
+import '../../../domain/entities/car.dart';
+import '../../../domain/entities/fuel_enums.dart';
+import '../../../domain/rules/liters_display.dart';
+import '../../bloc/car_detail_cubit.dart';
+import '../../widgets/car_photo.dart';
+import '../../widgets/fuel_error_text.dart';
+import '../../widgets/fuel_labels.dart';
+import '../../widgets/fuel_page_text.dart';
+import '../../widgets/info_row.dart';
+
+/// One car: its details, its category, and Edit / Delete for the owner.
+/// A driver sees the same page read-only (FR-068).
+class CarDetailPage extends StatelessWidget {
+  const CarDetailPage({super.key});
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final cubit = context.read<CarDetailCubit>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('fuel.cars.detail.delete_title'.tr()),
+        content: Text('fuel.cars.detail.delete_body'.tr()),
+        actions: [
+          TextButton(
+            key: const ValueKey('delete-cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('fuel.common.cancel'.tr()),
+          ),
+          TextButton(
+            key: const ValueKey('delete-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text('fuel.cars.detail.delete_confirm'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await cubit.delete();
+  }
+
+  Future<void> _pickCategory(BuildContext context, Car car) async {
+    final cubit = context.read<CarDetailCubit>();
+    final picked = await showModalBottomSheet<OwnershipCategory>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final c in OwnershipCategory.values)
+              ListTile(
+                key: ValueKey('category-${c.name}'),
+                title: Text(ownershipLabel(c)),
+                trailing: car.ownershipCategory == c
+                    ? const Icon(Icons.check, color: AppColors.primary)
+                    : null,
+                onTap: () => Navigator.pop(ctx, c),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) await cubit.changeCategory(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<CarDetailCubit, CarDetailState>(
+      listenWhen: (a, b) => !a.deleted && b.deleted,
+      listener: (context, state) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('fuel.cars.detail.deleted'.tr())),
+        );
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(AppRouterName.fuelHome);
+        }
+      },
+      builder: (context, state) {
+        final car = state.car;
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            title: Text(car == null ? 'fuel.common.title'.tr() : '${car.brand} ${car.model}'),
+          ),
+          body: FuelPageText(
+            child: car == null
+                ? Center(
+                    child: state.error != null
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FuelErrorText(state.error!),
+                              TextButton(
+                                key: const ValueKey('detail-retry'),
+                                onPressed: context.read<CarDetailCubit>().refresh,
+                                child: Text('fuel.common.retry'.tr()),
+                              ),
+                            ],
+                          )
+                        : const CircularProgressIndicator(),
+                  )
+                : _Body(
+                    car: car,
+                    state: state,
+                    onChangeCategory: () => _pickCategory(context, car),
+                    onEdit: () async {
+                      await context.push<Car>(AppRouterName.fuelCarEditPath(car.id));
+                    },
+                    onDelete: () => _confirmDelete(context),
+                  ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body({
+    required this.car,
+    required this.state,
+    required this.onChangeCategory,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final Car car;
+  final CarDetailState state;
+  final VoidCallback onChangeCategory;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final isOwner = state.isOwner;
+    final tank = car.tankCapacityMl;
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Center(child: CarPhoto(url: car.imageUrl, size: 160, radius: 20)),
+        const SizedBox(height: 16),
+        _TagBanner(car),
+        const SizedBox(height: 8),
+        InfoRow(label: 'fuel.cars.detail.plate'.tr(), value: car.licensePlate),
+        InfoRow(
+          label: 'fuel.cars.vehicle_category'.tr(),
+          value: vehicleCategoryLabel(car.vehicleCategory),
+        ),
+        InfoRow(
+          label: 'fuel.cars.detail.fuel_type'.tr(),
+          value: car.fuelType == null ? '—' : fuelTypeLabel(car.fuelType!),
+        ),
+        InfoRow(
+          label: 'fuel.cars.detail.tank'.tr(),
+          value: tank == null
+              ? '—'
+              : '${LitersDisplay.format(tank)} ${'fuel.common.liters'.tr()}',
+        ),
+        InfoRow(
+          label: 'fuel.cars.detail.km'.tr(),
+          value: '${car.lifetimeKm} ${'fuel.common.km'.tr()}',
+        ),
+        if (!isOwner && car.owner?.name != null)
+          InfoRow(label: 'fuel.cars.detail.owner'.tr(), value: car.owner!.name!),
+        if (isOwner)
+          InfoRow(
+            label: 'fuel.cars.detail.category'.tr(),
+            value: car.ownershipCategory == null ? '—' : ownershipLabel(car.ownershipCategory!),
+            valueWidget: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Flexible(
+                  child: Text(
+                    car.ownershipCategory == null ? '—' : ownershipLabel(car.ownershipCategory!),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey('change-category'),
+                  onPressed: state.busy ? null : onChangeCategory,
+                  child: Text('fuel.cars.detail.change'.tr()),
+                ),
+              ],
+            ),
+          ),
+        if (state.error != null) ...[
+          const SizedBox(height: 8),
+          FuelErrorText(state.error!),
+        ],
+        const SizedBox(height: 20),
+        if (isOwner) ...[
+          FilledButton(
+            key: const ValueKey('car-edit'),
+            onPressed: state.busy ? null : onEdit,
+            child: Text('fuel.cars.detail.edit'.tr()),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: const ValueKey('car-delete'),
+            onPressed: state.busy ? null : onDelete,
+            style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text('fuel.cars.detail.delete'.tr()),
+          ),
+        ] else
+          Container(
+            key: const ValueKey('read-only'),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.primaryLight,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text('fuel.cars.detail.read_only'.tr()),
+          ),
+      ],
+    );
+  }
+}
+
+class _TagBanner extends StatelessWidget {
+  const _TagBanner(this.car);
+
+  final Car car;
+
+  @override
+  Widget build(BuildContext context) {
+    final paired = car.hasTag;
+    final incomplete = paired && !car.canBeFueled;
+    final text = !paired
+        ? 'fuel.cars.detail.no_tag'.tr()
+        : incomplete
+        ? 'fuel.cars.detail.incomplete'.tr()
+        : 'fuel.cars.detail.tag_paired'.tr();
+    final good = paired && !incomplete;
+    return Container(
+      key: ValueKey(good ? 'tag-paired' : 'tag-missing'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: good ? AppColors.primaryLight : const Color(0xFFFFF4E0),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            good ? Icons.nfc : Icons.info_outline,
+            color: good ? AppColors.primaryDark : const Color(0xFFB26A00),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+  }
+}

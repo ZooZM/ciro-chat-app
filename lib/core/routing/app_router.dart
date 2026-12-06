@@ -105,6 +105,13 @@ import '../../features/ciro_fuel/presentation/pages/fuel_home_page.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_session_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/car_detail_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/car_form_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/fuel_top_up_cubit.dart';
+import '../../features/ciro_fuel/presentation/pages/cars/car_detail_page.dart';
+import '../../features/ciro_fuel/presentation/pages/cars/car_form_page.dart';
+import '../../features/ciro_fuel/presentation/pages/top_up/fuel_top_up_page.dart';
+import '../../features/ciro_fuel/domain/repositories/cars_repository.dart';
 import '../../features/ciro_fuel/presentation/pages/session/fuel_session_page.dart';
 import '../../features/ciro_fuel/presentation/bloc/smart_camera_lab_cubit.dart';
 import '../../features/ciro_fuel/presentation/pages/start/fuel_qr_scan_page.dart';
@@ -1032,9 +1039,53 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRouterName.fuelHome,
-      builder: (context, state) => BlocProvider(
-        create: (_) => getIt<FuelHomeCubit>()..load(),
+      builder: (context, state) => MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => getIt<FuelHomeCubit>()..load()),
+          BlocProvider(create: (_) => getIt<ParentWalletCubit>()..start()),
+        ],
         child: const FuelHomePage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.fuelCarNew,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<CarFormCubit>(),
+        child: const CarFormPage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.fuelCarDetail,
+      builder: (context, state) {
+        final id = state.pathParameters['carId']!;
+        return BlocProvider(
+          create: (_) => getIt<CarDetailCubit>()..open(id),
+          child: const CarDetailPage(),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRouterName.fuelCarEdit,
+      builder: (context, state) {
+        final id = state.pathParameters['carId']!;
+        return BlocProvider(
+          create: (_) {
+            final cubit = getIt<CarFormCubit>();
+            // The form starts from the cached car.
+            getIt<CarsRepository>().watchCar(id).first.then((car) {
+              if (car != null && !cubit.isClosed) cubit.startEdit(car);
+            });
+            return cubit;
+          },
+          child: const CarFormPage(),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRouterName.fuelTopUp,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<FuelTopUpCubit>(),
+        child: const FuelTopUpPage(),
       ),
     ),
     GoRoute(

@@ -36,6 +36,10 @@ class FuelErrorMessages {
   static const checkoutNotConfigured = 'EdfaPay checkout is not configured';
   static const transactionNotFound = 'Fuel transaction not found';
   static const paymentNotFound = 'Payment order not found';
+  static const idempotencyDifferentAmount =
+      'Idempotency key was already used with a different amount';
+  static const checkoutInProgress =
+      'Checkout initialization is already in progress for this idempotency key';
 
   static const all = <String>[
     carNotFound,
@@ -64,5 +68,7 @@ class FuelErrorMessages {
     checkoutNotConfigured,
     transactionNotFound,
     paymentNotFound,
+    idempotencyDifferentAmount,
+    checkoutInProgress,
   ];
 }

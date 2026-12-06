@@ -812,13 +812,13 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 ### Tests
 
-- [ ] T165 [P] [US2] Model tests:
+- [x] T165 [P] [US2] Model tests:
   - `test/features/ciro_fuel/data/models/car_ownership_and_upload_model_test.dart`: the `CarOwnershipResponseDto` list (with several per car, the newest `updatedAt` wins), and `DELETE /car-ownerships/:id` returning the record or `null`; the `POST /chat/upload` response URL (parsed like `ChatRemoteDataSource.uploadFile`); the `GET /cars/owner/:ownerId` list;
   - `test/features/ciro_fuel/data/models/top_up_model_test.dart`: the checkout response in each status, `redirectUrl` `null`, `GET /ciro-fuel-payment/:id`, and a 502 body carrying `paymentId`.
-- [ ] T166 [P] [US2] Rule tests:
+- [x] T166 [P] [US2] Rule tests:
   - `test/features/ciro_fuel/domain/rules/plate_rules_test.dart`: Latin `ABD1234`; `abd 1234` → upper-case; Arabic `أبد١٢٣٤` and `أبد1234`; an invalid letter (C, F, I, M, O, P, Q, W, Y); 0 or 5 digits; mixed scripts → the mixed-script error; spaces ignored;
   - `test/features/ciro_fuel/domain/rules/car_input_rules_test.dart`: tank more than 0 and at most 300 L, up to 3 decimals, Arabic-Indic digits; km a whole number from 0 to 1,999,999.
-- [ ] T167 [P] [US2] Cars repository test in `test/features/ciro_fuel/data/repositories/cars_repository_impl_test.dart`:
+- [x] T167 [P] [US2] Cars repository test in `test/features/ciro_fuel/data/repositories/cars_repository_impl_test.dart`:
   - owner cars flow network → `fuel_cars` (relation owner) → stream;
   - offline → the cache with `lastSynced`, and every write returns `offline`;
   - a successful create, update or delete refreshes the cache;
@@ -826,14 +826,14 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - **409** `FUEL_PLATE_TAKEN` → `plateTaken`; **409** `FUEL_CAR_SESSION_ACTIVE` on delete → `carBusy`;
   - a duplicate plate before B-18 (500) → `unknown`;
   - the category comes from car-ownerships until the car carries `ownershipCategory`, then from the car.
-- [ ] T168 [P] [US2] Top-up repository test in `test/features/ciro_fuel/data/repositories/top_up_repository_impl_test.dart`:
+- [x] T168 [P] [US2] Top-up repository test in `test/features/ciro_fuel/data/repositories/top_up_repository_impl_test.dart`:
   - the `Idempotency-Key` header is sent and reused on a retry;
   - 400 email → `checkoutEmailRequired`; 400 name or phone → `checkoutProfileIncomplete`;
   - **409** different amount → a new key; **409** in progress → wait, then retry with the same key;
   - 502 with `paymentId` → `checkoutUncertain`, carrying the id; 502 without it, or 503 → `checkoutUnavailable`;
   - **404** on the status → `notFound`;
   - offline → `offline`.
-- [ ] T169 [P] [US2] Cubit tests in `test/features/ciro_fuel/presentation/bloc/`:
+- [x] T169 [P] [US2] Cubit tests in `test/features/ciro_fuel/presentation/bloc/`:
   - `fuel_home_cubit_test.dart` (owner part): the wallet from `ParentWalletCubit`, the cars, the empty state, offline with "last updated", error with Retry, and both sections when the user owns and drives;
   - `car_form_cubit_test.dart`: per-field validation; photo pick → upload → URL; save only online; `plateTaken` keeps the input; the offline message; edit pre-fills the form;
   - `car_detail_cubit_test.dart`: the fields, the no-tag message, a category change, delete after confirmation, delete while offline;
@@ -841,50 +841,50 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 ### Implementation
 
-- [ ] T170 [P] [US2] Entities `lib/features/ciro_fuel/domain/entities/car_draft.dart` and `lib/features/ciro_fuel/domain/entities/top_up.dart` (`TopUpCheckout`).
-- [ ] T171 [P] [US2] Rules `lib/features/ciro_fuel/domain/rules/plate_rules.dart` and `lib/features/ciro_fuel/domain/rules/car_input_rules.dart` (data-model §4). Makes T166 pass.
-- [ ] T172 [P] [US2] Models `lib/features/ciro_fuel/data/models/car_ownership_model.dart` and `lib/features/ciro_fuel/data/models/top_up_checkout_model.dart`. Makes T165 pass.
-- [ ] T173 [US2] Extend `lib/features/ciro_fuel/data/datasources/cars_remote_data_source.dart`:
+- [x] T170 [P] [US2] Entities `lib/features/ciro_fuel/domain/entities/car_draft.dart` and `lib/features/ciro_fuel/domain/entities/top_up.dart` (`TopUpCheckout`).
+- [x] T171 [P] [US2] Rules `lib/features/ciro_fuel/domain/rules/plate_rules.dart` and `lib/features/ciro_fuel/domain/rules/car_input_rules.dart` (data-model §4). Makes T166 pass.
+- [x] T172 [P] [US2] Models `lib/features/ciro_fuel/data/models/car_ownership_model.dart` and `lib/features/ciro_fuel/data/models/top_up_checkout_model.dart`. Makes T165 pass.
+- [x] T173 [US2] Extend `lib/features/ciro_fuel/data/datasources/cars_remote_data_source.dart`:
   - `GET /cars/owner/:ownerId`;
   - `POST /cars` with `owner` = the signed-in user id;
   - `PUT /cars/:id`, never sending `owner`;
   - `DELETE /cars/:id`;
   - `POST /chat/upload` (multipart `file` → URL);
   - list, create and patch `/car-ownerships` (R24).
-- [ ] T174 [P] [US2] `TopUpRemoteDataSource` in `lib/features/ciro_fuel/data/datasources/top_up_remote_data_source.dart`: `POST /ciro-fuel-payment/checkout`, with the `Idempotency-Key` from `lib/core/services/idempotency_key_service.dart`, and `GET /ciro-fuel-payment/:paymentId`.
-- [ ] T175 [US2] Repositories:
+- [x] T174 [P] [US2] `TopUpRemoteDataSource` in `lib/features/ciro_fuel/data/datasources/top_up_remote_data_source.dart`: `POST /ciro-fuel-payment/checkout`, with the `Idempotency-Key` from `lib/core/services/idempotency_key_service.dart`, and `GET /ciro-fuel-payment/:paymentId`.
+- [x] T175 [US2] Repositories:
   - `lib/features/ciro_fuel/domain/repositories/cars_repository.dart` and `lib/features/ciro_fuel/data/repositories/cars_repository_impl.dart`;
   - `lib/features/ciro_fuel/domain/repositories/top_up_repository.dart` and `lib/features/ciro_fuel/data/repositories/top_up_repository_impl.dart`.
 
   Makes T167 and T168 pass.
-- [ ] T176 [US2] Owner section of the home (FR-060, FR-002, FR-005):
+- [x] T176 [US2] Owner section of the home (FR-060, FR-002, FR-005):
   - `lib/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart`: the cars stream, role sections and the offline label;
   - `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart`: `ParentBalanceCard` from family_allowance (hidden until tapped), **Top up**, a row of car tiles, **Add car**, an empty state explaining Ciro Fuel, `LastUpdatedLabel` offline, and error with Retry.
 
   If US1 wasn't built first, create these two files here.
-- [ ] T177 [P] [US2] `CarTile` in `lib/features/ciro_fuel/presentation/widgets/car_tile.dart`: photo, brand, model, plate, and a "no tag" badge.
-- [ ] T178 [P] [US2] `CarFormCubit` in `lib/features/ciro_fuel/presentation/bloc/car_form_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/car_form_page.dart`, for add and edit:
+- [x] T177 [P] [US2] `CarTile` in `lib/features/ciro_fuel/presentation/widgets/car_tile.dart`: photo, brand, model, plate, and a "no tag" badge.
+- [x] T178 [P] [US2] `CarFormCubit` in `lib/features/ciro_fuel/presentation/bloc/car_form_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/car_form_page.dart`, for add and edit:
   - `image_picker` from the camera or gallery (`maxWidth: 1600`, `imageQuality: 85`);
   - pickers for vehicle category, fuel type and ownership category;
   - the plate help text and the mixed-script message;
   - Save stays disabled until every required field, the photo included, is valid (FR-061), and while sending;
   - the "needs a connection" message.
-- [ ] T179 [P] [US2] `CarDetailCubit` in `lib/features/ciro_fuel/presentation/bloc/car_detail_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/car_detail_page.dart`:
+- [x] T179 [P] [US2] `CarDetailCubit` in `lib/features/ciro_fuel/presentation/bloc/car_detail_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/car_detail_page.dart`:
   - every field, and the category with a Change action;
   - whether a tag is paired, or "can't be fueled until Ciro pairs a tag";
   - Edit and Delete for the owner only; drivers see it read-only (FR-068);
   - the delete confirmation says its drivers lose access and the history stays (FR-065).
-- [ ] T180 [P] [US2] Top-up flow (R22):
+- [x] T180 [P] [US2] Top-up flow (R22):
   - `FuelTopUpCubit` in `lib/features/ciro_fuel/presentation/bloc/fuel_top_up_cubit.dart`;
   - `lib/features/ciro_fuel/presentation/pages/top_up/fuel_top_up_page.dart`: `WalletNumpad` from `lib/features/payment/presentation/widgets/wallet_numpad.dart`, the email prompt and the result states;
   - `lib/features/ciro_fuel/presentation/pages/top_up/fuel_checkout_webview_page.dart`: `webview_flutter`; the host and a lock icon in the app bar; a `NavigationDelegate` that sends non-`http(s)` links to `url_launcher` (external); it closes on `AppConstants.fuelCheckoutReturnUrlPrefixes`, and the user can close it at any time.
-- [ ] T181 [P] [US2] Widget tests in `test/features/ciro_fuel/presentation/pages/`:
+- [x] T181 [P] [US2] Widget tests in `test/features/ciro_fuel/presentation/pages/`:
   - `fuel_home_page_owner_test.dart`: empty, populated, offline and error states; the balance hidden until tapped;
   - `car_form_page_test.dart`: the plate help, the mixed-script message, and "already registered" keeping the input. Save is disabled with no photo, and with a tank capacity of 0, above 300 L, or with more than 3 decimals; it is enabled once every required field is valid;
   - `car_detail_page_test.dart`: the no-tag message, the delete dialog text, read-only for drivers;
   - `fuel_top_up_page_test.dart`: the amount limits, the email prompt and the still-pending message.
-- [ ] T182 [US2] Add **Top up** (→ `fuelTopUp`) to the own-car low-balance hint in `lib/features/ciro_fuel/presentation/widgets/low_balance_hint.dart` (FR-016 MAY).
-- [ ] T183 [US2] Register `fuelCarNew`, `fuelCarDetail`, `fuelCarEdit` and `fuelTopUp` in `lib/core/routing/app_router.dart`. Add `fuel.home.owner.*`, `fuel.cars.*` and `fuel.top_up.*` to `assets/translations/en.json` and `assets/translations/ar.json`. Regenerate DI.
+- [x] T182 [US2] Add **Top up** (→ `fuelTopUp`) to the own-car low-balance hint in `lib/features/ciro_fuel/presentation/widgets/low_balance_hint.dart` (FR-016 MAY).
+- [x] T183 [US2] Register `fuelCarNew`, `fuelCarDetail`, `fuelCarEdit` and `fuelTopUp` in `lib/core/routing/app_router.dart`. Add `fuel.home.owner.*`, `fuel.cars.*` and `fuel.top_up.*` to `assets/translations/en.json` and `assets/translations/ar.json`. Regenerate DI.
 - [ ] T184 [US2] US2 exit:
   - `flutter analyze` and `flutter test test/features/ciro_fuel` pass;
   - `specs/027-ciro-fuel/quickstart.md` §5 passes on a device;
