@@ -1,28 +1,28 @@
 <!--
 Sync Impact Report:
-- Version change: 1.3.0 → 1.4.0 (MINOR: one rule added and one rule's scope narrowed to the
-  code it already covered; no existing code becomes non-compliant)
+- Version change: 1.4.0 → 1.5.0 (MINOR: an existing rule now covers one more kind of write;
+  no existing code becomes non-compliant, because no such writes exist yet)
 - Modified principles:
-  - III. Data Storage: Offline-First: "Offline Queue" and "Optimistic Writes" now apply to chat
-    messages, which are the only writes they ever covered. New rule "Online-Only Writes (money)":
-    writes that move money or change money controls are never queued or written optimistically.
-    Implements feature 026-kids-allowance-watch (FR-056, FR-073).
-  - V-A. Global Logout Sequence: 6 → 8 steps. Added WatchSessionService.revokeAndClear() after
-    PushNotificationService.dispose(), and AllowanceLocalDataSource.clearAll() after
-    ChatLocalDataSource.clearAllData(), with rules for both. Implements 026-kids-allowance-watch
-    (research R8).
-- Added sections: none (the new rule sits inside principle III)
+  - III. Data Storage: Offline-First: "Online-Only Writes (money)" now also covers the writes a
+    payment depends on, not just the one that charges, with Ciro Fuel's dashboard scan, pump
+    photo and checkout as the example. One rationale sentence added. Prompted by feature
+    027-ciro-fuel. Fuel checkout was already covered (it moves money); the scan and photo steps
+    were not, because they don't move money themselves.
+- Reviewed for 027-ciro-fuel, no change needed:
+  - Camera and NFC capture: resource cleanup is principle V; showing evidence photos is VIII;
+    sending them is the amended III rule. Permissions, live-only capture and retakes are spec
+    requirements, not principles. The camera is already used by three features without a rule.
+  - V-A logout order: unchanged. If 027's plan adds a fuel local cache, it MUST add its clear
+    step to V-A by amendment first (plan-template Constitution Check V).
+- Added sections: none
 - Removed sections: none
 - Templates and docs:
   - ✅ updated: .specify/memory/constitution.md (this file)
-  - ✅ updated: speckit-constitution.md (§1 Lifecycle step 4, §6 watch session cleanup,
-    §8 online-only money writes)
-  - ✅ updated: .specify/templates/plan-template.md (Constitution Check III and V; also removed
-    the stale "Key-value uses Hive?" check, which contradicted principle III)
+  - ✅ updated: speckit-constitution.md (§8 online-only money writes)
+  - ✅ updated: .specify/templates/plan-template.md (Constitution Check III)
   - ✅ checked, no change needed: .specify/templates/spec-template.md,
     .specify/templates/tasks-template.md, .specify/templates/checklist-template.md
   - ✅ not present: .specify/templates/commands/
-  - Historical docs left as written: docs/chat-lifecycle-audit.md and earlier specs/ folders
 - Deferred TODOs:
   - RATIFICATION_DATE for v1.0.0 preserved as 2026-04-23 (original)
 -->
@@ -119,7 +119,9 @@ duplicates before saving.
 
 **Online-Only Writes (money)**: Writes that move money or change money controls MUST
 run only while online. This covers top-ups, pull-backs, "Pay now", money requests and
-their answers, allowance settings, and card pause/resume.
+their answers, allowance settings, and card pause/resume. It also covers the writes a
+payment depends on, not just the one that charges. In Ciro Fuel, that means the dashboard
+scan and the pump photo as well as checkout.
 - They MUST NOT be queued offline and MUST NOT be written optimistically.
 - When offline, the UI MUST tell the user the action needs a connection.
 - Their results reach SQLite only from the server's response or a socket event.
@@ -127,7 +129,8 @@ their answers, allowance settings, and card pause/resume.
 
 *Rationale*: replaying a stale approval or top-up later could pay twice or answer a
 request that has already expired, and an optimistic balance could show money the server
-then rejects.
+then rejects. A verification step replayed later, or shown as passed before the server
+checks it, could approve a payment on evidence that no longer holds.
 
 ### IV. Real-Time Communication: Socket.IO
 
@@ -343,4 +346,4 @@ This Constitution supersedes all other practices. Amendments require:
 
 All PRs and reviews MUST include a Constitution Check (see `plan-template.md`).
 
-**Version**: 1.4.0 | **Ratified**: 2026-04-23 | **Last Amended**: 2026-11-18
+**Version**: 1.5.0 | **Ratified**: 2026-04-23 | **Last Amended**: 2026-12-06

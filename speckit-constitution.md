@@ -237,8 +237,9 @@ All Dio instances must include `'ngrok-skip-browser-warning': 'true'` in headers
 
 ### Online-only money writes
 - Writes that move money or change money controls run only while online: top-ups, pull-backs, "Pay now", money requests and their answers, allowance settings, card pause/resume.
+- This includes the writes a payment depends on, not just the one that charges. In Ciro Fuel: the dashboard scan and the pump photo as well as checkout.
 - **DO NOT** queue them offline or write them optimistically. When offline, tell the user the action needs a connection.
-- Their results reach SQLite only from the server's response or a socket event. Reads still come from SQLite as usual (constitution III, v1.4.0).
+- Their results reach SQLite only from the server's response or a socket event. Reads still come from SQLite as usual (constitution III, v1.5.0).
 
 ### Deduplication
 - `saveMessage` uses `INSERT OR REPLACE` with `ConflictAlgorithm.ignore` on `client_message_id`.
