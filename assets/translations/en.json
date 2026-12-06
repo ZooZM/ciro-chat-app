@@ -929,7 +929,13 @@
       "driving_title": "Cars I drive",
       "invitations_waiting": "{n} invitation(s) waiting for you",
       "drivers_row": "Drivers: {drivers} · invitations waiting: {pending}",
-      "owned_by": "Owner: {name}"
+      "owned_by": "Owner: {name}",
+      "unpaid_title": "Fueling not paid",
+      "unpaid_body_one": "{car} couldn't be paid because your Ciro wallet doesn't have enough money. Top up so the next fueling goes through.",
+      "unpaid_body_many": "{n} fuelings couldn't be paid because your Ciro wallet doesn't have enough money. Top up so the next ones go through.",
+      "unpaid_top_up": "Top up",
+      "unpaid_view": "View",
+      "unpaid_dismiss": "Dismiss"
     },
     "start": {
       "title": "Start fueling",
@@ -1302,8 +1308,13 @@
       "webview_title": "Secure payment",
       "profile_link": "Open profile"
     },
-    "requests": {},
-    "push": {},
+    "requests": {
+      "unavailable": "Requests to the owner are not available yet."
+    },
+    "push": {
+      "channel_name": "Ciro Fuel",
+      "channel_description": "Payments and rejected fuelings for your cars"
+    },
     "dev": {},
     "fuel_types": {
       "gasoline91": "Gasoline 91",
@@ -1311,6 +1322,24 @@
       "gasoline98": "Gasoline 98",
       "diesel": "Diesel",
       "kerosene": "Kerosene"
+    },
+    "rejection": {
+      "title": "Fueling rejected",
+      "summary": "This fueling was not paid because the readings did not match.",
+      "car": "Car",
+      "driver": "Driver",
+      "station": "Station",
+      "when": "Date and time",
+      "reasons": "Why it was rejected",
+      "unavailable": "We can't load this fueling without a connection.",
+      "not_found": "This fueling is no longer available.",
+      "retry": "Try again"
+    },
+    "session_cancel": {
+      "action": "Cancel session",
+      "confirm_body": "The car is freed right away and you can start again. Nothing is charged.",
+      "failed": "We couldn't cancel the session. Check your connection and try again.",
+      "offline": "You need a connection to cancel the session."
     }
   }
 }

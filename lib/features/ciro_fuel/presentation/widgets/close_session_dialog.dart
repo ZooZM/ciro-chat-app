@@ -1,13 +1,25 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// "Close this session?" (FR-057). Resolves `true` when the driver closes.
-Future<bool> showCloseSessionDialog(BuildContext context) async {
-  final result = await showDialog<bool>(
+/// What the driver chose in the close dialog.
+enum CloseChoice {
+  /// Stay in the session.
+  keepGoing,
+
+  /// Leave; the session stays open for up to 30 minutes (FR-057).
+  close,
+
+  /// Give the session up now and free the car (B-14).
+  cancelSession,
+}
+
+/// "Close this session?" (FR-057), with **Cancel session** (B-14).
+Future<CloseChoice> showCloseSessionDialog(BuildContext context) async {
+  final result = await showDialog<CloseChoice>(
     context: context,
     builder: (_) => const CloseSessionDialog(),
   );
-  return result ?? false;
+  return result ?? CloseChoice.keepGoing;
 }
 
 class CloseSessionDialog extends StatelessWidget {
@@ -17,17 +29,33 @@ class CloseSessionDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text('fuel.session.close_title'.tr()),
-      content: Text('fuel.session.close_body'.tr()),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('fuel.session.close_body'.tr()),
+          const SizedBox(height: 12),
+          Text(
+            'fuel.session_cancel.confirm_body'.tr(),
+            key: const ValueKey('cancel-explain'),
+          ),
+        ],
+      ),
       actions: [
         TextButton(
           key: const ValueKey('keep-going'),
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: () => Navigator.of(context).pop(CloseChoice.keepGoing),
           child: Text('fuel.session.keep_going'.tr()),
         ),
         TextButton(
           key: const ValueKey('close-session'),
-          onPressed: () => Navigator.of(context).pop(true),
+          onPressed: () => Navigator.of(context).pop(CloseChoice.close),
           child: Text('fuel.session.close_confirm'.tr()),
+        ),
+        TextButton(
+          key: const ValueKey('cancel-session'),
+          onPressed: () => Navigator.of(context).pop(CloseChoice.cancelSession),
+          child: Text('fuel.session_cancel.action'.tr()),
         ),
       ],
     );

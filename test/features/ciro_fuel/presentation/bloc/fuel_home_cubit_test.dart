@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ciro_chat_app/features/ciro_fuel/data/realtime/fuel_event_bus.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/car.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
@@ -24,6 +25,7 @@ void main() {
   late _Cars cars;
   late FakeDriversRepository drivers;
   late FakeTransactionsRepository txs;
+  late FuelEventBus bus;
   late StreamController<List<Car>> drivingStream;
   late StreamController<List<Car>> carStream;
   final updated = DateTime.utc(2026, 5, 1, 8);
@@ -41,13 +43,14 @@ void main() {
   );
 
   FuelHomeCubit cubit({Duration since = const Duration(minutes: 5)}) =>
-      FuelHomeCubit(repo, cars, drivers, txs)..now = () => updated.add(since);
+      FuelHomeCubit(repo, cars, drivers, txs, bus)..now = () => updated.add(since);
 
   setUp(() {
     repo = _Repo();
     cars = _Cars();
     drivers = FakeDriversRepository();
     txs = FakeTransactionsRepository();
+    bus = FuelEventBus();
     drivingStream = StreamController<List<Car>>.broadcast();
     carStream = StreamController<List<Car>>.broadcast();
     when(() => cars.watchDrivingCars()).thenAnswer((_) => drivingStream.stream);
@@ -289,6 +292,104 @@ void main() {
       expect(txs.calls, contains('refresh'));
       expect(c.state.carsError, isNull);
       await c.close();
+    });
+  });
+
+  group('unpaid fuelings (FR-055)', () {
+    TransactionHistory history(List<FuelTransaction> list) =>
+        TransactionHistory(
+          totalCount: list.length,
+          items: [for (final t in list) item(t: t)],
+        );
+
+    final recent = updated.subtract(const Duration(days: 1));
+
+    test(
+      'lists fuelings that failed for a short wallet, within 7 days',
+      () async {
+        final c = cubit();
+        await c.load();
+        txs.history.add(
+          history([
+            tx(
+              id: 'a',
+              status: PaymentStatus.failed,
+              reason: PaymentFailureReason.insufficientBalance,
+              at: recent,
+            ),
+            tx(
+              id: 'b',
+              status: PaymentStatus.failed,
+              reason: PaymentFailureReason.transferError,
+              at: recent,
+            ),
+            tx(id: 'c', status: PaymentStatus.completed, at: recent),
+            tx(
+              id: 'd',
+              status: PaymentStatus.failed,
+              reason: PaymentFailureReason.insufficientBalance,
+              at: updated.subtract(const Duration(days: 9)),
+            ),
+          ]),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect([for (final i in c.state.unpaid) i.transaction.id], ['a']);
+        await c.close();
+      },
+    );
+
+    test('dismiss hides the banner; a new failure brings it back', () async {
+      final c = cubit();
+      await c.load();
+      final a = tx(
+        id: 'a',
+        status: PaymentStatus.failed,
+        reason: PaymentFailureReason.insufficientBalance,
+        at: recent,
+      );
+      txs.history.add(history([a]));
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.unpaid, hasLength(1));
+      c.dismissUnpaid();
+      expect(c.state.unpaid, isEmpty);
+      final b = tx(
+        id: 'b',
+        status: PaymentStatus.failed,
+        reason: PaymentFailureReason.insufficientBalance,
+        at: recent,
+      );
+      txs.history.add(history([b, a]));
+      await Future<void>.delayed(Duration.zero);
+      expect([for (final i in c.state.unpaid) i.transaction.id], ['b']);
+      await c.close();
+    });
+  });
+
+  group('push events', () {
+    test(
+      'a push refreshes from the server and writes nothing itself',
+      () async {
+        final c = cubit();
+        await c.load();
+        txs.calls.clear();
+        clearInteractions(cars);
+        bus.notifyChanged();
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+        verify(() => cars.refreshOwnedCars()).called(1);
+        expect(txs.calls, contains('refresh'));
+        await c.close();
+      },
+    );
+
+    test('after close a push does nothing', () async {
+      final c = cubit();
+      await c.load();
+      await c.close();
+      clearInteractions(cars);
+      bus.notifyChanged();
+      await Future<void>.delayed(Duration.zero);
+      verifyNever(() => cars.refreshOwnedCars());
     });
   });
 }

@@ -17,10 +17,12 @@ import '../routing/app_router.dart'
         globalNavigatorKey,
         handleInitialNotification,
         navigateToAllowanceNotification,
+        navigateToFuelNotification,
         navigateToReelsNotification,
         navigateToStatusReaction;
 import '../services/callkit_service.dart';
 import '../../features/chat/presentation/bloc/chat_cubit.dart';
+import '../../features/ciro_fuel/data/realtime/fuel_event_bus.dart';
 import '../../features/family_allowance/data/realtime/allowance_realtime_sync.dart';
 
 /// FCM handler for terminated/background `call`-type messages. Runs in a
@@ -52,11 +54,44 @@ class PushNotificationService {
 
   static const String allowanceChannelId = 'allowance';
   static const String _allowancePayloadPrefix = 'allowance:';
+  static const String fuelChannelId = 'fuel';
+  static const String _fuelPayloadPrefix = 'fuel:';
 
   PushNotificationService(this._dioClient);
 
   static bool isAllowanceType(String? type) =>
       type != null && type.startsWith('allowance.');
+
+  /// 027 Ciro Fuel pushes: `fuel.payment_completed`, `fuel.payment_failed`,
+  /// `fuel.session_rejected` and the provisional request types.
+  static bool isFuelType(String? type) =>
+      type != null && type.startsWith('fuel.');
+
+  /// Shows a local notification. A test replaces it, because the plugin needs
+  /// a platform.
+  @visibleForTesting
+  Future<void> Function(
+    int id,
+    String? title,
+    String? body,
+    NotificationDetails details, {
+    String? payload,
+  })?
+  showLocal;
+
+  Future<void> _show(
+    int id,
+    String? title,
+    String? body,
+    NotificationDetails details, {
+    String? payload,
+  }) {
+    final override = showLocal;
+    if (override != null) {
+      return override(id, title, body, details, payload: payload);
+    }
+    return _localNotifications.show(id, title, body, details, payload: payload);
+  }
 
   /// Backend renders allowance pushes in this language (research R12).
   String get _currentLocale {
@@ -142,6 +177,8 @@ class PushNotificationService {
         if (payload == null || payload.isEmpty) return;
         if (payload.startsWith(_allowancePayloadPrefix)) {
           _navigateToAllowancePayload(payload).ignore();
+        } else if (payload.startsWith(_fuelPayloadPrefix)) {
+          _navigateToFuelPayload(payload);
         } else if (payload.startsWith('status:')) {
           navigateToStatusReaction(payload.substring('status:'.length)).ignore();
         } else if (payload.startsWith('reel:') ||
@@ -174,6 +211,17 @@ class PushNotificationService {
               allowanceChannelId,
               'Allowance',
               description: 'Allowance payments, requests and purchases',
+              importance: Importance.high,
+            ),
+          );
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(
+            const AndroidNotificationChannel(
+              fuelChannelId,
+              'Ciro Fuel',
+              description: 'Payments and rejected fuelings for your cars',
               importance: Importance.high,
             ),
           );
@@ -222,6 +270,34 @@ class PushNotificationService {
         ),
         payload: '$_allowancePayloadPrefix${jsonEncode(data)}',
       );
+      return;
+    }
+
+    // 027 Ciro Fuel: show the banner and tell the live screens to refresh from
+    // the server. The payload is only a pointer: nothing is cached from it.
+    if (isFuelType(type)) {
+      final data = Map<String, dynamic>.from(message.data);
+      getIt<FuelEventBus>().notifyChanged();
+      final notification = message.notification;
+      if (notification == null) return;
+      final carId = data['carId']?.toString() ?? '';
+      _show(
+        notification.hashCode,
+        notification.title,
+        notification.body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            fuelChannelId,
+            'Ciro Fuel',
+            channelDescription: 'Payments and rejected fuelings for your cars',
+            importance: Importance.high,
+            priority: Priority.high,
+            tag: 'fuel:$carId',
+          ),
+          iOS: DarwinNotificationDetails(threadIdentifier: 'fuel:$carId'),
+        ),
+        payload: '$_fuelPayloadPrefix${jsonEncode(data)}',
+      ).ignore();
       return;
     }
 
@@ -306,6 +382,11 @@ class PushNotificationService {
       navigateToAllowanceNotification(data).ignore();
       return;
     }
+    if (isFuelType(type)) {
+      getIt<FuelEventBus>().notifyChanged();
+      navigateToFuelNotification(Map<String, dynamic>.from(message.data));
+      return;
+    }
     if (type == 'statusReaction') {
       final statusId = message.data['statusId'] as String?;
       if (statusId != null) navigateToStatusReaction(statusId).ignore();
@@ -336,6 +417,16 @@ class PushNotificationService {
       return 'reelOwnProfile:';
     }
     return 'reel:${data['reelId']}';
+  }
+
+  void _navigateToFuelPayload(String payload) {
+    try {
+      final decoded = jsonDecode(payload.substring(_fuelPayloadPrefix.length));
+      if (decoded is! Map) return;
+      navigateToFuelNotification(Map<String, dynamic>.from(decoded));
+    } catch (e) {
+      debugPrint('[Push] Bad fuel payload: $e');
+    }
   }
 
   Future<void> _navigateToAllowancePayload(String payload) async {

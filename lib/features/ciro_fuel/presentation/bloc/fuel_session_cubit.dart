@@ -37,6 +37,7 @@ class FuelSessionState extends Equatable {
     this.expiresAt,
     this.error,
     this.completing = false,
+    this.canceling = false,
   });
 
   final SessionPhase phase;
@@ -54,6 +55,9 @@ class FuelSessionState extends Equatable {
 
   /// `complete` is in flight (the finishing screen).
   final bool completing;
+
+  /// B-14 `cancel` is in flight.
+  final bool canceling;
 
   FuelSession? get session => started?.session;
 
@@ -74,6 +78,7 @@ class FuelSessionState extends Equatable {
     FuelErrorCode? error,
     bool clearError = false,
     bool? completing,
+    bool? canceling,
   }) => FuelSessionState(
     phase: phase ?? this.phase,
     started: started ?? this.started,
@@ -82,6 +87,7 @@ class FuelSessionState extends Equatable {
     expiresAt: expiresAt ?? this.expiresAt,
     error: clearError ? null : (error ?? this.error),
     completing: completing ?? this.completing,
+    canceling: canceling ?? this.canceling,
   );
 
   @override
@@ -92,6 +98,8 @@ class FuelSessionState extends Equatable {
     doneSteps,
     expiresAt,
     error,
+    completing,
+    canceling,
   ];
 }
 
@@ -142,6 +150,27 @@ class FuelSessionCubit extends Cubit<FuelSessionState> {
     result.match(_onFailure, (_) {});
   }
 
+  /// B-14: gives the session up. `true` when the server canceled it (the
+  /// remembered session is gone and the car is free); `false` shows the error
+  /// and leaves the session as it was. Needs a connection.
+  Future<bool> cancel() async {
+    final id = _id;
+    if (id == null || state.canceling) return false;
+    emit(state.copyWith(canceling: true, clearError: true));
+    final result = await _repository.cancel(id);
+    if (isClosed) return false;
+    return result.match(
+      (f) {
+        emit(state.copyWith(canceling: false, error: f.code));
+        return false;
+      },
+      (_) {
+        emit(state.copyWith(canceling: false, phase: SessionPhase.gone));
+        return true;
+      },
+    );
+  }
+
   /// "Fuel to ask for" → the pump camera.
   void continueToPump() {
     _fuelToAskSeen = true;
@@ -172,6 +201,7 @@ class FuelSessionCubit extends Cubit<FuelSessionState> {
         expiresAt: s.updatedAt.add(sessionTtl),
         error: state.error,
         completing: state.completing,
+        canceling: state.canceling,
       ),
     );
   }
@@ -198,7 +228,9 @@ class FuelSessionCubit extends Cubit<FuelSessionState> {
   };
 
   void _onFailure(FuelFailure f) {
-    debugPrint('[FuelSession] ${_id} failed: ${f.code} ${f.statusCode} ${f.message}');
+    debugPrint(
+      '[FuelSession] ${_id} failed: ${f.code} ${f.statusCode} ${f.message}',
+    );
     switch (f.code) {
       case FuelErrorCode.sessionExpired:
         emit(state.copyWith(phase: SessionPhase.expired, clearError: true));

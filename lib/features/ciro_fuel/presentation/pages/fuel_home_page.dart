@@ -13,6 +13,7 @@ import '../../../family_allowance/presentation/widgets/parent_balance_card.dart'
 import '../../domain/entities/car.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_session.dart';
+import '../../domain/entities/transaction_item.dart';
 import '../bloc/fuel_home_cubit.dart';
 import '../widgets/car_tile.dart';
 import '../widgets/fuel_error_text.dart';
@@ -91,6 +92,20 @@ class _FuelHomePageState extends State<FuelHomePage> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                if (state.unpaid.isNotEmpty) ...[
+                  _UnpaidBanner(
+                    items: state.unpaid,
+                    onTopUp: () => _open(context, AppRouterName.fuelTopUp),
+                    onView: () => _open(
+                      context,
+                      AppRouterName.fuelTransactionPath(
+                        state.unpaid.first.transaction.id,
+                      ),
+                    ),
+                    onDismiss: context.read<FuelHomeCubit>().dismissUnpaid,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 if (active != null) ...[
                   _ResumeBanner(
                     active,
@@ -522,6 +537,85 @@ class _StartCard extends StatelessWidget {
             key: const ValueKey('start-fueling'),
             onPressed: onStart,
             child: Text('fuel.home.start_fueling'.tr()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// FR-055: the failed fueling at the top of home, with **Top up**.
+class _UnpaidBanner extends StatelessWidget {
+  const _UnpaidBanner({
+    required this.items,
+    required this.onTopUp,
+    required this.onView,
+    required this.onDismiss,
+  });
+
+  final List<TransactionItem> items;
+  final VoidCallback onTopUp;
+  final VoidCallback onView;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = items.length == 1
+        ? 'fuel.home.unpaid_body_one'.tr(
+            namedArgs: {'car': transactionCarLabel(items.first)},
+          )
+        : 'fuel.home.unpaid_body_many'.tr(namedArgs: {'n': '${items.length}'});
+    return Container(
+      key: const ValueKey('unpaid-banner'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.error),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.error_outline, color: AppColors.error),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'fuel.home.unpaid_title'.tr(),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('unpaid-dismiss'),
+                tooltip: 'fuel.home.unpaid_dismiss'.tr(),
+                onPressed: onDismiss,
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          Text(
+            body,
+            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilledButton(
+                key: const ValueKey('unpaid-top-up'),
+                onPressed: onTopUp,
+                child: Text('fuel.home.unpaid_top_up'.tr()),
+              ),
+              TextButton(
+                key: const ValueKey('unpaid-view'),
+                onPressed: onView,
+                child: Text('fuel.home.unpaid_view'.tr()),
+              ),
+            ],
           ),
         ],
       ),

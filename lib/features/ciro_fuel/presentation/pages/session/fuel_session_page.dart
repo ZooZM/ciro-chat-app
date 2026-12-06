@@ -41,8 +41,34 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
   bool _afterAlive = false;
 
   Future<void> _confirmClose() async {
-    final close = await showCloseSessionDialog(context);
-    if (close && mounted) context.go(AppRouterName.fuelHome);
+    final choice = await showCloseSessionDialog(context);
+    if (!mounted) return;
+    switch (choice) {
+      case CloseChoice.keepGoing:
+        return;
+      case CloseChoice.close:
+        context.go(AppRouterName.fuelHome);
+      case CloseChoice.cancelSession:
+        final cubit = context.read<FuelSessionCubit>();
+        final messenger = ScaffoldMessenger.of(context);
+        final canceled = await cubit.cancel();
+        if (!mounted) return;
+        if (canceled) {
+          context.go(AppRouterName.fuelHome);
+        } else {
+          final offline = cubit.state.error == FuelErrorCode.offline;
+          messenger.showSnackBar(
+            SnackBar(
+              key: const ValueKey('cancel-failed'),
+              content: Text(
+                offline
+                    ? 'fuel.session_cancel.offline'.tr()
+                    : 'fuel.session_cancel.failed'.tr(),
+              ),
+            ),
+          );
+        }
+    }
   }
 
   @override

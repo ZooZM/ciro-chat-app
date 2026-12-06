@@ -9,7 +9,7 @@ void main() {
 
   Future<void> open(
     WidgetTester tester,
-    List<bool> results,
+    List<CloseChoice> results,
     Locale locale,
   ) async {
     await pumpUi(
@@ -43,22 +43,47 @@ void main() {
     });
   }
 
-  testWidgets('confirming Close resolves true', (tester) async {
-    final results = <bool>[];
+  testWidgets('confirming Close resolves close', (tester) async {
+    final results = <CloseChoice>[];
     await open(tester, results, const Locale('en'));
     await tester.tap(find.byKey(const ValueKey('close-session')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(results, [true]);
+    expect(results, [CloseChoice.close]);
     expect(find.byType(CloseSessionDialog), findsNothing);
   });
 
-  testWidgets('cancelling stays in the session (false)', (tester) async {
-    final results = <bool>[];
+  testWidgets('Keep going stays in the session', (tester) async {
+    final results = <CloseChoice>[];
     await open(tester, results, const Locale('en'));
     await tester.tap(find.byKey(const ValueKey('keep-going')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(results, [false]);
+    expect(results, [CloseChoice.keepGoing]);
   });
+
+  testWidgets('Cancel session resolves cancelSession and explains itself', (
+    tester,
+  ) async {
+    final results = <CloseChoice>[];
+    await open(tester, results, const Locale('en'));
+    expect(find.byKey(const ValueKey('cancel-explain')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cancel-session')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(results, [CloseChoice.cancelSession]);
+  });
+
+  for (final locale in kLocales) {
+    testWidgets('three actions without overflow (${locale.languageCode})', (
+      tester,
+    ) async {
+      await open(tester, [], locale);
+      expect(find.byKey(const ValueKey('keep-going')), findsOneWidget);
+      expect(find.byKey(const ValueKey('close-session')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cancel-session')), findsOneWidget);
+      expectNoRawFuelKeys(tester);
+      expectNoOverflow(tester);
+    });
+  }
 }

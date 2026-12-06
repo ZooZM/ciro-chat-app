@@ -111,10 +111,12 @@ import '../../features/ciro_fuel/presentation/bloc/fuel_top_up_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/invite_driver_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_prices_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_transaction_detail_cubit.dart';
+import '../../features/ciro_fuel/presentation/bloc/rejection_detail_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_transactions_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/invitations_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/stations_cubit.dart';
 import '../../features/ciro_fuel/presentation/pages/history/fuel_transaction_detail_page.dart';
+import '../../features/ciro_fuel/presentation/pages/history/rejection_detail_page.dart';
 import '../../features/ciro_fuel/presentation/pages/history/fuel_transactions_page.dart';
 import '../../features/ciro_fuel/presentation/pages/info/fuel_prices_page.dart';
 import '../../features/ciro_fuel/presentation/pages/info/stations_page.dart';
@@ -331,6 +333,10 @@ Future<void> handleInitialNotification() async {
     await navigateToAllowanceNotification(Map<String, dynamic>.from(message.data));
     return;
   }
+  if (type != null && type.startsWith('fuel.')) {
+    navigateToFuelNotification(Map<String, dynamic>.from(message.data));
+    return;
+  }
   if (type == 'statusReaction') {
     final statusId = message.data['statusId'] as String?;
     if (statusId != null) await navigateToStatusReaction(statusId);
@@ -423,6 +429,32 @@ String allowanceRouteFor(Map<String, dynamic> data, FamilyRole role) {
   }
   if (childId != null && childId.isNotEmpty) return AppRouterName.walletChildPath(childId);
   return AppRouterName.wallet;
+}
+
+/// Tap routing for `fuel.*` pushes (specs/027-ciro-fuel/contracts/push-notifications.md §2).
+/// Paid and failed open the transaction; a rejection opens its reasons. Skip
+/// and pump-entry requests wait for the backend's published contract (T226),
+/// so for now they land on Fuel home. A payload with no id also lands there.
+String fuelRouteFor(Map<String, dynamic> data) {
+  final type = data['type']?.toString();
+  final transactionId = data['transactionId']?.toString() ?? '';
+  final verificationId = data['verificationId']?.toString() ?? '';
+  switch (type) {
+    case 'fuel.payment_completed':
+    case 'fuel.payment_failed':
+      if (transactionId.isNotEmpty) {
+        return AppRouterName.fuelTransactionPath(transactionId);
+      }
+    case 'fuel.session_rejected':
+      if (verificationId.isNotEmpty) {
+        return AppRouterName.fuelRejectionPath(verificationId);
+      }
+  }
+  return AppRouterName.fuelHome;
+}
+
+void navigateToFuelNotification(Map<String, dynamic> data) {
+  appRouter.push(fuelRouteFor(data));
 }
 
 Future<void> navigateToAllowanceNotification(Map<String, dynamic> data) async {
@@ -1129,6 +1161,16 @@ final GoRouter appRouter = GoRouter(
         return BlocProvider(
           create: (_) => getIt<FuelTransactionDetailCubit>()..open(id),
           child: const FuelTransactionDetailPage(),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRouterName.fuelRejection,
+      builder: (context, state) {
+        final id = state.pathParameters['sessionId']!;
+        return BlocProvider(
+          create: (_) => getIt<RejectionDetailCubit>()..open(id),
+          child: const RejectionDetailPage(),
         );
       },
     ),

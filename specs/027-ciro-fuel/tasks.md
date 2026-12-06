@@ -1073,12 +1073,12 @@ US1 already works without these. They're needed before release.
 
 ### Backend
 
-- [ ] T222 [US1] B-14 cancel, in `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/`:
+- [x] T222 [US1] B-14 cancel, in `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/`:
   - add `canceled` to `enum/payment-verification-status.enum.ts` and leave it out of the active statuses in `consts/payment-verification.constants.ts`;
   - add `POST /payment-verification/:id/cancel` to `payment-verifications.controller.ts` and `payment-verifications.service.ts`: driver only, open statuses only, 409 if already final;
   - add cases to `payment-verifications.service.spec.ts`.
-- [ ] T223 [US1] B-15: add `ownerWalletCoversFullTank` to the start response in `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.service.ts`, `interface/payment-verification-response.dto.ts` and `mapper/payment-verification.mapper.ts`. It compares the owner's balance (wallet module) with `tankCapacity × published price` and never returns the balance. Add spec cases.
-- [ ] T224 [US1] B-11 pushes:
+- [x] T223 [US1] B-15: add `ownerWalletCoversFullTank` to the start response in `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.service.ts`, `interface/payment-verification-response.dto.ts` and `mapper/payment-verification.mapper.ts`. It compares the owner's balance (wallet module) with `tankCapacity × published price` and never returns the balance. Add spec cases.
+- [x] T224 [US1] B-11 pushes:
   - create `../ciro-app-backend-local/src/modules/ciro-fuel/fuel-notifications.templates.ts` (en and ar; contracts/push-notifications.md §1);
   - send them through `src/modules/notifications/push.service.ts`: payment completed and failed from `ciro-fuel-transactions/ciro-fuel-payments.service.ts`, rejected from `payment-verifications/payment-verifications.service.ts`;
   - owners aren't notified about their own fuelings, except `insufficient_balance`;
@@ -1088,25 +1088,25 @@ US1 already works without these. They're needed before release.
 
 ### App: pushes, cancel and hints
 
-- [ ] T227 [P] [US1] Push tests in `test/core/services/push_notification_service_fuel_test.dart`:
+- [x] T227 [P] [US1] Push tests in `test/core/services/push_notification_service_fuel_test.dart`:
   - `isFuelType`;
   - tap routing: `fuel.payment_completed` and `fuel.payment_failed` → the transaction detail; `fuel.session_rejected` → the rejection page; skip and pump-entry requests → the request page;
   - on receipt, `FuelEventBus` fires;
   - nothing is written to the cache from the payload.
-- [ ] T228 [US1] Fuel pushes:
+- [x] T228 [US1] Fuel pushes:
   - in `lib/core/services/push_notification_service.dart`: `isFuelType` next to `isAllowanceType`, a local notification in the foreground, and tap routing;
   - `FuelEventBus` (`@lazySingleton`, the same pattern as `AllowanceEventBus`) in `lib/features/ciro_fuel/data/realtime/fuel_event_bus.dart`;
   - `lib/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart` listens to it and refreshes.
 
   Makes T227 pass.
-- [ ] T229 [P] [US1] Rejection detail page `lib/features/ciro_fuel/presentation/pages/history/rejection_detail_page.dart`, with `RejectionDetailCubit` in `lib/features/ciro_fuel/presentation/bloc/rejection_detail_cubit.dart`:
+- [x] T229 [P] [US1] Rejection detail page `lib/features/ciro_fuel/presentation/pages/history/rejection_detail_page.dart`, with `RejectionDetailCubit` in `lib/features/ciro_fuel/presentation/bloc/rejection_detail_cubit.dart`:
   - it reads `GET /payment-verification/:id` as the owner (B-16);
   - it shows the car, driver, station, date and time, and every reason;
   - tests in `test/features/ciro_fuel/presentation/pages/rejection_detail_page_test.dart` and `test/features/ciro_fuel/presentation/bloc/rejection_detail_cubit_test.dart`;
   - register the `fuelRejection` route.
-- [ ] T230 [US1] Insufficient-balance banner with **Top up** at the top of Fuel home (FR-055), in `lib/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart`. Add cases to `fuel_home_cubit_test.dart` and `fuel_home_page_test.dart`.
-- [ ] T231 [US1] Driver low-balance hint from `ownerWalletCoversFullTank` (B-15) in `lib/features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart` and `lib/features/ciro_fuel/presentation/widgets/low_balance_hint.dart`. Add cases to `fuel_start_cubit_test.dart`.
-- [ ] T232 [US1] Cancel (B-14):
+- [x] T230 [US1] Insufficient-balance banner with **Top up** at the top of Fuel home (FR-055), in `lib/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart`. Add cases to `fuel_home_cubit_test.dart` and `fuel_home_page_test.dart`.
+- [x] T231 [US1] Driver low-balance hint from `ownerWalletCoversFullTank` (B-15) in `lib/features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart` and `lib/features/ciro_fuel/presentation/widgets/low_balance_hint.dart`. Add cases to `fuel_start_cubit_test.dart`.
+- [x] T232 [US1] Cancel (B-14):
   - add `cancel` to `session_remote_data_source.dart`, `fuel_session_repository.dart` / `fuel_session_repository_impl.dart` and `fuel_session_cubit.dart`;
   - add **Cancel session** to `lib/features/ciro_fuel/presentation/widgets/close_session_dialog.dart`;
   - `canceled` clears the active session;

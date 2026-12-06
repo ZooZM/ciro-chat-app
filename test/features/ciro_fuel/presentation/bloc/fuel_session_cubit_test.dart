@@ -209,4 +209,60 @@ void main() {
     verify(() => repo.releaseSession('v1')).called(1);
     await c.close();
   });
+
+  group('cancel (B-14)', () {
+    test('success → gone, so the page returns to Fuel home', () async {
+      when(
+        () => repo.cancel('v1'),
+      ).thenAnswer((_) async => right(session(SessionStatus.canceled)));
+      final c = await open();
+      stream.add(started(SessionStatus.pumpDone));
+      await pumpEventQueue();
+      expect(await c.cancel(), isTrue);
+      expect(c.state.phase, SessionPhase.gone);
+      expect(c.state.canceling, isFalse);
+      await c.close();
+    });
+
+    test('failure → false, the step stays and the error shows', () async {
+      when(
+        () => repo.cancel('v1'),
+      ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+      final c = await open();
+      stream.add(started(SessionStatus.pumpDone));
+      await pumpEventQueue();
+      expect(await c.cancel(), isFalse);
+      expect(c.state.phase, SessionPhase.dashboardAfter);
+      expect(c.state.error, FuelErrorCode.offline);
+      expect(c.state.canceling, isFalse);
+      await c.close();
+    });
+
+    test('a second tap while it is in flight does nothing', () async {
+      final gate = Completer<void>();
+      when(() => repo.cancel('v1')).thenAnswer((_) async {
+        await gate.future;
+        return right(session(SessionStatus.canceled));
+      });
+      final c = await open();
+      final first = c.cancel();
+      expect(c.state.canceling, isTrue);
+      expect(await c.cancel(), isFalse);
+      gate.complete();
+      expect(await first, isTrue);
+      verify(() => repo.cancel('v1')).called(1);
+      await c.close();
+    });
+
+    test(
+      'a canceled session read back from the server is the expired view',
+      () async {
+        final c = await open();
+        stream.add(started(SessionStatus.canceled));
+        await pumpEventQueue();
+        expect(c.state.phase, SessionPhase.expired);
+        await c.close();
+      },
+    );
+  });
 }

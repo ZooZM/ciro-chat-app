@@ -50,6 +50,10 @@ class SessionRemoteDataSource {
     ),
   );
 
+  /// B-14: the driver gives the session up. Idempotent on the server.
+  Future<Map<String, dynamic>> cancel(String id) async =>
+      _map(await _api.post('/payment-verification/$id/cancel'));
+
   /// `type` ∈ `dashboard-before` | `pump` | `dashboard-after` (§1.7).
   String imagePath(String id, String type) =>
       '/payment-verification/$id/images/$type';

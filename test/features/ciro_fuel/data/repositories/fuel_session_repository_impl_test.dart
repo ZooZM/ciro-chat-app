@@ -348,6 +348,54 @@ void main() {
       expect(await h.local.readActiveSession(), isNull);
     });
 
+    group('cancel (B-14)', () {
+      test('canceled → the remembered session is forgotten', () async {
+        await start();
+        h.adapter.on(
+          'POST /payment-verification/v1/cancel',
+          Reply.ok(sessionJson(status: 'canceled')),
+        );
+        final r = await repo.cancel('v1');
+        expect(r.isRight(), isTrue);
+        expect(
+          h.adapter.calls,
+          contains('POST /payment-verification/v1/cancel'),
+        );
+        expect(await h.local.readActiveSession(), isNull);
+      });
+
+      test('409 already complete → the failure, the session stays', () async {
+        await start();
+        h.adapter.on(
+          'POST /payment-verification/v1/cancel',
+          Reply.error(
+            409,
+            'Payment verification is already complete',
+            code: 'FUEL_SESSION_COMPLETE',
+          ),
+        );
+        expect(codeOf(await repo.cancel('v1')), FuelErrorCode.stepOutOfOrder);
+        expect(await h.local.readActiveSession(), isNotNull);
+      });
+
+      test('offline → offline, nothing changes', () async {
+        await start();
+        h.adapter.on('POST /payment-verification/v1/cancel', Reply.offline());
+        expect(codeOf(await repo.cancel('v1')), FuelErrorCode.offline);
+        expect(await h.local.readActiveSession(), isNotNull);
+      });
+
+      test('an answer that is not canceled is not trusted', () async {
+        await start();
+        h.adapter.on(
+          'POST /payment-verification/v1/cancel',
+          Reply.ok(sessionJson(status: 'dashboard-before-fueling')),
+        );
+        expect(codeOf(await repo.cancel('v1')), FuelErrorCode.unknown);
+        expect(await h.local.readActiveSession(), isNotNull);
+      });
+    });
+
     test('404 and 410 on a read clear the active session', () async {
       await start();
       h.adapter.on(

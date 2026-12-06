@@ -114,8 +114,28 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
   // ── reads: network → cache → stream ────────────────────────────────────
 
   @override
+  Future<Either<FuelFailure, FuelSession>> cancel(String id) =>
+      _guard(null, () async {
+        final session = FuelSessionModel.fromJson(await _remote.cancel(id));
+        if (session == null) throw const FuelFailure(FuelErrorCode.unknown);
+        if (session.status != SessionStatus.canceled) {
+          throw const FuelFailure(FuelErrorCode.unknown);
+        }
+        await releaseSession(id);
+        return session;
+      });
+
+  @override
   Future<Either<FuelFailure, FuelSession>> refreshSession(String id) =>
       _guard(id, () async => _save(id, await _remote.get(id)));
+
+  @override
+  Future<Either<FuelFailure, FuelSession>> loadSession(String id) =>
+      _guard(null, () async {
+        final session = FuelSessionModel.fromJson(await _remote.get(id));
+        if (session == null) throw const FuelFailure(FuelErrorCode.unknown);
+        return session;
+      });
 
   @override
   Future<Either<FuelFailure, StartedSession?>> restoreActive() =>

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../data/realtime/fuel_event_bus.dart';
 import '../../domain/entities/car.dart';
 import '../../domain/entities/driver_invitation.dart';
 import '../../domain/entities/fuel_enums.dart';
@@ -34,6 +35,7 @@ class FuelHomeState extends Equatable {
     this.sentPending = 0,
     this.monthly = const MonthlyTotals(),
     this.recent = const [],
+    this.unpaid = const [],
   });
 
   /// The open, unexpired session, or `null`.
@@ -66,6 +68,10 @@ class FuelHomeState extends Equatable {
   /// The 3 newest transactions (FR-083).
   final List<TransactionItem> recent;
 
+  /// Fuelings that failed because my wallet was short (FR-055), newest
+  /// first: the last [FuelHomeCubit.unpaidWindow], not dismissed.
+  final List<TransactionItem> unpaid;
+
   /// Distinct drivers across my cars (the owner's drivers row, FR-060).
   int get driversCount => {for (final c in cars) ...c.driverIds}.length;
 
@@ -85,6 +91,7 @@ class FuelHomeState extends Equatable {
     int? sentPending,
     MonthlyTotals? monthly,
     List<TransactionItem>? recent,
+    List<TransactionItem>? unpaid,
   }) => FuelHomeState(
     active: clearActive ? null : (active ?? this.active),
     loading: loading ?? this.loading,
@@ -97,6 +104,7 @@ class FuelHomeState extends Equatable {
     sentPending: sentPending ?? this.sentPending,
     monthly: monthly ?? this.monthly,
     recent: recent ?? this.recent,
+    unpaid: unpaid ?? this.unpaid,
   );
 
   @override
@@ -112,6 +120,7 @@ class FuelHomeState extends Equatable {
     sentPending,
     monthly,
     recent,
+    unpaid,
   ];
 }
 
@@ -122,12 +131,20 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
     this._cars,
     this._drivers,
     this._transactions,
+    this._events,
   ) : super(const FuelHomeState());
 
   final FuelSessionRepository _repository;
   final CarsRepository _cars;
   final DriversRepository _drivers;
   final FuelTransactionsRepository _transactions;
+  final FuelEventBus _events;
+  StreamSubscription<void>? _eventsSub;
+  TransactionHistory _history = const TransactionHistory();
+  final Set<String> _dismissed = {};
+
+  /// How long a failed-for-balance fueling stays on the banner.
+  static const unpaidWindow = Duration(days: 7);
   StreamSubscription<MonthlyTotals>? _totalsSub;
   StreamSubscription<TransactionHistory>? _recentSub;
   StreamSubscription<List<Car>>? _carsSub;
@@ -173,7 +190,12 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
       if (!isClosed) emit(state.copyWith(monthly: t));
     });
     _recentSub ??= _transactions.watchHistory().listen((h) {
-      if (!isClosed) emit(state.copyWith(recent: h.items.take(3).toList()));
+      _history = h;
+      _emitHistory();
+    });
+    // A push means the server changed: refresh, never write from the payload.
+    _eventsSub ??= _events.changed.listen((_) {
+      if (!isClosed) unawaited(refreshCars());
     });
     final cached = await _repository.cachedActive();
     if (isClosed) return;
@@ -182,6 +204,31 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
     await _repository.restoreActive();
     if (isClosed) return;
     _emitActive(await _repository.cachedActive(), loading: false);
+  }
+
+  void _emitHistory() {
+    if (isClosed) return;
+    final since = now().subtract(unpaidWindow);
+    emit(
+      state.copyWith(
+        recent: _history.items.take(3).toList(),
+        unpaid: [
+          for (final i in _history.items)
+            if (i.transaction.status == PaymentStatus.failed &&
+                i.transaction.failureReason ==
+                    PaymentFailureReason.insufficientBalance &&
+                i.transaction.createdAt.isAfter(since) &&
+                !_dismissed.contains(i.transaction.id))
+              i,
+        ],
+      ),
+    );
+  }
+
+  /// Hides the banner for what it shows now; a later failure brings it back.
+  void dismissUnpaid() {
+    _dismissed.addAll(state.unpaid.map((i) => i.transaction.id));
+    _emitHistory();
   }
 
   void _emitActive(StartedSession? s, {required bool loading}) {
@@ -205,7 +252,11 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
     if (isClosed) return;
     result.fold(
       (f) => emit(
-        state.copyWith(carsError: f.code, carsLoaded: true, carsSyncedAt: synced),
+        state.copyWith(
+          carsError: f.code,
+          carsLoaded: true,
+          carsSyncedAt: synced,
+        ),
       ),
       (_) => emit(
         state.copyWith(
@@ -227,6 +278,7 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
   Future<void> close() async {
     await _totalsSub?.cancel();
     await _recentSub?.cancel();
+    await _eventsSub?.cancel();
     await _carsSub?.cancel();
     await _drivingSub?.cancel();
     await _receivedSub?.cancel();
