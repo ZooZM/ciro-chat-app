@@ -1,0 +1,289 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:injectable/injectable.dart';
+import 'package:path/path.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart';
+
+import 'fuel_evidence_cache_manager.dart';
+
+enum FuelTable {
+  cars('fuel_cars'),
+  prices('fuel_prices'),
+  stations('fuel_stations'),
+  transactions('fuel_transactions'),
+  invitations('fuel_invitations'),
+  people('fuel_people'),
+  activeSession('fuel_active_session');
+
+  const FuelTable(this.sqlName);
+
+  final String sqlName;
+}
+
+/// Offline cache for Ciro Fuel in its own SQLite file (research R18).
+///
+/// Rows come only from server responses; nothing here is ever sent back
+/// (constitution III, online-only writes). `clearAll()` empties every table,
+/// the evidence cache and the temp evidence folder, and emits once per table
+/// without closing the stream: this singleton serves the next login too
+/// (constitution V-A step 8).
+@lazySingleton
+class FuelLocalDataSource {
+  FuelLocalDataSource(FuelEvidenceCacheManager evidenceCache)
+      : _opener = _openDefault,
+        _clearEvidenceCache = evidenceCache.emptyCache,
+        _tempDir = getTemporaryDirectory;
+
+  @visibleForTesting
+  FuelLocalDataSource.withOpener(
+    Future<Database> Function() opener, {
+    required Future<void> Function() clearEvidenceCache,
+    required Future<Directory> Function() tempDir,
+  })  : _opener = opener,
+        _clearEvidenceCache = clearEvidenceCache,
+        _tempDir = tempDir;
+
+  static const String databaseName = 'ciro_fuel.db';
+  static const int schemaVersion = 1;
+  static const String evidenceFolder = 'fuel_evidence';
+
+  final Future<Database> Function() _opener;
+  final Future<void> Function() _clearEvidenceCache;
+  final Future<Directory> Function() _tempDir;
+  final StreamController<FuelTable> _changes =
+      StreamController<FuelTable>.broadcast();
+
+  Database? _db;
+  Future<Database>? _opening;
+
+  static Future<Database> _openDefault() async {
+    final dir = await getDatabasesPath();
+    return openDatabase(
+      join(dir, databaseName),
+      version: schemaVersion,
+      onCreate: (db, _) => createSchema(db),
+    );
+  }
+
+  static const List<String> _schema = [
+    '''
+    CREATE TABLE IF NOT EXISTS fuel_cars (
+      id TEXT PRIMARY KEY,
+      relation TEXT NOT NULL,
+      owner_id TEXT NOT NULL,
+      owner_name TEXT, owner_avatar_url TEXT,
+      brand TEXT NOT NULL, model TEXT NOT NULL,
+      license_plate TEXT NOT NULL,
+      vehicle_category TEXT NOT NULL,
+      fuel_type TEXT,
+      tank_capacity_ml INTEGER,
+      lifetime_km INTEGER NOT NULL,
+      image_url TEXT,
+      is_active INTEGER NOT NULL,
+      has_tag INTEGER NOT NULL,
+      driver_ids TEXT NOT NULL,
+      ownership_category TEXT,
+      ownership_id TEXT,
+      updated_at TEXT NOT NULL,
+      synced_at INTEGER NOT NULL
+    )''',
+    'CREATE INDEX IF NOT EXISTS idx_fuel_cars_relation ON fuel_cars(relation)',
+    '''
+    CREATE TABLE IF NOT EXISTS fuel_prices (
+      fuel_type TEXT PRIMARY KEY,
+      price_milli INTEGER NOT NULL,
+      updated_at TEXT NOT NULL,
+      synced_at INTEGER NOT NULL
+    )''',
+    '''
+    CREATE TABLE IF NOT EXISTS fuel_stations (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL, address TEXT NOT NULL,
+      lat REAL NOT NULL, lng REAL NOT NULL,
+      fuel_types TEXT NOT NULL,
+      is_active INTEGER NOT NULL,
+      synced_at INTEGER NOT NULL
+    )''',
+    '''
+    CREATE TABLE IF NOT EXISTS fuel_transactions (
+      id TEXT PRIMARY KEY,
+      owner_id TEXT NOT NULL, car_id TEXT NOT NULL,
+      driver_id TEXT NOT NULL, station_id TEXT NOT NULL,
+      verification_id TEXT NOT NULL,
+      fuel_type TEXT NOT NULL,
+      amount_halalas INTEGER NOT NULL,
+      liters_ml INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      failure_reason TEXT,
+      detail_json TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+      synced_at INTEGER NOT NULL
+    )''',
+    'CREATE INDEX IF NOT EXISTS idx_fuel_tx_owner_created ON fuel_transactions(owner_id, created_at DESC)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_fuel_tx_verification ON fuel_transactions(verification_id)',
+    '''
+    CREATE TABLE IF NOT EXISTS fuel_invitations (
+      id TEXT PRIMARY KEY,
+      direction TEXT NOT NULL,
+      owner_id TEXT NOT NULL, driver_id TEXT NOT NULL, car_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      car_json TEXT,
+      counterpart_name TEXT, counterpart_avatar_url TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+      synced_at INTEGER NOT NULL
+    )''',
+    '''
+    CREATE TABLE IF NOT EXISTS fuel_people (
+      id TEXT PRIMARY KEY,
+      name TEXT, avatar_url TEXT,
+      synced_at INTEGER NOT NULL
+    )''',
+    '''
+    CREATE TABLE IF NOT EXISTS fuel_active_session (
+      id TEXT PRIMARY KEY,
+      car_json TEXT NOT NULL,
+      station_json TEXT NOT NULL,
+      status TEXT NOT NULL,
+      server_updated_at TEXT NOT NULL,
+      accepted_readings_json TEXT,
+      started_by_owner INTEGER NOT NULL,
+      saved_at INTEGER NOT NULL
+    )''',
+    '''
+    CREATE TABLE IF NOT EXISTS fuel_sync_meta (
+      collection TEXT PRIMARY KEY,
+      last_synced_at INTEGER NOT NULL
+    )''',
+  ];
+
+  @visibleForTesting
+  static Future<void> createSchema(Database db) async {
+    for (final sql in _schema) {
+      await db.execute(sql);
+    }
+  }
+
+  Future<Database> get _database async {
+    if (_db != null) return _db!;
+    _opening ??= _opener().then((db) => _db = db);
+    return _opening!;
+  }
+
+  /// Emits the table that just changed.
+  Stream<FuelTable> get changes => _changes.stream;
+
+  Stream<FuelTable> watch(FuelTable table) =>
+      _changes.stream.where((t) => t == table);
+
+  void _emit(FuelTable table) {
+    if (!_changes.isClosed) _changes.add(table);
+  }
+
+  Future<List<Map<String, Object?>>> read(
+    FuelTable table, {
+    String? where,
+    List<Object?>? whereArgs,
+    String? orderBy,
+  }) async {
+    final db = await _database;
+    return db.query(table.sqlName,
+        where: where, whereArgs: whereArgs, orderBy: orderBy);
+  }
+
+  Future<void> upsert(FuelTable table, List<Map<String, Object?>> rows) async {
+    if (rows.isEmpty) return;
+    final db = await _database;
+    await db.transaction((txn) async {
+      for (final row in rows) {
+        await txn.insert(table.sqlName, row,
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+    _emit(table);
+  }
+
+  /// Deletes the rows matching [where] (all rows when null), then inserts
+  /// [rows], in one transaction.
+  Future<void> replace(
+    FuelTable table,
+    List<Map<String, Object?>> rows, {
+    String? where,
+    List<Object?>? whereArgs,
+  }) async {
+    final db = await _database;
+    await db.transaction((txn) async {
+      await txn.delete(table.sqlName, where: where, whereArgs: whereArgs);
+      for (final row in rows) {
+        await txn.insert(table.sqlName, row,
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+    _emit(table);
+  }
+
+  Future<void> delete(FuelTable table,
+      {String? where, List<Object?>? whereArgs}) async {
+    final db = await _database;
+    await db.delete(table.sqlName, where: where, whereArgs: whereArgs);
+    _emit(table);
+  }
+
+  Future<void> markSynced(String collection, {DateTime? at}) async {
+    final db = await _database;
+    await db.insert(
+      'fuel_sync_meta',
+      {
+        'collection': collection,
+        'last_synced_at': (at ?? DateTime.now()).millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<DateTime?> lastSyncedAt(String collection) async {
+    final db = await _database;
+    final rows = await db.query('fuel_sync_meta',
+        where: 'collection = ?', whereArgs: [collection]);
+    if (rows.isEmpty) return null;
+    return DateTime.fromMillisecondsSinceEpoch(rows.first['last_synced_at']! as int);
+  }
+
+  /// The single remembered open session (FR-056), or `null`.
+  Future<Map<String, Object?>?> readActiveSession() async {
+    final rows = await read(FuelTable.activeSession);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> saveActiveSession(Map<String, Object?> row) =>
+      replace(FuelTable.activeSession, [row]);
+
+  Future<void> clearActiveSession() => delete(FuelTable.activeSession);
+
+  /// Constitution V-A step 8. Does not close [changes].
+  Future<void> clearAll() async {
+    final db = await _database;
+    await db.transaction((txn) async {
+      for (final t in FuelTable.values) {
+        await txn.delete(t.sqlName);
+      }
+      await txn.delete('fuel_sync_meta');
+    });
+    try {
+      await _clearEvidenceCache();
+    } catch (e) {
+      debugPrint('[FuelLocalDataSource] evidence cache clear failed: $e');
+    }
+    try {
+      final dir = Directory(join((await _tempDir()).path, evidenceFolder));
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } catch (e) {
+      debugPrint('[FuelLocalDataSource] evidence folder delete failed: $e');
+    }
+    for (final t in FuelTable.values) {
+      _emit(t);
+    }
+  }
+}

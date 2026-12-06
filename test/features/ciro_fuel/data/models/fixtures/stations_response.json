@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "message": "Request successful",
+  "data": [
+    {
+      "id": "st-1",
+      "name": "Ciro Station Olaya",
+      "location": {"type": "Point", "coordinates": [46.6753, 24.7136]},
+      "fuelTypes": ["gasoline_91", "gasoline_95", "diesel"],
+      "address": "Olaya St, Riyadh",
+      "isActive": true,
+      "createdAt": "2026-10-01T00:00:00.000Z",
+      "updatedAt": "2026-10-02T00:00:00.000Z"
+    },
+    {
+      "id": "st-2",
+      "name": "Closed Station",
+      "location": {"type": "Point", "coordinates": [46.7, 24.7]},
+      "fuelTypes": ["gasoline_91"],
+      "address": "Somewhere",
+      "isActive": false,
+      "createdAt": "2026-10-01T00:00:00.000Z",
+      "updatedAt": "2026-10-02T00:00:00.000Z"
+    }
+  ]
+}

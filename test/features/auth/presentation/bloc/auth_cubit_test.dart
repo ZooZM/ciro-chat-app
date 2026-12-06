@@ -10,7 +10,11 @@ import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
 import 'package:ciro_chat_app/features/video_call/presentation/bloc/call_cubit.dart';
 import 'package:ciro_chat_app/features/chat/data/datasources/chat_local_data_source.dart';
 
+import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_local_data_source.dart';
+
 import '../../mocks.dart';
+
+class _MockFuelLocal extends Mock implements FuelLocalDataSource {}
 
 void main() {
   late AuthCubit cubit;
@@ -36,7 +40,7 @@ void main() {
   setUp(() {
     mockRepository = MockAuthRepository();
     mockLocalDataSource = MockAuthLocalDataSource();
-    cubit = AuthCubit(mockRepository, mockLocalDataSource);
+    cubit = AuthCubit(mockRepository, mockLocalDataSource, _MockFuelLocal());
 
     // Reset interactions on singletons registered in getIt
     clearInteractions(mockSocketService);

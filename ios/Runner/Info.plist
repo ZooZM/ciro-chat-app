@@ -26,12 +26,25 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NFCReaderUsageDescription</key>
+	<string>Ciro Fuel reads your car's NFC tag to start fueling.</string>
+	<key>com.apple.developer.nfc.readersession.iso7816.select-identifiers</key>
+	<array>
+		<string>D2760000850101</string>
+		<string>D2760000850100</string>
+		<string>A0000006472F0001</string>
+	</array>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>CiroFuelStation</key>
+		<string>Ciro Fuel needs your precise location once to confirm you are at the station.</string>
+	</dict>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>We need access to your media library to allow you to send media files in chats.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>We use Face ID to confirm money actions such as allowance top-ups and settings changes.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>We need camera access for video calls and to record reels.</string>
+	<string>We need camera access for video calls, to record reels, and to read your car's dashboard and the fuel pump display in Ciro Fuel.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>We need access to your contacts to help you find friends to chat with.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
@@ -43,7 +56,7 @@
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>We need your location in the background so your contacts can keep seeing you on the map while sharing is on, even when the app isn&apos;t in the foreground.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>We need your location to send location messages and show you on the map.</string>
+	<string>We need your location to send location messages, show you on the map, and confirm you are at a Ciro Fuel station.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>We need microphone access for audio calls and to record reels.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

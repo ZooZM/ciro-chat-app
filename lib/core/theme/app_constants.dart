@@ -22,6 +22,17 @@ class AppConstants {
         defaultValue: 'wss://ciro-chat-qc2pe2cz.livekit.cloud',
       );
 
+  /// Comma-separated URL prefixes the EdfaPay checkout redirects to when it
+  /// finishes. Empty when unset.
+  static List<String> get fuelCheckoutReturnUrlPrefixes {
+    final raw = dotenv.maybeGet('EDFAPAY_RETURN_URL_PREFIXES') ?? '';
+    return raw
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+  }
+
   static const bool kDevTools = bool.fromEnvironment('ENABLE_DEV_TOOLS');
 
   static const String devAdminApiKey = String.fromEnvironment(

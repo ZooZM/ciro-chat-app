@@ -24,6 +24,9 @@ class MainActivity : FlutterFragmentActivity() {
         // action buttons, so both channels are answered with "nothing here".
         const val WATCH_SESSION_CHANNEL = "ciro/watch_session"
         const val NOTIFICATION_ACTIONS_CHANNEL = "ciro/notification_actions"
+
+        // 027 Ciro Fuel: opens the system NFC settings page.
+        const val SYSTEM_SETTINGS_CHANNEL = "ciro/system_settings"
     }
 
     private var screenSharePending = false
@@ -125,6 +128,29 @@ class MainActivity : FlutterFragmentActivity() {
         }
 
         registerAllowanceNoOpChannels(flutterEngine)
+        registerSystemSettingsChannel(flutterEngine)
+    }
+
+    private fun registerSystemSettingsChannel(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SYSTEM_SETTINGS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openNfcSettings" -> {
+                        try {
+                            startActivity(Intent(android.provider.Settings.ACTION_NFC_SETTINGS))
+                            result.success(true)
+                        } catch (_: Exception) {
+                            try {
+                                startActivity(Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS))
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.success(false)
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     /**

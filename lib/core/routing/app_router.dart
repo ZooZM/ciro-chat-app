@@ -101,6 +101,7 @@ import '../../features/family_allowance/presentation/bloc/family_role_cubit.dart
 import '../../features/family_allowance/presentation/bloc/link_child_cubit.dart';
 import '../../features/family_allowance/presentation/bloc/link_to_parent_cubit.dart';
 import '../../features/family_allowance/presentation/bloc/parent_wallet_cubit.dart';
+import '../../features/ciro_fuel/presentation/pages/fuel_home_page.dart';
 import '../../features/family_allowance/presentation/bloc/request_money_cubit.dart';
 import '../../features/family_allowance/presentation/bloc/requests_inbox_cubit.dart';
 import '../../features/family_allowance/presentation/pages/child/child_allowance_home_page.dart';
@@ -233,6 +234,38 @@ class AppRouterName {
 
   /// FR-060: hidden simulator, registered only with `ENABLE_DEV_TOOLS`.
   static const String walletDevSimulator = '/wallet/dev/allowance-simulator';
+
+  // 027 Ciro Fuel (all under the wallet section, FR-001).
+  static const String fuelHome = '/wallet/fuel';
+  static const String fuelStart = '/wallet/fuel/start';
+  static const String fuelStartQr = '/wallet/fuel/start/qr';
+  static const String fuelSession = '/wallet/fuel/session/:sessionId';
+  static const String fuelCarNew = '/wallet/fuel/cars/new';
+  static const String fuelCarDetail = '/wallet/fuel/cars/:carId';
+  static const String fuelCarEdit = '/wallet/fuel/cars/:carId/edit';
+  static const String fuelCarInvite = '/wallet/fuel/cars/:carId/invite';
+  static const String fuelInvitations = '/wallet/fuel/invitations';
+  static const String fuelTransactions = '/wallet/fuel/transactions';
+  static const String fuelTransactionDetail = '/wallet/fuel/transactions/:transactionId';
+  static const String fuelRejection = '/wallet/fuel/rejections/:sessionId';
+  static const String fuelPrices = '/wallet/fuel/prices';
+  static const String fuelStations = '/wallet/fuel/stations';
+  static const String fuelTopUp = '/wallet/fuel/top-up';
+  static const String fuelRequest = '/wallet/fuel/requests/:requestId';
+  static const String fuelSmartCameraLab = '/wallet/fuel/dev/smart-camera-lab';
+
+  static String fuelSessionPath(String sessionId) =>
+      '/wallet/fuel/session/${Uri.encodeComponent(sessionId)}';
+  static String fuelCarPath(String carId) =>
+      '/wallet/fuel/cars/${Uri.encodeComponent(carId)}';
+  static String fuelCarEditPath(String carId) => '${fuelCarPath(carId)}/edit';
+  static String fuelCarInvitePath(String carId) => '${fuelCarPath(carId)}/invite';
+  static String fuelTransactionPath(String id) =>
+      '/wallet/fuel/transactions/${Uri.encodeComponent(id)}';
+  static String fuelRejectionPath(String sessionId) =>
+      '/wallet/fuel/rejections/${Uri.encodeComponent(sessionId)}';
+  static String fuelRequestPath(String id) =>
+      '/wallet/fuel/requests/${Uri.encodeComponent(id)}';
 
   static String walletChildPath(String childId) =>
       '/wallet/children/${Uri.encodeComponent(childId)}';
@@ -987,6 +1020,13 @@ final GoRouter appRouter = GoRouter(
             child: const WalletHomeScreen(),
           ),
         ),
+      ),
+    ),
+    GoRoute(
+      path: AppRouterName.fuelHome,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<ParentWalletCubit>()..start(),
+        child: const FuelHomePage(),
       ),
     ),
     GoRoute(

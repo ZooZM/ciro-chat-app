@@ -51,6 +51,11 @@ import '../../features/chat/data/repositories/chat_repository_impl.dart'
     as _i504;
 import '../../features/chat/domain/repositories/chat_repository.dart' as _i420;
 import '../../features/chat/presentation/bloc/chat_cubit.dart' as _i708;
+import '../../features/ciro_fuel/data/datasources/fuel_api.dart' as _i536;
+import '../../features/ciro_fuel/data/datasources/fuel_evidence_cache_manager.dart'
+    as _i830;
+import '../../features/ciro_fuel/data/datasources/fuel_local_data_source.dart'
+    as _i560;
 import '../../features/contacts/data/contacts_service.dart' as _i850;
 import '../../features/family_allowance/data/datasources/allowance_api.dart'
     as _i494;
@@ -188,6 +193,7 @@ import '../services/callkit_service.dart' as _i527;
 import '../services/idempotency_key_service.dart' as _i81;
 import '../services/notification_action_service.dart' as _i607;
 import '../services/push_notification_service.dart' as _i63;
+import '../services/system_settings_service.dart' as _i504;
 import '../services/token_refresh_service.dart' as _i785;
 import '../services/watch_session_service.dart' as _i710;
 
@@ -219,6 +225,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i81.IdempotencyKeyService>(
       () => const _i81.IdempotencyKeyService(),
     );
+    gh.lazySingleton<_i504.SystemSettingsService>(
+      () => _i504.SystemSettingsService(),
+    );
     gh.lazySingleton<_i772.GallerySaverService>(
       () => _i772.GallerySaverService(),
     );
@@ -249,11 +258,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i811.PaymentRemoteDataSource>(
       () => _i811.PaymentRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i536.FuelApi>(() => _i536.FuelApi(gh<_i667.DioClient>()));
     gh.lazySingleton<_i494.AllowanceApi>(
       () => _i494.AllowanceApi(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i710.WatchSessionApi>(
       () => _i710.DioWatchSessionApi(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i830.FuelEvidenceCacheManager>(
+      () => _i830.FuelEvidenceCacheManager(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i63.PushNotificationService>(
       () => _i63.PushNotificationService(gh<_i667.DioClient>()),
@@ -307,6 +320,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i907.TranslationSocketDataSource>(
       () => _i907.TranslationSocketDataSource(gh<_i917.SocketService>()),
+    );
+    gh.lazySingleton<_i560.FuelLocalDataSource>(
+      () => _i560.FuelLocalDataSource(gh<_i830.FuelEvidenceCacheManager>()),
     );
     gh.lazySingleton<_i692.BiometricGateService>(
       () => _i692.BiometricGateService(gh<_i152.LocalAuthentication>()),
@@ -371,6 +387,13 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           _i771.RecordingsRepositoryImpl(gh<_i750.RecordingsLocalDataSource>()),
     );
+    gh.lazySingleton<_i52.AuthCubit>(
+      () => _i52.AuthCubit(
+        gh<_i787.AuthRepository>(),
+        gh<_i852.AuthLocalDataSource>(),
+        gh<_i560.FuelLocalDataSource>(),
+      ),
+    );
     gh.factory<_i525.CallHistoryCubit>(
       () => _i525.CallHistoryCubit(gh<_i454.CallHistoryRepository>()),
     );
@@ -425,6 +448,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i548.MarkerIconFactory>(),
         gh<_i850.ContactsService>(),
         gh<_i852.AuthLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i451.StatusCreationCubit>(
+      () => _i451.StatusCreationCubit(
+        statusRepository: gh<_i171.StatusRepository>(),
+        authCubit: gh<_i52.AuthCubit>(),
+        locationService: gh<_i248.MapLocationService>(),
       ),
     );
     gh.lazySingleton<_i1022.AllowanceRequestsRepository>(
@@ -515,12 +545,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i710.WatchSessionService>(),
       ),
     );
-    gh.lazySingleton<_i52.AuthCubit>(
-      () => _i52.AuthCubit(
-        gh<_i787.AuthRepository>(),
-        gh<_i852.AuthLocalDataSource>(),
-      ),
-    );
     gh.factory<_i505.RequestsInboxCubit>(
       () => _i505.RequestsInboxCubit(
         gh<_i1022.AllowanceRequestsRepository>(),
@@ -548,13 +572,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i205.ChildSettingsCubit(
         gh<_i681.AllowanceRepository>(),
         gh<_i692.BiometricGateService>(),
-      ),
-    );
-    gh.factory<_i451.StatusCreationCubit>(
-      () => _i451.StatusCreationCubit(
-        statusRepository: gh<_i171.StatusRepository>(),
-        authCubit: gh<_i52.AuthCubit>(),
-        locationService: gh<_i248.MapLocationService>(),
       ),
     );
     gh.factory<_i904.ParentWalletCubit>(

@@ -35,7 +35,7 @@ description: "Task list for 027 Ciro Fuel"
 
 **Purpose**: the constitution amendment, packages, platform permissions, translations, routes and DI that every story uses.
 
-- [ ] T001 Amend the constitution to **1.6.0** in `.specify/memory/constitution.md`:
+- [x] T001 Amend the constitution to **1.6.0** in `.specify/memory/constitution.md`:
   - add V-A step 8, `FuelLocalDataSource.clearAll()`, after `AllowanceLocalDataSource.clearAll()` and before `AuthLocalDataSource.deleteTokens()`, using the wording in research R18, including "Step 8 MUST NOT close the data source's streams";
   - bump the version and add a Sync Impact Report;
   - add §1 Lifecycle step 4 to `speckit-constitution.md`;
@@ -43,45 +43,45 @@ description: "Task list for 027 Ciro Fuel"
 
   This must be merged before T038.
 - [ ] T002 Create branch `027-ciro-fuel` from `main` in `../ciro-app-backend-local`. Start it with `docker compose -f docker-compose.local.yml up -d` (quickstart §2.1) and check that the API answers on :3000.
-- [ ] T003 In `pubspec.yaml`, add the exact pins `google_mlkit_text_recognition: 0.16.0`, `nfc_manager: 4.4.0` and `webview_flutter: 4.14.1`, then run `flutter pub get`. Check `pubspec.lock`:
+- [x] T003 In `pubspec.yaml`, add the exact pins `google_mlkit_text_recognition: 0.16.0`, `nfc_manager: 4.4.0` and `webview_flutter: 4.14.1`, then run `flutter pub get`. Check `pubspec.lock`:
   - it resolves `google_mlkit_commons 0.12.0` and `camera 0.11.4`;
   - `mobile_scanner`, `geolocator`, `permission_handler`, `image` and `url_launcher` are unchanged.
-- [ ] T004 [P] Raise iOS to 15.5:
+- [x] T004 [P] Raise iOS to 15.5:
   - in `ios/Podfile`, set `platform :ios, '15.5'` and the `post_install` `IPHONEOS_DEPLOYMENT_TARGET = '15.5'`, then `require` the `google_mlkit_commons` Apple Silicon simulator helper and call `mlkit_apple_silicon_simulator_patch(installer)`;
   - in `ios/Runner.xcodeproj/project.pbxproj`, set the Runner targets to `IPHONEOS_DEPLOYMENT_TARGET = 15.5` (the watch targets stay at 16.6);
   - run `pod install` in `ios/`.
-- [ ] T005 [P] Add the iOS permissions (contracts/nfc-qr.md §4):
+- [x] T005 [P] Add the iOS permissions (contracts/nfc-qr.md §4):
   - `ios/Runner/Runner.entitlements`: add `com.apple.developer.nfc.readersession.formats = [TAG]` and keep the existing keys;
   - `ios/Runner/Info.plist`: add `NFCReaderUsageDescription`, `com.apple.developer.nfc.readersession.iso7816.select-identifiers` (`D2760000850101`, `D2760000850100`, `A0000006472F0001`) and `NSLocationTemporaryUsageDescriptionDictionary` → `CiroFuelStation`;
   - in the same file, update `NSCameraUsageDescription` and `NSLocationWhenInUseUsageDescription` to mention Ciro Fuel;
   - by hand: enable **NFC Tag Reading** on the App ID in the developer portal and refresh the provisioning profiles.
-- [ ] T006 Create `ios/Runner/ar.lproj/InfoPlist.strings` with Arabic text for `NFCReaderUsageDescription`, `NSCameraUsageDescription`, `NSLocationWhenInUseUsageDescription` and `CiroFuelStation`. Register the `ar` variant in `ios/Runner.xcodeproj/project.pbxproj`, after T004 because both edit that file.
-- [ ] T007 [P] In `android/app/src/main/AndroidManifest.xml`, add `<uses-permission android:name="android.permission.NFC"/>` and `<uses-feature android:name="android.hardware.nfc" android:required="false"/>`. Check that `CAMERA`, `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` are declared and add any that are missing.
-- [ ] T008 [P] In `android/app/src/main/kotlin/com/example/ciro_chat_app/MainActivity.kt`, add the `MethodChannel` `ciro/system_settings` with method `openNfcSettings`. It calls `startActivity(Intent(Settings.ACTION_NFC_SETTINGS))` and falls back to `ACTION_WIRELESS_SETTINGS`.
-- [ ] T009 [P] Add `SystemSettingsService` (`@lazySingleton`) in `lib/core/services/system_settings_service.dart`:
+- [x] T006 Create `ios/Runner/ar.lproj/InfoPlist.strings` with Arabic text for `NFCReaderUsageDescription`, `NSCameraUsageDescription`, `NSLocationWhenInUseUsageDescription` and `CiroFuelStation`. Register the `ar` variant in `ios/Runner.xcodeproj/project.pbxproj`, after T004 because both edit that file.
+- [x] T007 [P] In `android/app/src/main/AndroidManifest.xml`, add `<uses-permission android:name="android.permission.NFC"/>` and `<uses-feature android:name="android.hardware.nfc" android:required="false"/>`. Check that `CAMERA`, `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` are declared and add any that are missing.
+- [x] T008 [P] In `android/app/src/main/kotlin/com/example/ciro_chat_app/MainActivity.kt`, add the `MethodChannel` `ciro/system_settings` with method `openNfcSettings`. It calls `startActivity(Intent(Settings.ACTION_NFC_SETTINGS))` and falls back to `ACTION_WIRELESS_SETTINGS`.
+- [x] T009 [P] Add `SystemSettingsService` (`@lazySingleton`) in `lib/core/services/system_settings_service.dart`:
   - `openNfcSettings()` calls the T008 channel on Android and does nothing on iOS;
   - `openAppSettings()` goes through `permission_handler`.
-- [ ] T010 [P] Add `EDFAPAY_RETURN_URL_PREFIXES` (comma-separated) to `.env`, and `AppConstants.fuelCheckoutReturnUrlPrefixes` (a `List<String>`, empty when unset) to `lib/core/theme/app_constants.dart`.
-- [ ] T011 Create the feature folders from plan.md "Source code: Flutter":
+- [x] T010 [P] Add `EDFAPAY_RETURN_URL_PREFIXES` (comma-separated) to `.env`, and `AppConstants.fuelCheckoutReturnUrlPrefixes` (a `List<String>`, empty when unset) to `lib/core/theme/app_constants.dart`.
+- [x] T011 Create the feature folders from plan.md "Source code: Flutter":
   - `lib/features/ciro_fuel/data/{datasources,devices,ocr,models,realtime,repositories}`;
   - `lib/features/ciro_fuel/domain/{entities,repositories,services,rules}`;
   - `lib/features/ciro_fuel/presentation/{bloc,widgets,pages/{start,session,cars,driver,history,info,top_up,dev}}`;
   - `test/features/ciro_fuel/data/{ocr/fixtures/{dashboard,pump,eval},models/fixtures,datasources,repositories,devices}`;
   - `test/features/ciro_fuel/domain/rules` and `test/features/ciro_fuel/presentation/{bloc,pages,widgets}`.
-- [ ] T012 [P] Add a top-level `fuel` object to `assets/translations/en.json` and `assets/translations/ar.json`, with the groups `common, home, start, session, capture, tips, result, reasons, payment_status, errors, cars, drivers, invitations, history, prices, stations, top_up, requests, push, dev`.
+- [x] T012 [P] Add a top-level `fuel` object to `assets/translations/en.json` and `assets/translations/ar.json`, with the groups `common, home, start, session, capture, tips, result, reasons, payment_status, errors, cars, drivers, invitations, history, prices, stations, top_up, requests, push, dev`.
   - Fill `fuel.common.*` now: entry tile title, retry, continue, rescan, close, needs_connection, last_updated.
   - Fill `fuel.start.nfc_alert` now.
   - Each story adds its own keys later.
-- [ ] T013 [P] Add a translation parity test in `test/features/ciro_fuel/fuel_translations_test.dart`. It loads both JSON files and fails when a `fuel.*` key exists in one language only or has an empty value.
-- [ ] T014 In `lib/core/routing/app_router.dart`, add an `AppRouterName` constant for every route in plan.md "Route map":
+- [x] T013 [P] Add a translation parity test in `test/features/ciro_fuel/fuel_translations_test.dart`. It loads both JSON files and fails when a `fuel.*` key exists in one language only or has an empty value.
+- [x] T014 In `lib/core/routing/app_router.dart`, add an `AppRouterName` constant for every route in plan.md "Route map":
   - `fuelHome`, `fuelStart`, `fuelStartQr`, `fuelSession`;
   - `fuelCarNew`, `fuelCarDetail`, `fuelCarEdit`, `fuelCarInvite`, `fuelInvitations`;
   - `fuelTransactions`, `fuelTransactionDetail`, `fuelRejection`, `fuelPrices`, `fuelStations`;
   - `fuelTopUp`, `fuelRequest`, `fuelSmartCameraLab`.
 
   Register `/wallet/fuel` with a placeholder page for now. `fuelSmartCameraLab` is registered only inside `if (AppConstants.kDevTools)`.
-- [ ] T015 [P] Create `FuelEntryTile` in `lib/features/ciro_fuel/presentation/widgets/fuel_entry_tile.dart` and add it to `lib/features/payment/presentation/pages/wallet_home_screen.dart` (FR-001). It pushes `AppRouterName.fuelHome`, Back returns to the wallet home, and colors come from `AppColors` (design/screens.md §5).
-- [ ] T016 Check that `lib/core/di/injection.dart` picks up `lib/features/ciro_fuel` (no manual registrations). Run `dart run build_runner build --delete-conflicting-outputs` to regenerate `lib/core/di/injection.config.dart`. Run it again after every phase that adds `@injectable` or `@lazySingleton` classes.
+- [x] T015 [P] Create `FuelEntryTile` in `lib/features/ciro_fuel/presentation/widgets/fuel_entry_tile.dart` and add it to `lib/features/payment/presentation/pages/wallet_home_screen.dart` (FR-001). It pushes `AppRouterName.fuelHome`, Back returns to the wallet home, and colors come from `AppColors` (design/screens.md §5).
+- [x] T016 Check that `lib/core/di/injection.dart` picks up `lib/features/ciro_fuel` (no manual registrations). Run `dart run build_runner build --delete-conflicting-outputs` to regenerate `lib/core/di/injection.config.dart`. Run it again after every phase that adds `@injectable` or `@lazySingleton` classes.
 - [ ] T017 Setup exit:
   - `flutter analyze` is clean and `flutter test` passes;
   - `flutter build apk --split-per-abi` and `flutter build ios` succeed;
@@ -106,7 +106,7 @@ description: "Task list for 027 Ciro Fuel"
 
 ### Tests
 
-- [ ] T018 [P] `FuelErrorMapper` test in `test/features/ciro_fuel/data/datasources/fuel_error_mapper_test.dart`:
+- [x] T018 [P] `FuelErrorMapper` test in `test/features/ciro_fuel/data/datasources/fuel_error_mapper_test.dart`:
   - every row of contracts/rest-api.md §11 maps to its code;
   - 403 → `notDriverOfCar` on start, `forbidden` elsewhere;
   - 404 on start: `Car not found` or `FUEL_CAR_NOT_FOUND` → `tagNotLinked`, but `FUEL_NO_STATION_NEARBY` → `notAtStation` (B-10 moves "no station nearby" from 409 to 404);
@@ -118,14 +118,14 @@ description: "Task list for 027 Ciro Fuel"
   - `message` can be a `string[]`;
   - Dio `connectionError`, `connectionTimeout` and `SocketException` → `offline`;
   - anything else → `unknown`.
-- [ ] T019 [P] Message drift test in `test/features/ciro_fuel/data/datasources/fuel_error_messages_test.dart`. Each constant in `fuel_error_messages.dart` must appear exactly in a `.ts` file under `../ciro-app-backend-local/src/modules/ciro-fuel/`. The test is skipped when that folder isn't there.
-- [ ] T020 [P] `FuelApi` test in `test/features/ciro_fuel/data/datasources/fuel_api_test.dart`, using a mock Dio `HttpClientAdapter`:
+- [x] T019 [P] Message drift test in `test/features/ciro_fuel/data/datasources/fuel_error_messages_test.dart`. Each constant in `fuel_error_messages.dart` must appear exactly in a `.ts` file under `../ciro-app-backend-local/src/modules/ciro-fuel/`. The test is skipped when that folder isn't there.
+- [x] T020 [P] `FuelApi` test in `test/features/ciro_fuel/data/datasources/fuel_api_test.dart`, using a mock Dio `HttpClientAdapter`:
   - unwraps `{success, message, data}`, and `data: null` gives `null`;
   - nested `Map<dynamic, dynamic>` values are copied with `Map.from`;
   - the error envelope becomes a `FuelFailure`;
   - multipart sends `file` as `image/jpeg` with the given filename, plus string fields;
   - the Bearer header from `DioClient` is present.
-- [ ] T021 [P] Local cache test in `test/features/ciro_fuel/data/datasources/fuel_local_data_source_test.dart` (`sqflite_common_ffi`):
+- [x] T021 [P] Local cache test in `test/features/ciro_fuel/data/datasources/fuel_local_data_source_test.dart` (`sqflite_common_ffi`):
   - v1 creates every table and index in data-model §2;
   - each table can be written and read;
   - the change stream emits the table that was written;
@@ -133,25 +133,25 @@ description: "Task list for 027 Ciro Fuel"
   - `fuel_active_session` holds at most one row;
   - `clearAll()` empties every table, deletes `<tmp>/fuel_evidence/`, empties `FuelEvidenceCacheManager` and emits each table once;
   - the stream still delivers events after `clearAll()`.
-- [ ] T022 [P] Units test in `test/features/ciro_fuel/data/models/fuel_units_test.dart`:
+- [x] T022 [P] Units test in `test/features/ciro_fuel/data/models/fuel_units_test.dart`:
   - conversions: 2.33 → 2330 milli-SAR, 104.2 → 10420 halalas, 44.72 → 44720 ml, 60 → 60000 ml;
   - send format: 44720 ml → `"44.72"`, 45000 ml → `"45"`, 10420 halalas → `"104.20"`;
   - `isWholeHalalas(2330)` is true and `isWholeHalalas(2335)` is false;
   - every wire value in data-model §3.1 round-trips, and an unknown value → `null` without throwing.
-- [ ] T023 [P] `CarModel` test in `test/features/ciro_fuel/data/models/car_model_test.dart`, with fixture `test/features/ciro_fuel/data/models/fixtures/car_response.json` (a `CarResponseDto` from contracts §2.1 inside the envelope):
+- [x] T023 [P] `CarModel` test in `test/features/ciro_fuel/data/models/car_model_test.dart`, with fixture `test/features/ciro_fuel/data/models/fixtures/car_response.json` (a `CarResponseDto` from contracts §2.1 inside the envelope):
   - every field is read;
   - `nfcId` null or `""` → `hasTag` false;
   - `tankCapacity` becomes ml, and a missing `fuelType` → `null`;
   - `ownershipCategory` works both absent (before B-17) and present;
   - `canBeFueled` is false for each missing piece;
   - the `DELETE /cars/:id` response parses the same way.
-- [ ] T024 [P] Station and price model test in `test/features/ciro_fuel/data/models/station_and_prices_model_test.dart`, with fixtures `stations_response.json` (§6.1, including an inactive station), `station_response.json` (§6.2, including `data: null`) and `fuel_prices_response.json` (§6.3):
+- [x] T024 [P] Station and price model test in `test/features/ciro_fuel/data/models/station_and_prices_model_test.dart`, with fixtures `stations_response.json` (§6.1, including an inactive station), `station_response.json` (§6.2, including `data: null`) and `fuel_prices_response.json` (§6.3):
   - `coordinates` are read as `[lng, lat]`;
   - `fuelTypes` becomes a set;
   - all five prices become milli-SAR, and `updatedAt` is parsed;
   - a missing price key → that fuel type is absent.
-- [ ] T025 [P] Logout order test in `test/features/auth/presentation/bloc/auth_cubit_fuel_logout_test.dart`. The test builds `AuthCubit` with a mock `FuelLocalDataSource` **passed to its constructor** (not registered in `getIt`). `logOut` calls `AllowanceLocalDataSource.clearAll()`, then `FuelLocalDataSource.clearAll()`, then `AuthLocalDataSource.deleteTokens()`, checked with `verifyInOrder`.
-- [ ] T026 [P] `BackoffPoller` test in `test/core/utils/backoff_poller_test.dart` (`fake_async`):
+- [x] T025 [P] Logout order test in `test/features/auth/presentation/bloc/auth_cubit_fuel_logout_test.dart`. The test builds `AuthCubit` with a mock `FuelLocalDataSource` **passed to its constructor** (not registered in `getIt`). `logOut` calls `AllowanceLocalDataSource.clearAll()`, then `FuelLocalDataSource.clearAll()`, then `AuthLocalDataSource.deleteTokens()`, checked with `verifyInOrder`.
+- [x] T026 [P] `BackoffPoller` test in `test/core/utils/backoff_poller_test.dart` (`fake_async`):
   - delays are 2, 2, 3, 5, 8, 8 s, capped at **8 s** (this leaves up to 2 s for the request, so SC-009's 10 s holds);
   - while not paused, no gap between two polls is longer than 8 s, however long it runs (there is no slow fallback);
   - it stops on a terminal result;
@@ -160,50 +160,50 @@ description: "Task list for 027 Ciro Fuel"
 
 ### Implementation
 
-- [ ] T027 [P] Domain enums in `lib/features/ciro_fuel/domain/entities/fuel_enums.dart` (data-model §3.1), with no wire strings: `FuelType`, `VehicleCategory`, `OwnershipCategory`, `CarRelation`, `SessionStatus`, `RejectionReason`, `PaymentStatus` (weight 0/1/2), `PaymentFailureReason`, `InvitationStatus`, `InvitationDirection`, `TopUpStatus`, `GaugePosition` (num/4), `ScanField`, `ScanFieldState`, `PumpWarning`, `CaptureStep`, `TagAvailability`.
-- [ ] T028 [P] `FuelFailure` (extends `Failure` from `lib/core/error/failures.dart`) and `FuelErrorCode` (every code in data-model §3.6) in `lib/features/ciro_fuel/domain/entities/fuel_failure.dart`.
-- [ ] T029 [P] `Person` and `Car` (with `canBeFueled`, data-model §3.2) in `lib/features/ciro_fuel/domain/entities/person.dart` and `lib/features/ciro_fuel/domain/entities/car.dart`. They import only `equatable`.
-- [ ] T030 [P] `Station` and `FuelPrices` in `lib/features/ciro_fuel/domain/entities/station.dart` and `lib/features/ciro_fuel/domain/entities/fuel_prices.dart`. `halalasFor` returns `null` unless the price is a whole number of halalas.
-- [ ] T031 [P] Unit conversions in `lib/features/ciro_fuel/data/models/fuel_units.dart` and the enum codec in `lib/features/ciro_fuel/data/models/fuel_enum_codec.dart` (R20, data-model §6; an unknown value → `null` plus `debugPrint`). Makes T022 pass.
-- [ ] T032 [P] `CarModel` in `lib/features/ciro_fuel/data/models/car_model.dart`: `fromJson`, `toEntity`, and `toRow` / `fromRow` for `fuel_cars`. Makes T023 pass.
-- [ ] T033 [P] `StationModel` and `FuelPricesModel` in `lib/features/ciro_fuel/data/models/station_model.dart` and `lib/features/ciro_fuel/data/models/fuel_prices_model.dart`, with cache rows. Makes T024 pass.
-- [ ] T034 [P] Backend message constants in `lib/features/ciro_fuel/data/datasources/fuel_error_messages.dart`, copied exactly from contracts/rest-api.md §1 and §11.
-- [ ] T035 `FuelErrorMapper` in `lib/features/ciro_fuel/data/datasources/fuel_error_mapper.dart` (R23):
+- [x] T027 [P] Domain enums in `lib/features/ciro_fuel/domain/entities/fuel_enums.dart` (data-model §3.1), with no wire strings: `FuelType`, `VehicleCategory`, `OwnershipCategory`, `CarRelation`, `SessionStatus`, `RejectionReason`, `PaymentStatus` (weight 0/1/2), `PaymentFailureReason`, `InvitationStatus`, `InvitationDirection`, `TopUpStatus`, `GaugePosition` (num/4), `ScanField`, `ScanFieldState`, `PumpWarning`, `CaptureStep`, `TagAvailability`.
+- [x] T028 [P] `FuelFailure` (extends `Failure` from `lib/core/error/failures.dart`) and `FuelErrorCode` (every code in data-model §3.6) in `lib/features/ciro_fuel/domain/entities/fuel_failure.dart`.
+- [x] T029 [P] `Person` and `Car` (with `canBeFueled`, data-model §3.2) in `lib/features/ciro_fuel/domain/entities/person.dart` and `lib/features/ciro_fuel/domain/entities/car.dart`. They import only `equatable`.
+- [x] T030 [P] `Station` and `FuelPrices` in `lib/features/ciro_fuel/domain/entities/station.dart` and `lib/features/ciro_fuel/domain/entities/fuel_prices.dart`. `halalasFor` returns `null` unless the price is a whole number of halalas.
+- [x] T031 [P] Unit conversions in `lib/features/ciro_fuel/data/models/fuel_units.dart` and the enum codec in `lib/features/ciro_fuel/data/models/fuel_enum_codec.dart` (R20, data-model §6; an unknown value → `null` plus `debugPrint`). Makes T022 pass.
+- [x] T032 [P] `CarModel` in `lib/features/ciro_fuel/data/models/car_model.dart`: `fromJson`, `toEntity`, and `toRow` / `fromRow` for `fuel_cars`. Makes T023 pass.
+- [x] T033 [P] `StationModel` and `FuelPricesModel` in `lib/features/ciro_fuel/data/models/station_model.dart` and `lib/features/ciro_fuel/data/models/fuel_prices_model.dart`, with cache rows. Makes T024 pass.
+- [x] T034 [P] Backend message constants in `lib/features/ciro_fuel/data/datasources/fuel_error_messages.dart`, copied exactly from contracts/rest-api.md §1 and §11.
+- [x] T035 `FuelErrorMapper` in `lib/features/ciro_fuel/data/datasources/fuel_error_mapper.dart` (R23):
   - it reads the B-09 code first, then the status plus the exact message;
   - a `FuelOperation` hint (`start`, `step`, `complete`, `car`, `invitation`, `checkout`, `read`) decides what 404 `Car not found` means;
   - a 404 is never mapped by status alone on start: `FUEL_NO_STATION_NEARBY` → `notAtStation`, and only `Car not found` / `FUEL_CAR_NOT_FOUND` → `tagNotLinked`.
 
   Makes T018 pass.
-- [ ] T036 `FuelApi` (`@lazySingleton`) in `lib/features/ciro_fuel/data/datasources/fuel_api.dart`, built on `DioClient` (`lib/core/network/dio_client.dart`):
+- [x] T036 `FuelApi` (`@lazySingleton`) in `lib/features/ciro_fuel/data/datasources/fuel_api.dart`, built on `DioClient` (`lib/core/network/dio_client.dart`):
   - `get`, `post`, `put`, `patch`, `delete` and `multipart`;
   - unwraps the envelope and copies nested maps with `Map.from`;
   - turns every `DioException` into a `FuelFailure` through `FuelErrorMapper`.
 
   Makes T020 pass.
-- [ ] T037 [P] Evidence image cache (R19):
+- [x] T037 [P] Evidence image cache (R19):
   - `lib/features/ciro_fuel/data/datasources/dio_file_service.dart`: a `flutter_cache_manager` `FileService` on `DioClient`, so the JWT and the 401 refresh apply;
   - `lib/features/ciro_fuel/data/datasources/fuel_evidence_cache_manager.dart` (`@lazySingleton`): `Config('ciroFuelEvidence', stalePeriod: 1 day, maxNrOfCacheObjects: 120)`.
-- [ ] T038 `FuelLocalDataSource` (`@lazySingleton`) in `lib/features/ciro_fuel/data/datasources/fuel_local_data_source.dart`:
+- [x] T038 `FuelLocalDataSource` (`@lazySingleton`) in `lib/features/ciro_fuel/data/datasources/fuel_local_data_source.dart`:
   - `ciro_fuel.db` v1 with the schema in data-model §2;
   - a broadcast `Stream<FuelTable>`, the sync meta table and the single-row active session;
   - `clearAll()` as described in T021.
 
   Needs T001 and T037. Makes T021 pass.
-- [ ] T039 Add logout step 8 to `lib/features/auth/presentation/bloc/auth_cubit.dart` with **constructor injection** (constitution II):
+- [x] T039 Add logout step 8 to `lib/features/auth/presentation/bloc/auth_cubit.dart` with **constructor injection** (constitution II):
   - add a `FuelLocalDataSource` constructor parameter, stored in a private final field; `injectable` supplies it, so regenerate `lib/core/di/injection.config.dart`;
   - in `logOut`, call `await _fuelLocalDataSource.clearAll()` right after `AllowanceLocalDataSource.clearAll()` and before `deleteTokens()`, with `debugPrint('[AuthCubit] fuel cache cleared')`;
   - don't use `getIt<FuelLocalDataSource>()`. The existing `getIt` calls in `AuthCubit` are outside this feature and stay as they are;
   - update every place that constructs `AuthCubit` by hand, including the test helpers under `test/features/auth/` (`mocks.dart`).
 
   Makes T025 pass.
-- [ ] T040 [P] `BackoffPoller` in `lib/core/utils/backoff_poller.dart` (R21): delays 2, 2, 3, 5, 8 s, then 8 s, with no slow fallback. Its owner calls `pause()` when the app goes to the background and `resume()` when it comes back. Makes T026 pass.
-- [ ] T041 [P] Shared widgets in `lib/features/ciro_fuel/presentation/widgets/`:
+- [x] T040 [P] `BackoffPoller` in `lib/core/utils/backoff_poller.dart` (R21): delays 2, 2, 3, 5, 8 s, then 8 s, with no slow fallback. Its owner calls `pause()` when the app goes to the background and `resume()` when it comes back. Makes T026 pass.
+- [x] T041 [P] Shared widgets in `lib/features/ciro_fuel/presentation/widgets/`:
   - `fuel_error_text.dart`: `FuelErrorCode` → `'fuel.errors.<code>'.tr()`, never raw text;
   - `flow_header.dart`: title, step label, Close and Back (design/screens.md §3);
   - `info_row.dart`;
   - `car_photo.dart`: `UrlUtils.resolveMediaUrl` + `CachedNetworkImage`, falling back to `Icons.directions_car_outlined`.
-- [ ] T042 [P] Add a `fuel.errors.*` key for every `FuelErrorCode` to `assets/translations/en.json` and `assets/translations/ar.json`.
-- [ ] T043 Regenerate `lib/core/di/injection.config.dart`, then run `flutter analyze` and `flutter test test/features/ciro_fuel test/core test/features/auth`.
+- [x] T042 [P] Add a `fuel.errors.*` key for every `FuelErrorCode` to `assets/translations/en.json` and `assets/translations/ar.json`.
+- [x] T043 Regenerate `lib/core/di/injection.config.dart`, then run `flutter analyze` and `flutter test test/features/ciro_fuel test/core test/features/auth`.
 
 **Checkpoint**: the foundation is ready. The backend phase for US1 and the smart camera part of US1 can start in parallel.
 
@@ -217,35 +217,35 @@ description: "Task list for 027 Ciro Fuel"
 
 ### Tests
 
-- [ ] T044 [P] [US1] Check F6 first. Run the quickstart §2.4 curl against `GET /payment-verification/:id/images/pump` and record whether it returns JSON or JPEG under F6 in `specs/027-ciro-fuel/research.md`.
-- [ ] T045 [P] [US1] Add B-01, B-02 and B-13 cases to `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.service.spec.ts`:
+- [x] T044 [P] [US1] Check F6 first. Run the quickstart §2.4 curl against `GET /payment-verification/:id/images/pump` and record whether it returns JSON or JPEG under F6 in `specs/027-ciro-fuel/research.md`.
+- [x] T045 [P] [US1] Add B-01, B-02 and B-13 cases to `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.service.spec.ts`:
   - dashboard-before stores `odometerBeforeKm`, `distanceToEmptyBeforeKm`, `dashboardQrValue` and `ocrRawBefore`;
   - it sets `dashboardQrMatchesCar` (prefix `ciro-fuel:car:` removed, compared case-insensitively) and never rejects on a mismatch;
   - dashboard-after stores the after fields, and pump-reading stores `ocrRawPump`;
   - the response's `readings` never contains `ocrRaw`;
   - `fuelTransaction` is present after complete and on `GET :id`, and absent before;
   - `findActiveForDriver` returns the caller's open session, or `null` once the TTL has passed.
-- [ ] T046 [P] [US1] Add validation cases to `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.controller.spec.ts`:
+- [x] T046 [P] [US1] Add validation cases to `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.controller.spec.ts`:
   - `odometerKm`: integer, 0–1,999,999;
   - `distanceToEmptyKm`: 0–1,500;
   - `dashboardQrValue`: at most 256 characters; `ocrRaw`: at most 4,000;
   - anything out of range → 400;
   - `GET /payment-verification/active` is routed before `/:id`.
-- [ ] T047 [P] [US1] Create `../ciro-app-backend-local/src/common/interceptors/global-response.interceptor.spec.ts`. `StreamableFile` and `Buffer` pass through untouched, and plain objects are still wrapped in `{success, message, data}`.
-- [ ] T048 [US1] B-09 code tests. Not parallel: run after T045 and T049, which edit the same spec files.
+- [x] T047 [P] [US1] Create `../ciro-app-backend-local/src/common/interceptors/global-response.interceptor.spec.ts`. `StreamableFile` and `Buffer` pass through untouched, and plain objects are still wrapped in `{success, message, data}`.
+- [x] T048 [US1] B-09 code tests. Not parallel: run after T045 and T049, which edit the same spec files.
   - in `../ciro-app-backend-local/src/common/filters/global-exception.filter.spec.ts`, an `HttpException` with `{error: 'FUEL_*', message}` keeps its `error`;
   - in `payment-verifications.service.spec.ts`, `stations/stations.service.spec.ts` and `cars/cars.service.spec.ts` (all under `../ciro-app-backend-local/src/modules/ciro-fuel/`), each exception in contracts §11 carries its `FUEL_*` code.
-- [ ] T049 [P] [US1] B-10 tests in `../ciro-app-backend-local/src/modules/ciro-fuel/stations/stations.service.spec.ts`:
+- [x] T049 [P] [US1] B-10 tests in `../ciro-app-backend-local/src/modules/ciro-fuel/stations/stations.service.spec.ts`:
   - the nearest **active** station within `CIRO_FUEL_STATION_RADIUS_M` (default 75) wins over a nearer inactive one;
   - none within the radius → 404 `FUEL_NO_STATION_NEARBY`;
   - only inactive stations within the radius → 409 `FUEL_STATION_INACTIVE`.
 
   Also, in `cars/cars.service.spec.ts`, the `nfcId` lookup trims and upper-cases.
-- [ ] T050 [P] [US1] B-12 tests in `../ciro-app-backend-local/src/modules/ciro-fuel/ciro-fuel-transactions/ciro-fuel-payments.service.spec.ts`:
+- [x] T050 [P] [US1] B-12 tests in `../ciro-app-backend-local/src/modules/ciro-fuel/ciro-fuel-transactions/ciro-fuel-payments.service.spec.ts`:
   - `InsufficientFuelWalletBalanceException` → `failed` with `failureReason: insufficient_balance`;
   - any other transfer error → `transfer_error`;
   - the mapper returns `failureReason`.
-- [ ] T051 [US1] Create the e2e suite `../ciro-app-backend-local/test/ciro-fuel.e2e-spec.ts`, using `test/helpers/replset.ts` and `test/helpers/users.ts`. It covers:
+- [x] T051 [US1] Create the e2e suite `../ciro-app-backend-local/test/ciro-fuel.e2e-spec.ts`, using `test/helpers/replset.ts` and `test/helpers/users.ts`. It covers:
   - start → three steps → complete → `accepted` with `fuelTransaction`;
   - each of the five rejection reasons;
   - 410 after the TTL;
@@ -256,33 +256,33 @@ description: "Task list for 027 Ciro Fuel"
 
 ### Implementation
 
-- [ ] T052 [P] [US1] B-01 DTOs in `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/dto/`:
+- [x] T052 [P] [US1] B-01 DTOs in `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/dto/`:
   - create `create-dashboard-before.dto.ts` with optional `odometerKm`, `distanceToEmptyKm`, `dashboardQrValue` and `ocrRaw` (`@Type(() => Number)` on the numbers);
   - add `odometerKm`, `distanceToEmptyKm` and `ocrRaw` to `create-dashboard-after.dto.ts`;
   - add `ocrRaw` to `create-pump-reading.dto.ts`.
-- [ ] T053 [P] [US1] B-01 schema: add `odometerBeforeKm`, `distanceToEmptyBeforeKm`, `dashboardQrValue`, `dashboardQrMatchesCar`, `ocrRawBefore`, `odometerAfterKm`, `distanceToEmptyAfterKm`, `ocrRawAfter` and `ocrRawPump` to `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/schemas/payment-verification.schema.ts` (data-model §1.1).
-- [ ] T054 [US1] B-01 handling:
+- [x] T053 [P] [US1] B-01 schema: add `odometerBeforeKm`, `distanceToEmptyBeforeKm`, `dashboardQrValue`, `dashboardQrMatchesCar`, `ocrRawBefore`, `odometerAfterKm`, `distanceToEmptyAfterKm`, `ocrRawAfter` and `ocrRawPump` to `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/schemas/payment-verification.schema.ts` (data-model §1.1).
+- [x] T054 [US1] B-01 handling:
   - bind `CreateDashboardBeforeDto` on `POST :id/dashboard-before` in `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.controller.ts`;
   - in `payment-verifications.service.ts`, store each step's fields and compute `dashboardQrMatchesCar`.
-- [ ] T055 [US1] B-01 and B-02 response:
+- [x] T055 [US1] B-01 and B-02 response:
   - add `readings {before, after}` (never `ocrRaw`) and `fuelTransaction {id, status, failureReason, amountPaid}` to `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/interface/payment-verification-response.dto.ts` and `mapper/payment-verification.mapper.ts`;
   - add `findByPaymentVerification` to `../ciro-app-backend-local/src/modules/ciro-fuel/ciro-fuel-transactions/ciro-fuel-transactions.repository.ts`;
   - use it from `payment-verifications.service.ts` on `GET :id` and on complete, and wire it in `payment-verifications.module.ts`.
-- [ ] T056 [P] [US1] B-04: pass `StreamableFile` and `Buffer` through untouched in `../ciro-app-backend-local/src/common/interceptors/global-response.interceptor.ts`.
-- [ ] T057 [P] [US1] B-04: in `../ciro-app-backend-local/src/modules/ciro-fuel/cars/cars.controller.ts`, rename `GET /cars/:qrCode` to `GET /cars/by-tag/:nfcId` behind `AdminKeyGuard` (`src/common/guards/admin-key.guard.ts`), so `GET /cars/:id` can be reached. Update `cars.controller.spec.ts`.
-- [ ] T058 [US1] B-09:
+- [x] T056 [P] [US1] B-04: pass `StreamableFile` and `Buffer` through untouched in `../ciro-app-backend-local/src/common/interceptors/global-response.interceptor.ts`.
+- [x] T057 [P] [US1] B-04: in `../ciro-app-backend-local/src/modules/ciro-fuel/cars/cars.controller.ts`, rename `GET /cars/:qrCode` to `GET /cars/by-tag/:nfcId` behind `AdminKeyGuard` (`src/common/guards/admin-key.guard.ts`), so `GET /cars/:id` can be reached. Update `cars.controller.spec.ts`.
+- [x] T058 [US1] B-09:
   - create `../ciro-app-backend-local/src/modules/ciro-fuel/fuel-error-codes.ts` with the `FUEL_*` constants from contracts §11;
   - throw them as `error` in `payment-verifications/payment-verifications.service.ts`, `payment-verifications/guards/payment-verification-stage.guard.ts`, `stations/stations.service.ts` and `cars/cars.service.ts` (`findActiveByNfcId`).
-- [ ] T059 [US1] B-10:
+- [x] T059 [US1] B-10:
   - find the nearest active station within `CIRO_FUEL_STATION_RADIUS_M` (`$nearSphere` + `isActive: true`) in `../ciro-app-backend-local/src/modules/ciro-fuel/stations/stations.repository.ts` and `stations.service.ts`;
   - add `CIRO_FUEL_STATION_RADIUS_M=75` to `../ciro-app-backend-local/.env.example`;
   - trim and upper-case `nfcId` on lookup in `cars/cars.service.ts` and on admin write in `cars/dto/admin-update-car.dto.ts`.
-- [ ] T060 [P] [US1] B-12:
+- [x] T060 [P] [US1] B-12:
   - create `../ciro-app-backend-local/src/modules/ciro-fuel/ciro-fuel-transactions/enum/payment-failure-reason.enum.ts`;
   - add `failureReason` to `schemas/ciro-fuel-transaction.schema.ts`, `interface/ciro-fuel-transaction-response.dto.ts` and `mapper/ciro-fuel-transaction.mapper.ts`;
   - set it in `ciro-fuel-payments.service.ts` wherever a transaction is marked `failed`.
-- [ ] T061 [US1] B-13: add `GET /payment-verification/active` (declared before `:id`) to `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.controller.ts`, and `findActiveForDriver` to `payment-verifications.service.ts` and `payment-verifications.repository.ts`.
-- [ ] T062 [US1] Backend US1 exit:
+- [x] T061 [US1] B-13: add `GET /payment-verification/active` (declared before `:id`) to `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.controller.ts`, and `findActiveForDriver` to `payment-verifications.service.ts` and `payment-verifications.repository.ts`.
+- [x] T062 [US1] Backend US1 exit:
   - `npm test` and `npm run test:e2e` pass in `../ciro-app-backend-local`, including `test/ciro-fuel.e2e-spec.ts`;
   - the quickstart §2.3 curl script returns `accepted` with `fuelTransaction`;
   - `unitPrice=2.18` gives `unit-price-mismatch`;

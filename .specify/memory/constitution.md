@@ -1,5 +1,15 @@
 <!--
 Sync Impact Report:
+- Version change: 1.5.0 → 1.6.0 (MINOR: V-A gains one logout step; no existing code becomes
+  non-compliant because Ciro Fuel's cache does not exist yet)
+- Modified principles:
+  - V-A. Global Logout Sequence: 8 → 9 steps. Added FuelLocalDataSource.clearAll() after
+    AllowanceLocalDataSource.clearAll() and before AuthLocalDataSource.deleteTokens(). Step 8 MUST
+    NOT close the data source's streams. Implements 027-ciro-fuel (research R18).
+- Templates and docs:
+  - ✅ updated: speckit-constitution.md (§1 Lifecycle step 4)
+  - ✅ checked, no change needed: .specify/templates/plan-template.md (Constitution Check V does
+    not list the individual logout steps)
 - Version change: 1.4.0 → 1.5.0 (MINOR: an existing rule now covers one more kind of write;
   no existing code becomes non-compliant, because no such writes exist yet)
 - Modified principles:
@@ -217,7 +227,8 @@ flight per device at any time.
 5. WatchSessionService.revokeAndClear()   ← revokes the watch session + clears the watch
 6. ChatLocalDataSource.clearAllData()
 7. AllowanceLocalDataSource.clearAll()    ← empties the allowance cache
-8. AuthLocalDataSource.deleteTokens()
+8. FuelLocalDataSource.clearAll()         ← empties the Ciro Fuel cache and evidence files
+9. AuthLocalDataSource.deleteTokens()
 ```
 
 Deviating from this order risks race conditions (e.g. push arriving after token cleared).
@@ -227,8 +238,8 @@ Deviating from this order risks race conditions (e.g. push arriving after token 
   let logout continue. On platforms without a watch (Android) it does nothing.
   *Rationale*: the watch holds its own refresh token, and only a server-side revoke ends it
   when the watch is off or out of range.
-- **Step 7** MUST NOT close the data source's streams. The data source is a singleton that
-  the next login in the same process reuses. Cubits that follow the cache reset themselves
+- **Steps 7 and 8** MUST NOT close the data source's streams. The data source is a singleton
+  that the next login in the same process reuses. Cubits that follow the cache reset themselves
   when it emits empty values, so they need no extra step here.
 
 #### V-B. Push Notification Teardown
@@ -346,4 +357,4 @@ This Constitution supersedes all other practices. Amendments require:
 
 All PRs and reviews MUST include a Constitution Check (see `plan-template.md`).
 
-**Version**: 1.5.0 | **Ratified**: 2026-04-23 | **Last Amended**: 2026-12-06
+**Version**: 1.6.0 | **Ratified**: 2026-04-23 | **Last Amended**: 2026-12-06

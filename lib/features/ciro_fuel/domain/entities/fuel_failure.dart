@@ -1,0 +1,42 @@
+import '../../../../core/error/failures.dart';
+
+enum FuelErrorCode {
+  offline,
+  tagNotLinked,
+  notAtStation,
+  stationInactive,
+  notDriverOfCar,
+  carIncomplete,
+  carBusy,
+  sessionExpired,
+  stepOutOfOrder,
+  imageRejected,
+  tankLevelTooHigh,
+  pricesUnavailable,
+  plateTaken,
+  inviteExists,
+  invalidInput,
+  notFound,
+  forbidden,
+  checkoutEmailRequired,
+  checkoutProfileIncomplete,
+  checkoutUncertain,
+  checkoutUnavailable,
+  unknown,
+}
+
+/// A failed Ciro Fuel call. Presentation shows `fuel.errors.<code.name>`;
+/// [message] is for logs only (FR-008).
+class FuelFailure extends Failure {
+  const FuelFailure(this.code, {String message = '', this.statusCode, this.paymentId})
+      : super(message);
+
+  final FuelErrorCode code;
+  final int? statusCode;
+
+  /// Set on `checkoutUncertain` / `checkoutUnavailable` so the app can poll.
+  final String? paymentId;
+
+  @override
+  List<Object?> get props => [message, code, statusCode, paymentId];
+}

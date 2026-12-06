@@ -17,6 +17,7 @@ import '../../../call_recording/presentation/bloc/call_recording_cubit.dart';
 import '../../../chat/data/datasources/chat_local_data_source.dart';
 import '../../../family_allowance/data/datasources/allowance_local_data_source.dart';
 import '../../../family_allowance/data/realtime/allowance_realtime_sync.dart';
+import '../../../ciro_fuel/data/datasources/fuel_local_data_source.dart';
 import '../../../reels/presentation/bloc/reels_feed_bloc.dart';
 import '../../../reels/presentation/bloc/reels_interaction_cubit.dart';
 import '../../../../core/network/socket_service.dart';
@@ -33,8 +34,9 @@ part 'auth_state.dart';
 class AuthCubit extends Cubit<AuthState> {
   final AuthRepository _repository;
   final AuthLocalDataSource _localDataSource;
+  final FuelLocalDataSource _fuelLocalDataSource;
 
-  AuthCubit(this._repository, this._localDataSource)
+  AuthCubit(this._repository, this._localDataSource, this._fuelLocalDataSource)
     : super(const AuthInitial());
 
   Future<bool> verifyAuthStatus() async {
@@ -202,6 +204,10 @@ class AuthCubit extends Cubit<AuthState> {
       // V-A step 7 (constitution 1.4.0): empties the allowance cache and
       // pushes empty values to its streams, which resets FamilyRoleCubit.
       await getIt<AllowanceLocalDataSource>().clearAll();
+      // V-A step 8 (constitution 1.6.0): empties the Ciro Fuel cache, the
+      // evidence images and the temp evidence files. Streams stay open.
+      await _fuelLocalDataSource.clearAll();
+      debugPrint('[AuthCubit] fuel cache cleared');
 
       // 4. Clear Secure Storage Credentials
       final result = await _repository.logout();

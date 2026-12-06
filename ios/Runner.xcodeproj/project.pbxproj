@@ -24,6 +24,7 @@
 		4A878928227B3A10F33DC7A6 /* CiroTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0406A4B5F413D66F8A16659 /* CiroTheme.swift */; };
 		4A87D055F5FF98C9CC7DF89A /* AllowanceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F976ABAFD3C6560603BFF75 /* AllowanceModels.swift */; };
 		5703F6CE0FF27D06A3512E62 /* WatchSessionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52AE63624F52264005C4A485 /* WatchSessionBridge.swift */; };
+		59FBA77E9FD2D36AEA89252C /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = AF4191028814BFA9D27E5190 /* InfoPlist.strings */; };
 		610DED36422BE46C431F6A4A /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86C12BAD617C02361C38AA0A /* SnapshotStore.swift */; };
 		6C31B8E92FC4998700B4588D /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C31B8E82FC4998700B4588D /* ReplayKit.framework */; };
 		6C31B8F32FC4998800B4588D /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C31B8E82FC4998700B4588D /* ReplayKit.framework */; };
@@ -207,10 +208,11 @@
 		CBC3252D10B585A0D075C061 /* Watch.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Watch.xcconfig; sourceTree = "<group>"; };
 		D789800AF187E65364A1623B /* RequestMoreFlow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RequestMoreFlow.swift; sourceTree = "<group>"; };
 		D989B8A5DF35F472D15183A6 /* AllowanceModelsDecodingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllowanceModelsDecodingTests.swift; sourceTree = "<group>"; };
-		E1A837F5574A6D429D8DE556 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; path = README.md; sourceTree = "<group>"; };
+		E1A837F5574A6D429D8DE556 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		ECAC7F16DE70DA96343DE04A /* APIAllowanceService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = APIAllowanceService.swift; sourceTree = "<group>"; };
 		F0406A4B5F413D66F8A16659 /* CiroTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CiroTheme.swift; sourceTree = "<group>"; };
 		F893B8B0386BF9D58AAB8B39 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FEBF19831C370ED5EA907938 /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -335,7 +337,6 @@
 				F893B8B0386BF9D58AAB8B39 /* Info.plist */,
 				35877FE61D46EAF6BED8ED72 /* CiroComplication.entitlements */,
 			);
-			name = Complication;
 			path = Complication;
 			sourceTree = "<group>";
 		};
@@ -345,7 +346,6 @@
 				C6AB5EA7E4779D18C9110D79 /* KeychainTokenStore.swift */,
 				59E214A5E174D6E1FFBD964B /* PhoneSessionReceiver.swift */,
 			);
-			name = Auth;
 			path = Auth;
 			sourceTree = "<group>";
 		};
@@ -373,7 +373,6 @@
 				E9726A3EC0F34AB49EF53E33 /* Push */,
 				CD6FD0D89E0347A0F5B0D381 /* Views */,
 			);
-			name = App;
 			path = App;
 			sourceTree = "<group>";
 		};
@@ -390,7 +389,6 @@
 			children = (
 				CBC3252D10B585A0D075C061 /* Watch.xcconfig */,
 			);
-			name = Config;
 			path = Config;
 			sourceTree = "<group>";
 		};
@@ -401,7 +399,6 @@
 				397DD610AE1B2FEB4ACB954B /* APIClient.swift */,
 				CA83532FEB4DBF1C611F4099 /* TokenRefresher.swift */,
 			);
-			name = Networking;
 			path = Networking;
 			sourceTree = "<group>";
 		};
@@ -410,7 +407,6 @@
 			children = (
 				6ABB8B5EEB2498217C69E34E /* Localizable.strings */,
 			);
-			name = Resources;
 			path = Resources;
 			sourceTree = "<group>";
 		};
@@ -482,6 +478,7 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				52AE63624F52264005C4A485 /* WatchSessionBridge.swift */,
 				B92E60A72B467C565FC39AE6 /* NotificationActionBridge.swift */,
+				AF4191028814BFA9D27E5190 /* InfoPlist.strings */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -494,7 +491,6 @@
 				1ED43B66F5F714147B37C505 /* SignedOutView.swift */,
 				8026ED3456CA5F3EA45B3EFF /* TransactionsView.swift */,
 			);
-			name = Views;
 			path = Views;
 			sourceTree = "<group>";
 		};
@@ -505,7 +501,6 @@
 				F0406A4B5F413D66F8A16659 /* CiroTheme.swift */,
 				86C12BAD617C02361C38AA0A /* SnapshotStore.swift */,
 			);
-			name = Shared;
 			path = Shared;
 			sourceTree = "<group>";
 		};
@@ -522,7 +517,6 @@
 			children = (
 				6FFA305F4F4B062D910FE4CB /* WatchAppDelegate.swift */,
 			);
-			name = Push;
 			path = Push;
 			sourceTree = "<group>";
 		};
@@ -539,7 +533,6 @@
 				E1A837F5574A6D429D8DE556 /* README.md */,
 				8A1992C11DA30F1BC9B5CC45 /* Resources */,
 			);
-			name = CiroWatch;
 			path = CiroWatch;
 			sourceTree = "<group>";
 		};
@@ -550,7 +543,6 @@
 				10665847FD3FE22B0DADCE86 /* MoneyFormattingTests.swift */,
 				31A4DF378F313A9BC601F0F8 /* TokenRefresherTests.swift */,
 			);
-			name = Tests;
 			path = Tests;
 			sourceTree = "<group>";
 		};
@@ -803,6 +795,7 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				950DD400BF827F8E31700AAF /* GoogleService-Info.plist in Resources */,
+				59FBA77E9FD2D36AEA89252C /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1068,6 +1061,14 @@
 			name = LaunchScreen.storyboard;
 			sourceTree = "<group>";
 		};
+		AF4191028814BFA9D27E5190 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				FEBF19831C370ED5EA907938 /* ar */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
@@ -1134,7 +1135,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.5;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;
@@ -1724,7 +1725,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.5;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -1775,7 +1776,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.5;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;

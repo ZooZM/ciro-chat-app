@@ -9,6 +9,7 @@ import 'package:ciro_chat_app/features/auth/presentation/bloc/auth_cubit.dart';
 import 'package:ciro_chat_app/features/call_recording/presentation/bloc/call_recording_cubit.dart';
 import 'package:ciro_chat_app/features/chat/data/datasources/chat_local_data_source.dart';
 import 'package:ciro_chat_app/features/chat/presentation/bloc/chat_cubit.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/data/datasources/fuel_local_data_source.dart';
 import 'package:ciro_chat_app/features/family_allowance/data/datasources/allowance_local_data_source.dart';
 import 'package:ciro_chat_app/features/family_allowance/data/realtime/allowance_realtime_sync.dart';
 import 'package:ciro_chat_app/features/map/presentation/bloc/map_cubit.dart';
@@ -49,6 +50,8 @@ class MockChatLocal extends Mock implements ChatLocalDataSource {}
 
 class MockAllowanceLocal extends Mock implements AllowanceLocalDataSource {}
 
+class MockFuelLocal extends Mock implements FuelLocalDataSource {}
+
 /// 026 (constitution 1.4.0, V-A): the logout teardown order, step by step.
 /// The wider auth_cubit_test.dart fails for reasons that predate this feature
 /// (its getIt registrations are incomplete), so this test registers exactly
@@ -71,11 +74,14 @@ void main() {
   late MockSocket socket;
   late MockSync sync;
   late MockActions actions;
+  late MockFuelLocal fuelLocal;
 
   setUp(() {
     log.clear();
     repo = MockRepo();
-    cubit = AuthCubit(repo, MockLocal());
+    fuelLocal = MockFuelLocal();
+    when(() => fuelLocal.clearAll()).thenAnswer((_) async => log.add('7b FuelLocalDataSource.clearAll'));
+    cubit = AuthCubit(repo, MockLocal(), fuelLocal);
 
     final recording = register<CallRecordingCubit>(MockRecording());
     when(() => (recording as MockRecording).state).thenReturn(const RecordingIdle());

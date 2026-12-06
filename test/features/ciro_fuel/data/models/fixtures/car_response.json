@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "message": "Request successful",
+  "data": {
+    "id": "665f1c2ab1c2d3e4f5a6b7c8",
+    "model": "Camry",
+    "brand": "Toyota",
+    "licensePlate": "ABC1234",
+    "vehicleCategory": "sedan",
+    "fuelType": "gasoline_95",
+    "lifeTimeKilometers": 152000,
+    "tankCapacity": 60,
+    "image": "/uploads/chat/camry.jpg",
+    "isActive": true,
+    "driverIds": ["u-driver-1"],
+    "ownerId": "u-owner-1",
+    "isGpsEnabled": false,
+    "gpsId": null,
+    "nfcId": "04A2B3C4D5E6F7",
+    "createdAt": "2026-11-01T10:00:00.000Z",
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  }
+}

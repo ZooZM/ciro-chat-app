@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "message": "Request successful",
+  "data": {
+    "id": "fuel_prices",
+    "gasoline_91": 2.18,
+    "gasoline_95": 2.33,
+    "gasoline_98": 2.7,
+    "diesel": 1.66,
+    "kerosene": 1.04,
+    "createdAt": "2026-10-01T00:00:00.000Z",
+    "updatedAt": "2026-12-05T08:30:00.000Z"
+  }
+}

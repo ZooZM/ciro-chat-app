@@ -15,7 +15,7 @@
 1. On app start, `AuthCubit.verifyAuthStatus()` calls `_repository.checkAuthStatus()` — this is **local-only** (reads secure storage; makes no network call).
 2. If authenticated, reads the stored access token and calls `SocketService.connect(token)`.
 3. On successful OTP verification (`verifyOtp`), tokens are extracted from the server response and stored via `saveTokens`. Socket is then connected.
-4. On logout (`AuthCubit.logOut`): `ChatCubit.reset()` → `CallCubit.reset()` → `SocketService.disconnect()` → `PushNotificationService.dispose()` → `WatchSessionService.revokeAndClear()` → `ChatLocalDataSource.clearAllData()` → `AllowanceLocalDataSource.clearAll()` → `_repository.logout()`. This order is mandatory (constitution V-A, v1.4.0).
+4. On logout (`AuthCubit.logOut`): `ChatCubit.reset()` → `CallCubit.reset()` → `SocketService.disconnect()` → `PushNotificationService.dispose()` → `WatchSessionService.revokeAndClear()` → `ChatLocalDataSource.clearAllData()` → `AllowanceLocalDataSource.clearAll()` → `FuelLocalDataSource.clearAll()` → `_repository.logout()`. This order is mandatory (constitution V-A, v1.6.0).
    - `revokeAndClear()` needs the still-stored access token, so it runs before the tokens are deleted. It is best-effort: 3 s timeout, errors logged, logout continues. It does nothing on Android.
    - `clearAll()` empties the allowance cache and emits empty values. **DO NOT** close its streams: the singleton is reused by the next login.
 

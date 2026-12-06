@@ -12,6 +12,7 @@ import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../../family_allowance/presentation/widgets/children_section.dart';
 import '../../../family_allowance/presentation/widgets/parent_balance_card.dart';
 import '../../../family_allowance/presentation/widgets/dev_tools_tap_target.dart';
+import '../../../ciro_fuel/presentation/widgets/fuel_entry_tile.dart';
 
 class WalletHomeScreen extends StatefulWidget {
   const WalletHomeScreen({super.key});
@@ -108,6 +109,13 @@ class _WalletHomeScreenState extends State<WalletHomeScreen> with WidgetsBinding
                     ),
                   ],
                 ),
+              ),
+            ),
+            // 027 FR-001: Ciro Fuel entry.
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: FuelEntryTile(),
               ),
             ),
             // 026: parent / not-yet-linked users manage children here (FR-076).
