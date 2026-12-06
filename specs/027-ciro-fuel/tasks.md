@@ -984,13 +984,13 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 **Purpose**: B-16, the populated transaction detail, and the owner's read access to sessions and evidence. **Blocking for US4.** B-04 was done in Phase 3.
 
-- [ ] T205 [P] [US4] Tests:
+- [x] T205 [P] [US4] Tests:
   - `../ciro-app-backend-local/src/modules/ciro-fuel/ciro-fuel-transactions/ciro-fuel-transactions.service.spec.ts`: the detail has the car summary, driver, station `{id, name, address}`, `unitPrice`, `readings`, the skipped and owner-entered flags, and the evidence booleans;
   - `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.service.spec.ts`: the car owner (`carOwnerIdSnapshot`) can read the session and its images; other users get 404.
-- [ ] T206 [US4] B-16:
+- [x] T206 [US4] B-16:
   - populate `GET /ciro-fuel-transactions/:id` in `../ciro-app-backend-local/src/modules/ciro-fuel/ciro-fuel-transactions/ciro-fuel-transactions.controller.ts`, `ciro-fuel-transactions.service.ts`, `interface/ciro-fuel-transaction-response.dto.ts` (a detail DTO) and `mapper/ciro-fuel-transaction.mapper.ts`;
   - let the owner read sessions through `findByIdForDriverOrOwner` in `../ciro-app-backend-local/src/modules/ciro-fuel/payment-verifications/payment-verifications.service.ts`, used by `GET :id` and `GET :id/images/:type` in the controller.
-- [ ] T207 [US4] Backend US4 exit: an e2e case in `../ciro-app-backend-local/test/ciro-fuel.e2e-spec.ts` where the owner reads a driver's evidence images (JPEG) and the populated detail.
+- [x] T207 [US4] Backend US4 exit: an e2e case in `../ciro-app-backend-local/test/ciro-fuel.e2e-spec.ts` where the owner reads a driver's evidence images (JPEG) and the populated detail.
 
 ---
 
