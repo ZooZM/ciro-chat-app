@@ -14,13 +14,15 @@ This file is updated after every phase. Sections: **Done**, **Skipped / needs yo
 
 - Phase 4 simulator walkthrough (`screenshots/phase-4/`, English): fuel home with the resume banner (B-13), fuel-to-ask with the published price, the close dialog, the pump camera with no camera on the simulator (error view), the accepted result "Waiting to pay" → "Paid" updating on its own, payment failed with "the owner's wallet didn't have enough money", and a rejected session with both reasons. The data was seeded straight into a local Mongo (car, station, prices, one session per scenario). The camera steps, the NFC tap and the QR scan cannot run on the simulator, so they are on the real-device list. I did not take Arabic simulator screenshots (changing language there needs a restart); Arabic is covered by the widget tests for every screen.
 
+- Phase 5 (backend US2, T159–T164, branch `feat/027-ciro-fuel` in `../ciro-app-backend-local`): B-03 `JwtAuthGuard` on every fuel route, `@Self` guard for `:ownerId` / body `owner`, record guards (car owner or drivers, ownership, owner-driver, invitation parties, transaction parties), `AdminKeyGuard` on station writes, `PUT /fuel-prices` and `PUT /cars/admin/:id`. B-17 `ownershipCategory` (default `private`). B-18 `plateKey` (Arabic letters and digits folded to Latin/ASCII, unique, `FUEL_PLATE_TAKEN` 409), `tankCapacity` ≥ 1, soft delete (`deletedAt`, `isActive:false`, hidden from lists, plate freed, still readable by id for history), delete refused during an open session (`FUEL_CAR_SESSION_ACTIVE`), startup backfill of `plateKey` and drop of the old unique `licensePlate_1` index. 761 unit tests (guards spec checks that every route has a JWT or admin-key guard) and 167 e2e tests pass; the fuel e2e gained 401 / 403 / admin-key / duplicate-plate / delete-guard cases. No screens, so no screenshots.
+
 ## Skipped / needs your decision
 - T005 portal step: enabling "NFC Tag Reading" on the App ID and refreshing the provisioning profiles is manual.
 - iOS floor raised 14.0 → 15.5 (plan Risk #2 sign-off). Done because ML Kit cannot build below it. Revert in `ios/Podfile` + `project.pbxproj` if you decide otherwise.
 
 ## Failing tests
 - App: `test/features/auth/presentation/bloc/auth_cubit_test.dart` (3 tests: verifyAuthStatus, submitOtp, logOut) failed before this feature. The older test says so itself. They need `CallRecordingCubit` registered in `getIt`.
-- Backend: 5 `src/modules/translation/**` suites fail to load (`Cannot find module 'src/modules/transactions/schema/transaction.schema'`). Not related to this feature.
+- Backend: 5 `src/modules/translation/**` suites fail to load, and `test/app.e2e-spec.ts` for the same reason (`Cannot find module 'src/modules/transactions/schema/transaction.schema'`). Not related to this feature.
 
 ## Check on a real device
 - **T067** Rotation rule (landscape buffer → `sensorOrientation`, iOS pre-rotates BGRA crops): confirm the odometer reads upright on one Android and one iPhone.
@@ -33,6 +35,7 @@ This file is updated after every phase. Sections: **Done**, **Skipped / needs yo
 - **Steps**: real pump display and dashboard reads; the evidence photo upload (multipart, ≤ 1,600 px JPEG) against a deployed backend with B-01.
 - **Result**: the payment chip moves pending → processing → completed on its own on a phone with B-02 deployed; backgrounding the app stops the polls and coming back polls at once; a rejected session and a payment failed with `insufficient_balance` show the right text in en and ar.
 - **T158**: quickstart §4 steps 1–12 on a device against the Phase 3 backend, and the SC-001 / SC-008 / SC-009 / SC-011 measurements.
+- **Phase 5 deploy note**: B-18 drops the old unique index `licensePlate_1` and back-fills `plateKey` when the backend starts. Check on staging that no two existing cars fold to the same plate (the backfill logs a warning and skips the later one). Old cars without `ownershipCategory` read as `private`.
 - (the list grows with each phase)
 
 ## Notes

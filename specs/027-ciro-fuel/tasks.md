@@ -777,27 +777,27 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 **Purpose**: B-03 (auth and ownership on every fuel route), B-17 (ownership category on the car) and B-18 (plate key, duplicate 409, tank ≥ 1, delete guard and soft delete). The app already sends the Bearer token and matching ids, so B-03 needs no app change.
 
-- [ ] T159 [P] [US2] B-03 tests in `../ciro-app-backend-local/src/modules/ciro-fuel/{cars/cars,car-ownerships/car-ownerships,owner-drivers/owner-drivers,driver-invitations/driver-invitations,ciro-fuel-transactions/ciro-fuel-transactions,stations/stations,fuel-prices/fuel-prices}.controller.spec.ts`:
+- [x] T159 [P] [US2] B-03 tests in `../ciro-app-backend-local/src/modules/ciro-fuel/{cars/cars,car-ownerships/car-ownerships,owner-drivers/owner-drivers,driver-invitations/driver-invitations,ciro-fuel-transactions/ciro-fuel-transactions,stations/stations,fuel-prices/fuel-prices}.controller.spec.ts`:
   - no JWT → 401;
   - an `:ownerId` or body `owner` that isn't the JWT user → 403;
   - a car can be read by its owner and its drivers;
   - admin writes need `x-admin-key`.
-- [ ] T160 [P] [US2] B-17 and B-18 tests in `../ciro-app-backend-local/src/modules/ciro-fuel/cars/cars.service.spec.ts`:
+- [x] T160 [P] [US2] B-17 and B-18 tests in `../ciro-app-backend-local/src/modules/ciro-fuel/cars/cars.service.spec.ts`:
   - `ownershipCategory` is an enum with default `private`;
   - a duplicate plate, including the Arabic form of a Latin plate → 409 `FUEL_PLATE_TAKEN`;
   - `tankCapacity` below 1 → 400;
   - deleting during an open session → 409 `FUEL_CAR_SESSION_ACTIVE`;
   - delete sets `deletedAt` and `isActive: false`, and the car still resolves for history.
-- [ ] T161 [US2] B-03:
+- [x] T161 [US2] B-03:
   - add `JwtAuthGuard` to the cars, car-ownerships, owner-drivers, driver-invitations, ciro-fuel-transactions, stations and fuel-prices controllers under `../ciro-app-backend-local/src/modules/ciro-fuel/`;
   - add ownership checks in their services: the actor is `req.user.userId`, `:ownerId` must match it, and a car can be read by its owner or drivers;
   - put `AdminKeyGuard` on `POST/PUT/DELETE /stations`, `PUT /fuel-prices` and `PUT /cars/admin/:id`.
-- [ ] T162 [P] [US2] B-17: add `ownershipCategory` (enum from `cars/enum/ownership-category.enum.ts`, default `private`) to `../ciro-app-backend-local/src/modules/ciro-fuel/cars/schemas/car.schema.ts`, `cars/dto/create-car.dto.ts`, `cars/dto/update-car.dto.ts`, `cars/interface/car-response.dto.ts` and `cars/mapper/car.mapper.ts`.
-- [ ] T163 [US2] B-18:
+- [x] T162 [P] [US2] B-17: add `ownershipCategory` (enum from `cars/enum/ownership-category.enum.ts`, default `private`) to `../ciro-app-backend-local/src/modules/ciro-fuel/cars/schemas/car.schema.ts`, `cars/dto/create-car.dto.ts`, `cars/dto/update-car.dto.ts`, `cars/interface/car-response.dto.ts` and `cars/mapper/car.mapper.ts`.
+- [x] T163 [US2] B-18:
   - in `../ciro-app-backend-local/src/modules/ciro-fuel/cars/schemas/car.schema.ts`, add `plateKey` (Arabic letters mapped to Latin and Arabic-Indic digits to ASCII, with a unique index), `tankCapacity` minimum 1, and `deletedAt`; set the same minimum in `cars/dto/create-car.dto.ts`;
   - in `cars/cars.service.ts` and `cars/cars.repository.ts`: Mongo error 11000 on `plateKey` → 409 `FUEL_PLATE_TAKEN`; refuse delete during an open session; soft delete with `deletedAt` and `isActive: false`, hidden from lists;
   - backfill `plateKey` for existing cars, once at startup, from `cars/cars.module.ts`.
-- [ ] T164 [US2] Backend US2 exit:
+- [x] T164 [US2] Backend US2 exit:
   - add e2e cases to `../ciro-app-backend-local/test/ciro-fuel.e2e-spec.ts`: 401, 403, duplicate plate 409, and the delete guard;
   - the US1 e2e cases still pass with the app's ids;
   - `npm test` passes.
