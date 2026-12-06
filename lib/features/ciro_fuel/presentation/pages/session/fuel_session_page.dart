@@ -8,6 +8,7 @@ import '../../../../../core/routing/app_router.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../domain/entities/fuel_failure.dart';
 import '../../bloc/dashboard_capture_cubit.dart';
+import '../../bloc/fuel_result_cubit.dart';
 import '../../bloc/fuel_session_cubit.dart';
 import '../../bloc/fuel_to_ask_cubit.dart';
 import '../../bloc/pump_capture_cubit.dart';
@@ -17,6 +18,7 @@ import '../../widgets/fuel_error_text.dart';
 import '../../widgets/step_progress.dart';
 import 'dashboard_capture_view.dart';
 import 'finishing_view.dart';
+import 'fuel_result_view.dart';
 import 'fuel_to_ask_view.dart';
 import 'pump_capture_view.dart';
 import 'session_expired_view.dart';
@@ -134,7 +136,18 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
           step: 3,
         );
       case SessionPhase.result:
-        return _plain(state, const _ResultPlaceholder(), step: 4);
+        return _plain(
+          state,
+          BlocProvider<FuelResultCubit>(
+            key: const ValueKey('result'),
+            create: (_) => getIt<FuelResultCubit>()..open(widget.sessionId),
+            child: _ResultHost(
+              onStartAgain: () => context.go(AppRouterName.fuelStart),
+              onHome: () => context.go(AppRouterName.fuelHome),
+            ),
+          ),
+          step: 4,
+        );
       case SessionPhase.expired:
         return _plain(
           state,
@@ -267,11 +280,42 @@ class _Message extends StatelessWidget {
   );
 }
 
-/// Replaced by the result view in 4.6.
-class _ResultPlaceholder extends StatelessWidget {
-  const _ResultPlaceholder();
+/// The result view plus the app-lifecycle hooks for the payment polling.
+class _ResultHost extends StatefulWidget {
+  const _ResultHost({required this.onStartAgain, required this.onHome});
+
+  final VoidCallback onStartAgain;
+  final VoidCallback onHome;
+
+  @override
+  State<_ResultHost> createState() => _ResultHostState();
+}
+
+class _ResultHostState extends State<_ResultHost> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final cubit = context.read<FuelResultCubit>();
+    if (state == AppLifecycleState.resumed) {
+      cubit.onAppResumed();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      cubit.onAppPaused();
+    }
+  }
 
   @override
   Widget build(BuildContext context) =>
-      Center(child: Text('fuel.session.result_placeholder'.tr()));
+      FuelResultView(onStartAgain: widget.onStartAgain, onHome: widget.onHome);
 }

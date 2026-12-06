@@ -19,6 +19,7 @@ import '../../data/ocr/ocr_snapshot.dart';
 import '../../data/ocr/pump_text_parser.dart';
 import '../../data/ocr/reading_stabilizer.dart';
 import '../../domain/entities/fuel_enums.dart';
+import '../../domain/services/car_tag_reader.dart';
 import '../../domain/services/guide_box.dart';
 
 enum LabMode { dashboard, pump }
@@ -45,6 +46,8 @@ class LabState extends Equatable {
     this.uiMillisP90 = 0,
     this.exportedTo,
     this.error,
+    this.tagId,
+    this.readingTag = false,
   });
 
   final LabMode mode;
@@ -62,6 +65,10 @@ class LabState extends Equatable {
   final String? exportedTo;
   final String? error;
 
+  /// The last NFC tag UID read, so admins can pair tags (quickstart §2.2).
+  final String? tagId;
+  final bool readingTag;
+
   LabState copyWith({
     LabMode? mode,
     ResolutionPreset? preset,
@@ -76,6 +83,8 @@ class LabState extends Equatable {
     double? uiMillisP90,
     String? exportedTo,
     String? error,
+    String? tagId,
+    bool? readingTag,
   }) => LabState(
     mode: mode ?? this.mode,
     preset: preset ?? this.preset,
@@ -89,6 +98,8 @@ class LabState extends Equatable {
     uiMillisP90: uiMillisP90 ?? this.uiMillisP90,
     exportedTo: exportedTo ?? this.exportedTo,
     error: error,
+    tagId: tagId ?? this.tagId,
+    readingTag: readingTag ?? this.readingTag,
   );
 
   @override
@@ -105,6 +116,8 @@ class LabState extends Equatable {
     uiMillisP90,
     exportedTo,
     error,
+    tagId,
+    readingTag,
   ];
 }
 
@@ -112,10 +125,12 @@ class LabState extends Equatable {
 /// exports `{frame.jpg, ocr.json, expected.json}` for the eval set (T107).
 @injectable
 class SmartCameraLabCubit extends Cubit<LabState> {
-  SmartCameraLabCubit(this.camera, this._engines) : super(const LabState());
+  SmartCameraLabCubit(this.camera, this._engines, this._tags)
+    : super(const LabState());
 
   final ScanCamera camera;
   final OcrEngineFactory _engines;
+  final CarTagReader _tags;
 
   StreamSubscription<PipelineUpdate<Object?>>? _sub;
   StreamSubscription<FrameStats>? _statsSub;
@@ -232,6 +247,18 @@ class SmartCameraLabCubit extends Cubit<LabState> {
       _ => '$locked',
     };
     emit(state.copyWith(fields: u.fields, lockedText: text, running: false));
+  }
+
+  /// Reads an NFC tag and shows its UID (the id an admin pairs to a car).
+  Future<void> readTag() async {
+    if (state.readingTag) return;
+    emit(state.copyWith(readingTag: true));
+    try {
+      final id = await _tags.readTagId();
+      emit(state.copyWith(readingTag: false, tagId: id ?? 'no tag read'));
+    } catch (e) {
+      emit(state.copyWith(readingTag: false, error: 'tag: $e'));
+    }
   }
 
   /// Writes the last locked frame to the documents folder.

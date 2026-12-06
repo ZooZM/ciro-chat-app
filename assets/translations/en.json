@@ -913,7 +913,14 @@
       "liters": "L",
       "km": "km"
     },
-    "home": {},
+    "home": {
+      "start_fueling": "Start fueling",
+      "start_subtitle": "Tap the car tag or scan its QR code at a Ciro Fuel station.",
+      "resume_title": "Continue your fueling session",
+      "resume_body": "Your session is still open. Pick up where you left off.",
+      "resume_button": "Continue",
+      "resume_step": "Step {n} of 4"
+    },
     "start": {
       "title": "Start fueling",
       "s1": "Tap the car tag, or scan its QR code",
@@ -970,8 +977,7 @@
       "fuel_to_ask_body": "Tell the attendant which fuel to put in. Keep the pump display clear and in view for the camera.",
       "fuel_to_ask_price": "Price per liter",
       "fuel_to_ask_updated": "Updated {when}",
-      "fuel_to_ask_continue": "Scan the pump display",
-      "result_placeholder": "Result"
+      "fuel_to_ask_continue": "Scan the pump display"
     },
     "capture": {
       "dashboard_before_title": "Dashboard before fueling",
@@ -1034,9 +1040,44 @@
       "pump_other_way": "You can still pay the station another way.",
       "rescan": "Scan again"
     },
-    "result": {},
-    "reasons": {},
-    "payment_status": {},
+    "result": {
+      "title": "Fueling result",
+      "accepted_title": "Fueling accepted",
+      "accepted_paid_from": "Paid from the owner's Ciro wallet",
+      "car": "Car",
+      "station": "Station",
+      "fuel": "Fuel",
+      "liters": "Liters",
+      "price_per_liter": "Price per liter",
+      "total": "Total charged",
+      "when": "Date and time",
+      "payment": "Payment",
+      "checking": "Checking the payment…",
+      "rejected_title": "Fueling was not accepted",
+      "failed_title": "The payment did not go through",
+      "no_payment": "No payment was made through Ciro Fuel for this fueling.",
+      "pay_another_way": "Please pay the station another way, for example by cash or card at the station.",
+      "wallet_empty": "The owner's wallet didn't have enough money.",
+      "start_again": "Start again",
+      "start_again_note": "Starting again helps only while the pump display still shows this sale.",
+      "back_home": "Back to home",
+      "reasons_title": "Why it was not accepted",
+      "offline_note": "You are offline. The status may be out of date."
+    },
+    "reasons": {
+      "carFuelTypeMismatch": "The fuel type sent ({sent}) isn't this car's ({car}).",
+      "stationFuelTypeUnsupported": "This station doesn't sell {fuel}, according to Ciro Fuel's records.",
+      "litersExceedTank": "The pump shows {liters} L, which is more than this car's {tank} L tank.",
+      "unitPriceMismatch": "The pump's price per liter (SAR {price}) doesn't match the published price for {fuel} (SAR {published}). If a different fuel was pumped, that is why.",
+      "totalMismatch": "The pump's total (SAR {total}) doesn't match {liters} L at the published price (SAR {calculated})."
+    },
+    "payment_status": {
+      "pending": "Waiting to pay",
+      "processing": "Paying",
+      "completed": "Paid",
+      "failed": "Payment failed",
+      "canceled": "Canceled"
+    },
     "errors": {
       "offline": "No internet connection. Check your network and try again.",
       "tagNotLinked": "This tag is not linked to a car yet.",

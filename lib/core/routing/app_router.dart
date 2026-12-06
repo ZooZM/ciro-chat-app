@@ -102,6 +102,7 @@ import '../../features/family_allowance/presentation/bloc/link_child_cubit.dart'
 import '../../features/family_allowance/presentation/bloc/link_to_parent_cubit.dart';
 import '../../features/family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../features/ciro_fuel/presentation/pages/fuel_home_page.dart';
+import '../../features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_session_cubit.dart';
 import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart';
 import '../../features/ciro_fuel/presentation/pages/session/fuel_session_page.dart';
@@ -1032,7 +1033,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRouterName.fuelHome,
       builder: (context, state) => BlocProvider(
-        create: (_) => getIt<ParentWalletCubit>()..start(),
+        create: (_) => getIt<FuelHomeCubit>()..load(),
         child: const FuelHomePage(),
       ),
     ),

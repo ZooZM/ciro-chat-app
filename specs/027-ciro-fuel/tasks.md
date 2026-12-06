@@ -723,7 +723,7 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 ### 4.6 Result and payment status
 
-- [ ] T147 [P] [US1] `FuelResultCubit` test in `test/features/ciro_fuel/presentation/bloc/fuel_result_cubit_test.dart` (`fake_async`):
+- [x] T147 [P] [US1] `FuelResultCubit` test in `test/features/ciro_fuel/presentation/bloc/fuel_result_cubit_test.dart` (`fake_async`):
   - the status shown comes from `watchSession(id)`; each poll calls `refreshSession(id)`, which writes to the cache, and the Cubit never emits a poll result directly (constitution III);
   - offline, it keeps showing the last cached status;
   - accepted shows the transaction and polls until completed, failed or canceled, then stops;
@@ -734,18 +734,18 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - rejected → the reasons, with no polling;
   - failed with `insufficient_balance` → the wallet-empty flag;
   - `close()` stops the poller.
-- [ ] T148 [US1] `FuelResultCubit` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/fuel_result_cubit.dart`, with `FuelSessionRepository` and `BackoffPoller`. It renders from `watchSession(id)`, and the poller only triggers `refreshSession(id)`. Makes T147 pass.
-- [ ] T149 [P] [US1] Result widgets in `lib/features/ciro_fuel/presentation/widgets/`:
+- [x] T148 [US1] `FuelResultCubit` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/fuel_result_cubit.dart`, with `FuelSessionRepository` and `BackoffPoller`. It renders from `watchSession(id)`, and the poller only triggers `refreshSession(id)`. Makes T147 pass.
+- [x] T149 [P] [US1] Result widgets in `lib/features/ciro_fuel/presentation/widgets/`:
   - `payment_status_chip.dart`: the FR-051 labels (Waiting to pay, Paying, Paid, Payment failed, Canceled);
   - `rejection_reason_text.dart`: the FR-053 messages, filled with the fuel type, liters, tank, price, published price and calculated total.
-- [ ] T150 [US1] Result view `lib/features/ciro_fuel/presentation/pages/session/fuel_result_view.dart`:
+- [x] T150 [US1] Result view `lib/features/ciro_fuel/presentation/pages/session/fuel_result_view.dart`:
   - **accepted**: car, station, fuel type, liters, price per liter, total charged, date and time, "Paid from the owner's Ciro wallet" and the live status chip. It says "Paid" only once the status is completed;
   - **rejected**: every reason; no payment was made; pay the station another way; **Start again**, with its note about the pump display (FR-052);
   - **payment failed**: as rejected, plus "the owner's wallet didn't have enough money" when the reason is `insufficient_balance` (FR-055);
   - liters use the data-model §3.4 display rule (`liters_display.dart`);
   - Start again opens `fuelStart`; there is also Back to home;
   - the active-session row is released (`releaseSession`) when the driver leaves the result screen, or when the payment reaches a terminal status. The resume banner hides as soon as the session status is final (T152).
-- [ ] T151 [P] [US1] Widget test for the **result step** in `test/features/ciro_fuel/presentation/pages/fuel_result_view_test.dart`:
+- [x] T151 [P] [US1] Widget test for the **result step** in `test/features/ciro_fuel/presentation/pages/fuel_result_view_test.dart`:
   - each payment status label, and never "Paid" before completed;
   - all five rejection reasons, with their values;
   - payment failed, with and without `insufficient_balance`;
@@ -754,15 +754,15 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 ### 4.7 Fuel home (minimal), routes and translations
 
-- [ ] T152 [P] [US1] `FuelHomeCubit` test (US1 part) in `test/features/ciro_fuel/presentation/bloc/fuel_home_cubit_test.dart`:
+- [x] T152 [P] [US1] `FuelHomeCubit` test (US1 part) in `test/features/ciro_fuel/presentation/bloc/fuel_home_cubit_test.dart`:
   - Start fueling is always available;
   - an open `fuel_active_session` shows the "continue your session" banner;
   - a final or expired session hides it.
-- [ ] T153 [US1] `FuelHomeCubit` (`@injectable`, US1 part) in `lib/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart`, and `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart` with Start fueling and the resume banner. It replaces the T014 placeholder. Makes T152 pass.
-- [ ] T154 [P] [US1] Widget test (US1 part) in `test/features/ciro_fuel/presentation/pages/fuel_home_page_test.dart`: the Start fueling button, and the banner opens `fuelSession` with the stored id.
-- [ ] T155 [US1] In `lib/core/routing/app_router.dart`, register `fuelStart`, `fuelStartQr`, `fuelSession` (`/wallet/fuel/session/:sessionId`) and `fuelSmartCameraLab` (only with `kDevTools`), each page with its Cubit from `getIt`.
-- [ ] T156 [P] [US1] Add `fuel.home.*` (Start fueling, resume banner), `fuel.start.*`, `fuel.session.*`, `fuel.result.*`, `fuel.reasons.*` and `fuel.payment_status.*` to `assets/translations/en.json` and `assets/translations/ar.json`. T013 must still pass.
-- [ ] T157 [US1] Add a **Read tag** button to `lib/features/ciro_fuel/presentation/pages/dev/smart_camera_lab_page.dart`. It shows the `NfcCarTagReader` UID so admins can pair tags (quickstart §2.2).
+- [x] T153 [US1] `FuelHomeCubit` (`@injectable`, US1 part) in `lib/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart`, and `lib/features/ciro_fuel/presentation/pages/fuel_home_page.dart` with Start fueling and the resume banner. It replaces the T014 placeholder. Makes T152 pass.
+- [x] T154 [P] [US1] Widget test (US1 part) in `test/features/ciro_fuel/presentation/pages/fuel_home_page_test.dart`: the Start fueling button, and the banner opens `fuelSession` with the stored id.
+- [x] T155 [US1] In `lib/core/routing/app_router.dart`, register `fuelStart`, `fuelStartQr`, `fuelSession` (`/wallet/fuel/session/:sessionId`) and `fuelSmartCameraLab` (only with `kDevTools`), each page with its Cubit from `getIt`.
+- [x] T156 [P] [US1] Add `fuel.home.*` (Start fueling, resume banner), `fuel.start.*`, `fuel.session.*`, `fuel.result.*`, `fuel.reasons.*` and `fuel.payment_status.*` to `assets/translations/en.json` and `assets/translations/ar.json`. T013 must still pass.
+- [x] T157 [US1] Add a **Read tag** button to `lib/features/ciro_fuel/presentation/pages/dev/smart_camera_lab_page.dart`. It shows the `NfcCarTagReader` UID so admins can pair tags (quickstart §2.2).
 - [ ] T158 [US1] US1 exit:
   - regenerate `lib/core/di/injection.config.dart`;
   - `flutter analyze` and `flutter test test/features/ciro_fuel test/core` pass;

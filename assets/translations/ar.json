@@ -913,7 +913,14 @@
       "liters": "لتر",
       "km": "كم"
     },
-    "home": {},
+    "home": {
+      "start_fueling": "ابدأ التعبئة",
+      "start_subtitle": "المس علامة السيارة أو امسح رمز QR الخاص بها في محطة سيرو فيول.",
+      "resume_title": "تابع جلسة التعبئة",
+      "resume_body": "جلستك ما زالت مفتوحة. أكمل من حيث توقفت.",
+      "resume_button": "متابعة",
+      "resume_step": "الخطوة {n} من 4"
+    },
     "start": {
       "title": "بدء التعبئة",
       "s1": "المس بطاقة السيارة أو امسح رمز QR الخاص بها",
@@ -970,8 +977,7 @@
       "fuel_to_ask_body": "أخبر العامل بنوع الوقود المطلوب. اترك شاشة المضخة واضحة ومرئية للكاميرا.",
       "fuel_to_ask_price": "سعر اللتر",
       "fuel_to_ask_updated": "آخر تحديث {when}",
-      "fuel_to_ask_continue": "امسح شاشة المضخة",
-      "result_placeholder": "النتيجة"
+      "fuel_to_ask_continue": "امسح شاشة المضخة"
     },
     "capture": {
       "dashboard_before_title": "لوحة العدادات قبل التعبئة",
@@ -1034,9 +1040,44 @@
       "pump_other_way": "يمكنك الدفع للمحطة بطريقة أخرى.",
       "rescan": "امسح مرة أخرى"
     },
-    "result": {},
-    "reasons": {},
-    "payment_status": {},
+    "result": {
+      "title": "نتيجة التعبئة",
+      "accepted_title": "تم قبول التعبئة",
+      "accepted_paid_from": "الدفع من محفظة سيرو الخاصة بالمالك",
+      "car": "السيارة",
+      "station": "المحطة",
+      "fuel": "الوقود",
+      "liters": "اللترات",
+      "price_per_liter": "سعر اللتر",
+      "total": "المبلغ المخصوم",
+      "when": "التاريخ والوقت",
+      "payment": "الدفع",
+      "checking": "جارٍ التحقق من الدفع…",
+      "rejected_title": "لم تُقبل التعبئة",
+      "failed_title": "لم تتم عملية الدفع",
+      "no_payment": "لم يتم أي دفع عبر سيرو فيول لهذه التعبئة.",
+      "pay_another_way": "يرجى الدفع للمحطة بطريقة أخرى، مثل الدفع نقداً أو بالبطاقة في المحطة.",
+      "wallet_empty": "لم يكن في محفظة المالك رصيد كافٍ.",
+      "start_again": "ابدأ من جديد",
+      "start_again_note": "البدء من جديد مفيد فقط ما دامت شاشة المضخة تعرض هذه العملية.",
+      "back_home": "العودة إلى الرئيسية",
+      "reasons_title": "سبب عدم القبول",
+      "offline_note": "أنت غير متصل. قد تكون الحالة غير محدّثة."
+    },
+    "reasons": {
+      "carFuelTypeMismatch": "نوع الوقود المُرسل ({sent}) ليس نوع وقود هذه السيارة ({car}).",
+      "stationFuelTypeUnsupported": "هذه المحطة لا تبيع {fuel} حسب سجلات سيرو فيول.",
+      "litersExceedTank": "تُظهر المضخة {liters} لتر، وهو أكثر من خزان هذه السيارة ({tank} لتر).",
+      "unitPriceMismatch": "سعر اللتر على المضخة ({price} ر.س) لا يطابق السعر المعلن لـ {fuel} ({published} ر.س). إذا تم ضخ وقود مختلف فهذا هو السبب.",
+      "totalMismatch": "إجمالي المضخة ({total} ر.س) لا يطابق {liters} لتر بالسعر المعلن ({calculated} ر.س)."
+    },
+    "payment_status": {
+      "pending": "بانتظار الدفع",
+      "processing": "جارٍ الدفع",
+      "completed": "تم الدفع",
+      "failed": "فشل الدفع",
+      "canceled": "أُلغي"
+    },
     "errors": {
       "offline": "لا يوجد اتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.",
       "tagNotLinked": "هذا الوسم غير مرتبط بسيارة بعد.",

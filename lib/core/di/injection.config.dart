@@ -89,6 +89,10 @@ import '../../features/ciro_fuel/domain/services/pump_reader.dart' as _i3;
 import '../../features/ciro_fuel/domain/services/qr_image_reader.dart' as _i175;
 import '../../features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart'
     as _i637;
+import '../../features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart'
+    as _i1033;
+import '../../features/ciro_fuel/presentation/bloc/fuel_result_cubit.dart'
+    as _i600;
 import '../../features/ciro_fuel/presentation/bloc/fuel_session_cubit.dart'
     as _i22;
 import '../../features/ciro_fuel/presentation/bloc/fuel_start_cubit.dart'
@@ -349,12 +353,6 @@ extension GetItInjectableX on _i174.GetIt {
           _i291.CallHistoryLocalDataSourceImpl(gh<_i94.ChatLocalDataSource>()),
     );
     gh.lazySingleton<_i527.CallKitService>(() => _i527.CallKitServiceImpl());
-    gh.factory<_i569.SmartCameraLabCubit>(
-      () => _i569.SmartCameraLabCubit(
-        gh<_i438.ScanCamera>(),
-        gh<_i846.OcrEngineFactory>(),
-      ),
-    );
     gh.lazySingleton<_i454.CallHistoryRepository>(
       () => _i62.CallHistoryRepositoryImpl(
         gh<_i291.CallHistoryLocalDataSource>(),
@@ -392,6 +390,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i692.BiometricGateService>(
       () => _i692.BiometricGateService(gh<_i152.LocalAuthentication>()),
+    );
+    gh.factory<_i569.SmartCameraLabCubit>(
+      () => _i569.SmartCameraLabCubit(
+        gh<_i438.ScanCamera>(),
+        gh<_i846.OcrEngineFactory>(),
+        gh<_i213.CarTagReader>(),
+      ),
     );
     gh.lazySingleton<_i876.ReelsRemoteDataSource>(
       () => _i876.ReelsRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -512,6 +517,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i973.MapRepository>(
       () => _i457.MapRepositoryImpl(gh<_i341.MapRemoteDataSource>()),
+    );
+    gh.factory<_i1033.FuelHomeCubit>(
+      () => _i1033.FuelHomeCubit(gh<_i1036.FuelSessionRepository>()),
+    );
+    gh.factory<_i600.FuelResultCubit>(
+      () => _i600.FuelResultCubit(gh<_i1036.FuelSessionRepository>()),
     );
     gh.factory<_i22.FuelSessionCubit>(
       () => _i22.FuelSessionCubit(gh<_i1036.FuelSessionRepository>()),

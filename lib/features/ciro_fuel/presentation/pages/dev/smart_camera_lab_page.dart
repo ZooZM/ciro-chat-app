@@ -99,6 +99,7 @@ class _Stats extends StatelessWidget {
       state.fields.keys.map(chip).join('  '),
       if (state.lockedText != null) 'LOCKED  ${state.lockedText}',
       if (state.exportedTo != null) 'exported → ${state.exportedTo}',
+      if (state.tagId != null) 'tag → ${state.tagId}',
       if (state.error != null) 'error: ${state.error}',
     ];
     return Container(
@@ -164,6 +165,12 @@ class _Controls extends StatelessWidget {
           style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
           onPressed: cubit.export,
           child: const Text('Export'),
+        ),
+        OutlinedButton(
+          key: const ValueKey('read-tag'),
+          style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+          onPressed: state.readingTag ? null : cubit.readTag,
+          child: Text(state.readingTag ? 'Hold the tag…' : 'Read tag'),
         ),
       ],
     );
