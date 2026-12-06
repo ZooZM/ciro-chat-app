@@ -1,0 +1,24 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "1245",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 92,
+    "b": 56
+   }
+  },
+  {
+   "text": "152340",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 128,
+    "b": 106
+   }
+  }
+ ],
+ "expected": null
+}

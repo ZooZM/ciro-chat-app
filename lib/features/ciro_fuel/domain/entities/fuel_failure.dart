@@ -22,14 +22,24 @@ enum FuelErrorCode {
   checkoutProfileIncomplete,
   checkoutUncertain,
   checkoutUnavailable,
+
+  /// The camera could not start (no back camera, hardware error).
+  cameraUnavailable,
+
+  /// The text recognizer failed on three frames in a row.
+  ocrUnavailable,
   unknown,
 }
 
 /// A failed Ciro Fuel call. Presentation shows `fuel.errors.<code.name>`;
 /// [message] is for logs only (FR-008).
 class FuelFailure extends Failure {
-  const FuelFailure(this.code, {String message = '', this.statusCode, this.paymentId})
-      : super(message);
+  const FuelFailure(
+    this.code, {
+    String message = '',
+    this.statusCode,
+    this.paymentId,
+  }) : super(message);
 
   final FuelErrorCode code;
   final int? statusCode;

@@ -1,0 +1,38 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "69.90",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 110,
+    "b": 80
+   }
+  },
+  {
+   "text": "30.000",
+   "box": {
+    "l": 20,
+    "t": 100,
+    "r": 128,
+    "b": 160
+   }
+  },
+  {
+   "text": "2.33",
+   "box": {
+    "l": 20,
+    "t": 180,
+    "r": 92,
+    "b": 240
+   }
+  }
+ ],
+ "expected": {
+  "litersMl": 30000,
+  "litersDecimals": 3,
+  "unitPriceMilli": 2330,
+  "totalHalalas": 6990
+ }
+}

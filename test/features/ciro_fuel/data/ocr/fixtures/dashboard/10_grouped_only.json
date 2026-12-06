@@ -1,0 +1,17 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "45,210 km",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 182,
+    "b": 56
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 45210
+ }
+}

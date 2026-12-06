@@ -1,0 +1,38 @@
+{
+ "source": "synthetic: seven-segment display with the decimal points lost",
+ "lines": [
+  {
+   "text": "7759",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 92,
+    "b": 80
+   }
+  },
+  {
+   "text": "3330",
+   "box": {
+    "l": 20,
+    "t": 100,
+    "r": 92,
+    "b": 160
+   }
+  },
+  {
+   "text": "233",
+   "box": {
+    "l": 20,
+    "t": 180,
+    "r": 74,
+    "b": 240
+   }
+  }
+ ],
+ "expected": {
+  "litersMl": 33300,
+  "litersDecimals": 2,
+  "unitPriceMilli": 2330,
+  "totalHalalas": 7759
+ }
+}

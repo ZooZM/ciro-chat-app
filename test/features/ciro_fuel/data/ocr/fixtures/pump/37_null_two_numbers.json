@@ -1,0 +1,24 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "SALE 104.20",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 218,
+    "b": 80
+   }
+  },
+  {
+   "text": "LITRES 44.72",
+   "box": {
+    "l": 20,
+    "t": 100,
+    "r": 236,
+    "b": 160
+   }
+  }
+ ],
+ "expected": null
+}

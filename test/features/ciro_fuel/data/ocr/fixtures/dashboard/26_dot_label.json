@@ -1,0 +1,27 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "D.T.E 80 km",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 218,
+    "b": 56
+   }
+  },
+  {
+   "text": "ODO 152340 km",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 254,
+    "b": 106
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 152340,
+  "dteKm": 80
+ }
+}

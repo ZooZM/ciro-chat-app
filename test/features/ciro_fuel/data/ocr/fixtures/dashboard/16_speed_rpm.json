@@ -1,0 +1,35 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "120 km/h",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 164,
+    "b": 56
+   }
+  },
+  {
+   "text": "3200 rpm",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 164,
+    "b": 106
+   }
+  },
+  {
+   "text": "ODO 78123 km",
+   "box": {
+    "l": 20,
+    "t": 120,
+    "r": 236,
+    "b": 156
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 78123
+ }
+}

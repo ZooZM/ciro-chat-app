@@ -1,0 +1,27 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "TOTAL 152340 km",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 290,
+    "b": 56
+   }
+  },
+  {
+   "text": "RANGE 610 km",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 236,
+    "b": 106
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 152340,
+  "dteKm": 610
+ }
+}

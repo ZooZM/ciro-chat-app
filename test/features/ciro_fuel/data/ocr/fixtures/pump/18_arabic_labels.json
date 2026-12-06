@@ -1,0 +1,38 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "المبلغ 65.40",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 236,
+    "b": 80
+   }
+  },
+  {
+   "text": "الكمية 30.00",
+   "box": {
+    "l": 20,
+    "t": 100,
+    "r": 236,
+    "b": 160
+   }
+  },
+  {
+   "text": "سعر اللتر 2.18",
+   "box": {
+    "l": 20,
+    "t": 180,
+    "r": 272,
+    "b": 240
+   }
+  }
+ ],
+ "expected": {
+  "litersMl": 30000,
+  "litersDecimals": 2,
+  "unitPriceMilli": 2180,
+  "totalHalalas": 6540
+ }
+}

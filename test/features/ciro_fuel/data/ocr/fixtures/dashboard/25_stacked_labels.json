@@ -1,0 +1,45 @@
+{
+ "source": "synthetic: label line above the number",
+ "lines": [
+  {
+   "text": "ODO",
+   "box": {
+    "l": 20,
+    "t": 10,
+    "r": 100,
+    "b": 40
+   }
+  },
+  {
+   "text": "152340 km",
+   "box": {
+    "l": 20,
+    "t": 45,
+    "r": 200,
+    "b": 80
+   }
+  },
+  {
+   "text": "DTE",
+   "box": {
+    "l": 20,
+    "t": 100,
+    "r": 100,
+    "b": 130
+   }
+  },
+  {
+   "text": "80 km",
+   "box": {
+    "l": 20,
+    "t": 135,
+    "r": 160,
+    "b": 170
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 152340,
+  "dteKm": 80
+ }
+}

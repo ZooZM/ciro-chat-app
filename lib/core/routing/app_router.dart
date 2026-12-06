@@ -102,6 +102,8 @@ import '../../features/family_allowance/presentation/bloc/link_child_cubit.dart'
 import '../../features/family_allowance/presentation/bloc/link_to_parent_cubit.dart';
 import '../../features/family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../features/ciro_fuel/presentation/pages/fuel_home_page.dart';
+import '../../features/ciro_fuel/presentation/bloc/smart_camera_lab_cubit.dart';
+import '../../features/ciro_fuel/presentation/pages/dev/smart_camera_lab_page.dart';
 import '../../features/family_allowance/presentation/bloc/request_money_cubit.dart';
 import '../../features/family_allowance/presentation/bloc/requests_inbox_cubit.dart';
 import '../../features/family_allowance/presentation/pages/child/child_allowance_home_page.dart';
@@ -1076,6 +1078,14 @@ final GoRouter appRouter = GoRouter(
         child: const ChildDetailPage(),
       ),
     ),
+    if (AppConstants.kDevTools)
+      GoRoute(
+        path: AppRouterName.fuelSmartCameraLab,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<SmartCameraLabCubit>(),
+          child: const SmartCameraLabPage(),
+        ),
+      ),
     if (AppConstants.kDevTools)
       GoRoute(
         path: AppRouterName.walletDevSimulator,

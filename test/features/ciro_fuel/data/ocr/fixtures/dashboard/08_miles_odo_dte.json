@@ -1,0 +1,24 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "ODO 94,512 mi",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 254,
+    "b": 56
+   }
+  },
+  {
+   "text": "DTE 150 mi",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 200,
+    "b": 106
+   }
+  }
+ ],
+ "expected": null
+}

@@ -1,0 +1,15 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "ODO 99999999 km",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 290,
+    "b": 56
+   }
+  }
+ ],
+ "expected": null
+}

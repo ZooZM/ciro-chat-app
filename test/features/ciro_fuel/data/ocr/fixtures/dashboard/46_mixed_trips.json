@@ -1,0 +1,45 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "ODO 152,340 km",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 272,
+    "b": 56
+   }
+  },
+  {
+   "text": "DTE 80 km",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 182,
+    "b": 106
+   }
+  },
+  {
+   "text": "TRIP A 345.6 km",
+   "box": {
+    "l": 20,
+    "t": 120,
+    "r": 290,
+    "b": 156
+   }
+  },
+  {
+   "text": "TRIP B 1,234.5 km",
+   "box": {
+    "l": 20,
+    "t": 170,
+    "r": 326,
+    "b": 206
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 152340,
+  "dteKm": 80
+ }
+}

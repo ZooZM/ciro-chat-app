@@ -1,0 +1,27 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "١٥٢٣٤٠ كم",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 182,
+    "b": 56
+   }
+  },
+  {
+   "text": "المدى ٨٠ كم",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 218,
+    "b": 106
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 152340,
+  "dteKm": 80
+ }
+}

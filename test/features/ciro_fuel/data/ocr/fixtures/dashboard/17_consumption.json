@@ -1,0 +1,26 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "AVG 7.5 L/100km",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 290,
+    "b": 56
+   }
+  },
+  {
+   "text": "ODO 78123 km",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 236,
+    "b": 106
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 78123
+ }
+}

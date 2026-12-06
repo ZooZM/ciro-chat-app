@@ -56,6 +56,25 @@ import '../../features/ciro_fuel/data/datasources/fuel_evidence_cache_manager.da
     as _i830;
 import '../../features/ciro_fuel/data/datasources/fuel_local_data_source.dart'
     as _i560;
+import '../../features/ciro_fuel/data/devices/mobile_scanner_qr_image_reader.dart'
+    as _i12;
+import '../../features/ciro_fuel/data/ocr/dashboard_reader_service.dart'
+    as _i622;
+import '../../features/ciro_fuel/data/ocr/ocr_engine.dart' as _i846;
+import '../../features/ciro_fuel/data/ocr/pump_reader_service.dart' as _i244;
+import '../../features/ciro_fuel/domain/entities/fuel_enums.dart' as _i252;
+import '../../features/ciro_fuel/domain/services/dashboard_reader.dart'
+    as _i929;
+import '../../features/ciro_fuel/domain/services/pump_reader.dart' as _i3;
+import '../../features/ciro_fuel/domain/services/qr_image_reader.dart' as _i175;
+import '../../features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart'
+    as _i637;
+import '../../features/ciro_fuel/presentation/bloc/pump_capture_cubit.dart'
+    as _i930;
+import '../../features/ciro_fuel/presentation/bloc/reading_lock_feedback.dart'
+    as _i543;
+import '../../features/ciro_fuel/presentation/bloc/smart_camera_lab_cubit.dart'
+    as _i569;
 import '../../features/contacts/data/contacts_service.dart' as _i850;
 import '../../features/family_allowance/data/datasources/allowance_api.dart'
     as _i494;
@@ -193,6 +212,7 @@ import '../services/callkit_service.dart' as _i527;
 import '../services/idempotency_key_service.dart' as _i81;
 import '../services/notification_action_service.dart' as _i607;
 import '../services/push_notification_service.dart' as _i63;
+import '../services/scan_camera.dart' as _i438;
 import '../services/system_settings_service.dart' as _i504;
 import '../services/token_refresh_service.dart' as _i785;
 import '../services/watch_session_service.dart' as _i710;
@@ -207,6 +227,7 @@ extension GetItInjectableX on _i174.GetIt {
     final appModule = _$AppModule();
     final storageModule = _$StorageModule();
     final localAuthModule = _$LocalAuthModule();
+    gh.factory<_i543.ReadingLockFeedback>(() => _i543.ReadingLockFeedback());
     gh.factory<_i63.CaptureCubit>(() => _i63.CaptureCubit());
     gh.factory<_i934.TranslationDataChannelDataSource>(
       () => _i934.TranslationDataChannelDataSource(),
@@ -225,6 +246,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i81.IdempotencyKeyService>(
       () => const _i81.IdempotencyKeyService(),
     );
+    gh.lazySingleton<_i438.ScanCamera>(() => _i438.ScanCamera());
     gh.lazySingleton<_i504.SystemSettingsService>(
       () => _i504.SystemSettingsService(),
     );
@@ -234,6 +256,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i832.RecordingCaptureService>(
       () => _i832.RecordingCaptureService(),
     );
+    gh.lazySingleton<_i846.OcrEngineFactory>(() => _i846.OcrEngineFactory());
     gh.lazySingleton<_i755.AllowanceLocalDataSource>(
       () => _i755.AllowanceLocalDataSource(),
     );
@@ -287,6 +310,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i172.AudioRouteService>(
       () => _i172.AudioRouteServiceImpl(),
     );
+    gh.factory<_i175.QrImageReader>(() => _i12.MobileScannerQrImageReader());
     gh.lazySingleton<_i5.VideoCallRemoteDataSource>(
       () => _i5.VideoCallRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -295,6 +319,12 @@ extension GetItInjectableX on _i174.GetIt {
           _i291.CallHistoryLocalDataSourceImpl(gh<_i94.ChatLocalDataSource>()),
     );
     gh.lazySingleton<_i527.CallKitService>(() => _i527.CallKitServiceImpl());
+    gh.factory<_i569.SmartCameraLabCubit>(
+      () => _i569.SmartCameraLabCubit(
+        gh<_i438.ScanCamera>(),
+        gh<_i846.OcrEngineFactory>(),
+      ),
+    );
     gh.lazySingleton<_i454.CallHistoryRepository>(
       () => _i62.CallHistoryRepositoryImpl(
         gh<_i291.CallHistoryLocalDataSource>(),
@@ -321,6 +351,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i907.TranslationSocketDataSource>(
       () => _i907.TranslationSocketDataSource(gh<_i917.SocketService>()),
     );
+    gh.factory<_i3.PumpReader>(
+      () => _i244.PumpReaderService(
+        gh<_i438.ScanCamera>(),
+        gh<_i846.OcrEngineFactory>(),
+      ),
+    );
     gh.lazySingleton<_i560.FuelLocalDataSource>(
       () => _i560.FuelLocalDataSource(gh<_i830.FuelEvidenceCacheManager>()),
     );
@@ -342,6 +378,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i917.SocketService>(),
       ),
     );
+    gh.factory<_i929.DashboardReader>(
+      () => _i622.DashboardReaderService(
+        gh<_i438.ScanCamera>(),
+        gh<_i846.OcrEngineFactory>(),
+        gh<_i175.QrImageReader>(),
+      ),
+    );
     gh.lazySingleton<_i47.AllowanceDevRemoteDataSource>(
       () => _i47.AllowanceDevRemoteDataSource(gh<_i494.AllowanceApi>()),
     );
@@ -353,6 +396,28 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i45.FamilyRemoteDataSource>(
       () => _i45.FamilyRemoteDataSource(gh<_i494.AllowanceApi>()),
+    );
+    gh.factoryParam<
+      _i637.DashboardCaptureCubit,
+      _i637.DashboardCaptureMode,
+      String
+    >(
+      (mode, sessionId) => _i637.DashboardCaptureCubit(
+        gh<_i438.ScanCamera>(),
+        gh<_i929.DashboardReader>(),
+        gh<_i543.ReadingLockFeedback>(),
+        mode,
+        sessionId,
+      ),
+    );
+    gh.factoryParam<_i930.PumpCaptureCubit, String, _i252.FuelType>(
+      (sessionId, carFuelType) => _i930.PumpCaptureCubit(
+        gh<_i438.ScanCamera>(),
+        gh<_i3.PumpReader>(),
+        gh<_i543.ReadingLockFeedback>(),
+        sessionId,
+        carFuelType,
+      ),
     );
     gh.lazySingleton<_i980.ChatRemoteDataSource>(
       () => _i980.ChatRemoteDataSourceImpl(

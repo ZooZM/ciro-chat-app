@@ -1,0 +1,24 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "SERVICE",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 146,
+    "b": 56
+   }
+  },
+  {
+   "text": "CHECK ENGINE",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 236,
+    "b": 106
+   }
+  }
+ ],
+ "expected": null
+}

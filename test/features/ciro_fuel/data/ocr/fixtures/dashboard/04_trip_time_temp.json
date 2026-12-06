@@ -1,0 +1,44 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "TRIP A 345.6 km",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 290,
+    "b": 56
+   }
+  },
+  {
+   "text": "ODO 152340 km",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 254,
+    "b": 106
+   }
+  },
+  {
+   "text": "12:45",
+   "box": {
+    "l": 20,
+    "t": 120,
+    "r": 110,
+    "b": 156
+   }
+  },
+  {
+   "text": "23°C",
+   "box": {
+    "l": 20,
+    "t": 170,
+    "r": 92,
+    "b": 206
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 152340
+ }
+}

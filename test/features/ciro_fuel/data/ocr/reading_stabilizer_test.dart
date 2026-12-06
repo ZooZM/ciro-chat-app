@@ -1,0 +1,171 @@
+import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/dashboard_text_parser.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/pump_text_parser.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/data/ocr/reading_stabilizer.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+DashboardCandidate d(int odo, [int? dte]) =>
+    DashboardCandidate(odometerKm: odo, dteKm: dte);
+
+PumpCandidate p(int ml, int milli, int total, {int dec = 2}) => PumpCandidate(
+      litersMl: ml,
+      litersDecimals: dec,
+      unitPriceMilli: milli,
+      totalHalalas: total,
+    );
+
+void main() {
+  group('dashboard', () {
+    test('3 equal reads lock, and the third frame is reported', () {
+      final s = ReadingStabilizer.dashboard();
+      expect(s.add(d(100, 80)).locked, isNull);
+      expect(s.add(d(100, 80)).locked, isNull);
+      final step = s.add(d(100, 80));
+      expect(step.locked, d(100, 80));
+      expect(step.frame, 3);
+      expect(step.fields[ScanField.odometer], ScanFieldState.locked);
+      expect(step.fields[ScanField.dte], ScanFieldState.locked);
+    });
+
+    test('a different read on the 2nd frame resets the streak', () {
+      final s = ReadingStabilizer.dashboard();
+      s.add(d(100, 80));
+      s.add(d(101, 80)); // different odometer
+      expect(s.add(d(101, 80)).locked, isNull);
+      expect(s.add(d(101, 80)).locked, d(101, 80));
+    });
+
+    test('a different read on the 3rd frame resets the streak', () {
+      final s = ReadingStabilizer.dashboard();
+      s.add(d(100, 80));
+      s.add(d(100, 80));
+      expect(s.add(d(999, 80)).locked, isNull);
+      // A lock now needs 3 new equal reads, counting the 999 frame as the first.
+      expect(s.add(d(999, 80)).locked, isNull);
+      expect(s.add(d(999, 80)).locked, d(999, 80));
+    });
+
+    test('a null frame resets the streak', () {
+      final s = ReadingStabilizer.dashboard();
+      s.add(d(100));
+      s.add(d(100));
+      s.add(null);
+      expect(s.add(d(100)).locked, isNull);
+      expect(s.add(d(100)).locked, isNull);
+      expect(s.add(d(100)).locked, d(100));
+    });
+
+    test('a dashboard with no D.T.E. locks on the odometer alone', () {
+      final s = ReadingStabilizer.dashboard();
+      s.add(d(100));
+      s.add(d(100));
+      final step = s.add(d(100));
+      expect(step.locked, d(100));
+      expect(step.fields.containsKey(ScanField.dte), isFalse);
+    });
+
+    test('D.T.E. becomes required once read in any of the last 3 frames', () {
+      final s = ReadingStabilizer.dashboard();
+      s.add(d(100));
+      s.add(d(100, 80)); // D.T.E. seen once
+      // Odometer streak is 3 here, but D.T.E. has a streak of 1: no lock.
+      expect(s.add(d(100)).locked, isNull);
+      // The D.T.E. window (last 3) still contains the 80: still required.
+      expect(s.add(d(100)).locked, isNull);
+      // Now 3 frames without D.T.E.: it is no longer required.
+      expect(s.add(d(100)).locked, d(100));
+    });
+
+    test('flickering D.T.E. locks with dteKm null after 6 stable odometers',
+        () {
+      final s = ReadingStabilizer.dashboard();
+      DashboardCandidate? locked;
+      var frame = 0;
+      final dtes = [80, null, 81, null, 80, 82]; // never 3 equal in a row
+      for (final dte in dtes) {
+        frame++;
+        final step = s.add(d(100, dte));
+        locked = step.locked;
+        if (frame < 6) expect(locked, isNull, reason: 'frame $frame');
+      }
+      expect(locked, d(100));
+      expect(locked!.dteKm, isNull);
+    });
+
+    test('field states go notFound → reading → locked', () {
+      final s = ReadingStabilizer.dashboard();
+      final a = s.add(null);
+      expect(a.fields[ScanField.odometer], ScanFieldState.notFound);
+      final b = s.add(d(100));
+      expect(b.fields[ScanField.odometer], ScanFieldState.reading);
+      s.add(d(100));
+      final c = s.add(d(100));
+      expect(c.fields[ScanField.odometer], ScanFieldState.locked);
+    });
+
+    test('changed is true only when the field states change', () {
+      final s = ReadingStabilizer.dashboard();
+      expect(s.add(null).changed, isTrue); // first emission
+      expect(s.add(null).changed, isFalse);
+      expect(s.add(d(100)).changed, isTrue); // notFound → reading
+      expect(s.add(d(101)).changed, isFalse); // still reading
+      expect(s.add(d(101)).changed, isFalse);
+      expect(s.add(d(101)).changed, isTrue); // reading → locked
+    });
+
+    test('reset clears everything', () {
+      final s = ReadingStabilizer.dashboard();
+      s.add(d(100));
+      s.add(d(100));
+      s.reset();
+      expect(s.frames, 0);
+      expect(s.add(d(100)).locked, isNull);
+      expect(s.add(d(100)).locked, isNull);
+      expect(s.add(d(100)).locked, d(100));
+    });
+  });
+
+  group('pump', () {
+    test('locks only when liters, price and total are each equal 3 times', () {
+      final s = ReadingStabilizer.pump();
+      s.add(p(44720, 2330, 10420));
+      s.add(p(44720, 2330, 10420));
+      // The total changes on the 3rd frame: no lock.
+      expect(s.add(p(44720, 2330, 10421)).locked, isNull);
+      expect(s.add(p(44720, 2330, 10421)).locked, isNull);
+      final step = s.add(p(44720, 2330, 10421));
+      expect(step.locked?.totalHalalas, 10421);
+    });
+
+    test('the lock keeps litersDecimals of the locked frame', () {
+      final s = ReadingStabilizer.pump();
+      s.add(p(30000, 2330, 6990, dec: 3));
+      s.add(p(30000, 2330, 6990, dec: 3));
+      final step = s.add(p(30000, 2330, 6990, dec: 3));
+      expect(step.locked?.litersDecimals, 3);
+    });
+
+    test('equal values with different decimals still count as equal', () {
+      final s = ReadingStabilizer.pump();
+      s.add(p(30000, 2330, 6990, dec: 2));
+      s.add(p(30000, 2330, 6990, dec: 3));
+      expect(s.add(p(30000, 2330, 6990, dec: 3)).locked, isNotNull);
+    });
+
+    test('all three field chips are reported', () {
+      final s = ReadingStabilizer.pump();
+      final a = s.add(p(44720, 2330, 10420));
+      expect(a.fields.keys.toSet(),
+          {ScanField.liters, ScanField.unitPrice, ScanField.total});
+      expect(a.fields.values.toSet(), {ScanFieldState.reading});
+    });
+
+    test('a null frame resets the pump streak too', () {
+      final s = ReadingStabilizer.pump();
+      s.add(p(44720, 2330, 10420));
+      s.add(p(44720, 2330, 10420));
+      s.add(null);
+      expect(s.add(p(44720, 2330, 10420)).locked, isNull);
+    });
+  });
+}

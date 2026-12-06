@@ -1,0 +1,38 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "TOTAL 128.15",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 236,
+    "b": 80
+   }
+  },
+  {
+   "text": "LTR 55.00",
+   "box": {
+    "l": 20,
+    "t": 100,
+    "r": 182,
+    "b": 160
+   }
+  },
+  {
+   "text": "PRICE/L 2.33",
+   "box": {
+    "l": 20,
+    "t": 180,
+    "r": 236,
+    "b": 240
+   }
+  }
+ ],
+ "expected": {
+  "litersMl": 55000,
+  "litersDecimals": 2,
+  "unitPriceMilli": 2330,
+  "totalHalalas": 12815
+ }
+}

@@ -1,0 +1,116 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' show Size;
+
+import 'package:ciro_chat_app/core/services/scan_camera.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/readings.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/scan_progress.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/services/dashboard_reader.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/services/guide_box.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/services/pump_reader.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/reading_lock_feedback.dart';
+import 'package:mocktail/mocktail.dart';
+
+class MockScanCamera extends Mock implements ScanCamera {}
+
+class MockFeedback extends Mock implements ReadingLockFeedback {}
+
+/// Collects calls in order, so tests can assert the close() sequence.
+class CallLog {
+  final entries = <String>[];
+  void add(String e) => entries.add(e);
+}
+
+MockScanCamera mockCamera(CallLog log) {
+  final cam = MockScanCamera();
+  when(
+    cam.requestPermission,
+  ).thenAnswer((_) async => CameraPermissionResult.granted);
+  when(cam.open).thenAnswer((_) async => log.add('camera.open'));
+  when(cam.close).thenAnswer((_) async => log.add('camera.close'));
+  when(() => cam.setTorch(any())).thenAnswer((_) async {});
+  return cam;
+}
+
+MockFeedback mockFeedback() {
+  final f = MockFeedback();
+  when(f.lock).thenAnswer((_) async {});
+  return f;
+}
+
+class FakeDashboardReader implements DashboardReader {
+  FakeDashboardReader(this.log);
+
+  final CallLog log;
+  StreamController<ScanProgress<DashboardReading>>? controller;
+  int starts = 0;
+  bool? lastReadQr;
+  String? lastStep;
+
+  @override
+  Stream<ScanProgress<DashboardReading>> start(
+    GuideBox box, {
+    required Size previewSize,
+    required bool readQr,
+    required String sessionId,
+    required String step,
+  }) {
+    starts++;
+    lastReadQr = readQr;
+    lastStep = step;
+    controller = StreamController<ScanProgress<DashboardReading>>(
+      onCancel: () => log.add('sub.cancel'),
+    );
+    return controller!.stream;
+  }
+
+  @override
+  Future<void> stop() async => log.add('reader.stop');
+}
+
+class FakePumpReader implements PumpReader {
+  FakePumpReader(this.log);
+
+  final CallLog log;
+  StreamController<ScanProgress<PumpReading>>? controller;
+  int starts = 0;
+
+  @override
+  Stream<ScanProgress<PumpReading>> start(
+    GuideBox box, {
+    required Size previewSize,
+    required String sessionId,
+  }) {
+    starts++;
+    controller = StreamController<ScanProgress<PumpReading>>(
+      onCancel: () => log.add('sub.cancel'),
+    );
+    return controller!.stream;
+  }
+
+  @override
+  Future<void> stop() async => log.add('reader.stop');
+}
+
+const testPreview = Size(360, 640);
+
+const dashboardReading = DashboardReading(odometerKm: 152340, dteKm: 80);
+const pumpReading = PumpReading(
+  litersMl: 44720,
+  litersDecimals: 2,
+  unitPriceMilli: 2330,
+  totalHalalas: 10420,
+);
+
+EvidencePhoto evidenceAt(String path) => EvidencePhoto(
+  filePath: path,
+  ocrRaw: 'raw',
+  capturedAt: DateTime(2026, 1, 1),
+);
+
+/// A real file the Cubit may delete.
+File evidenceFile(Directory dir, String name) =>
+    File('${dir.path}/$name.jpg')..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
+
+const scanning = {ScanField.odometer: ScanFieldState.reading};

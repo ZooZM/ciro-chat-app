@@ -8,6 +8,8 @@ This file is updated after every phase. Sections: **Done**, **Skipped / needs yo
 - Phase 1 (setup) and Phase 2 (foundation): packages, iOS/Android platform config, error mapping, `FuelApi`, `ciro_fuel.db`, logout step 8, wallet-home "Ciro Fuel" tile and placeholder fuel home. Screenshots in `screenshots/phase-1/`. Phase 2 has no screen of its own (data layer only), so it shares those two shots.
 - Phase 3 (backend US1, B-01..B-25, branch `feat/027-ciro-fuel` in `../ciro-app-backend-local`): 251 unit tests and 15 e2e tests pass. No screens (backend only), so no screenshots; the local backend was used to log in for the simulator walkthroughs.
 
+- Phase 4.1 (smart camera, T067-T108 except the real-device tasks): `ScanCamera`, frame gate, crop, ML Kit pipeline, parsers, stabilizer, evidence encoder, QR reader, capture cubits, overlays, locked-values panel, tips sheet, capture views, `StepRequestBuilder`, the lab page (`fuelSmartCameraLab`, dev tools only) and `eval_test.dart`. All unit and widget tests pass. The OCR parser fixtures are **synthetic** (hand-made from the research rules): they prove the rules, not real ML Kit output.
+
 ## Skipped / needs your decision
 - T005 portal step: enabling "NFC Tag Reading" on the App ID and refreshing the provisioning profiles is manual.
 - iOS floor raised 14.0 → 15.5 (plan Risk #2 sign-off). Done because ML Kit cannot build below it. Revert in `ios/Podfile` + `project.pbxproj` if you decide otherwise.
@@ -17,7 +19,12 @@ This file is updated after every phase. Sections: **Done**, **Skipped / needs yo
 - Backend: 5 `src/modules/translation/**` suites fail to load (`Cannot find module 'src/modules/transactions/schema/transaction.schema'`). Not related to this feature.
 
 ## Check on a real device
-(filled in at the end)
+- **T067** Rotation rule (landscape buffer → `sensorOrientation`, iOS pre-rotates BGRA crops): confirm the odometer reads upright on one Android and one iPhone.
+- **T109** Collect real ML Kit samples with the lab page (release build, `--dart-define=ENABLE_DEV_TOOLS=true`): 20 dashboards and 20 pump displays from 3+ stations, into `test/features/ciro_fuel/data/ocr/fixtures/eval/`; turn at least 70 into parser fixtures.
+- **T110 / T111** Performance on a mid-range Android and the oldest supported iPhone: UI-isolate p90 ≤ 8 ms, ~5 fps, smooth preview. Move the crop to an isolate only if over budget.
+- **T112** ML Kit go / no-go (lock ≤ 5 s in 90 % of attempts, ≥ 98 % accuracy) using `eval_test.dart`.
+- Camera permission, torch, backgrounding the app while scanning (camera released, scan resumes), portrait lock, haptic on lock.
+- (the list grows with each phase)
 
 ## Notes
 - T017 is left **unchecked**. Done: `flutter analyze` and `flutter test` pass (apart from the 3 old failures above), debug iOS simulator build and debug Android APK (`app-debug.apk`, 420 MB) build, app runs on the Apple Silicon simulator. NOT done: release `--split-per-abi` / `.ipa` builds and the size comparison against `main`, the `link_to_parent_scan_page.dart` QR check on a device, and the sign-offs (they need you).

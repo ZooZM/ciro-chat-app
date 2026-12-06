@@ -1,0 +1,65 @@
+{
+ "source": "synthetic: label line above each value",
+ "lines": [
+  {
+   "text": "SALE",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 140,
+    "b": 44
+   }
+  },
+  {
+   "text": "104.20",
+   "box": {
+    "l": 20,
+    "t": 50,
+    "r": 200,
+    "b": 100
+   }
+  },
+  {
+   "text": "LITRES",
+   "box": {
+    "l": 20,
+    "t": 140,
+    "r": 140,
+    "b": 164
+   }
+  },
+  {
+   "text": "44.72",
+   "box": {
+    "l": 20,
+    "t": 170,
+    "r": 200,
+    "b": 220
+   }
+  },
+  {
+   "text": "PRICE",
+   "box": {
+    "l": 20,
+    "t": 260,
+    "r": 140,
+    "b": 284
+   }
+  },
+  {
+   "text": "2.33",
+   "box": {
+    "l": 20,
+    "t": 290,
+    "r": 200,
+    "b": 340
+   }
+  }
+ ],
+ "expected": {
+  "litersMl": 44720,
+  "litersDecimals": 2,
+  "unitPriceMilli": 2330,
+  "totalHalalas": 10420
+ }
+}

@@ -82,6 +82,10 @@ enum PumpWarning {
   litersOverTank,
   priceMismatch,
   totalMismatch,
+
+  /// Dashboard-after step: the odometer went down since the first reading
+  /// (FR-046). Shown with the same warning UI.
+  odometerDrop,
 }
 
 enum CaptureStep { dashboardBefore, pump, dashboardAfter }

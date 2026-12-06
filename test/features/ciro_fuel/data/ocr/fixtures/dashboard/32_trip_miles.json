@@ -1,0 +1,26 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "ODO 94512 km",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 236,
+    "b": 56
+   }
+  },
+  {
+   "text": "TRIP 12 mi",
+   "box": {
+    "l": 20,
+    "t": 70,
+    "r": 200,
+    "b": 106
+   }
+  }
+ ],
+ "expected": {
+  "odometerKm": 94512
+ }
+}

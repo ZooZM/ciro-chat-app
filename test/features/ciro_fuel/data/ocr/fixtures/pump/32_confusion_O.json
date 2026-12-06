@@ -1,0 +1,38 @@
+{
+ "source": "synthetic: hand-made from the R8 rules",
+ "lines": [
+  {
+   "text": "SALE 1O4.2O",
+   "box": {
+    "l": 20,
+    "t": 20,
+    "r": 218,
+    "b": 80
+   }
+  },
+  {
+   "text": "LITRES 44.72",
+   "box": {
+    "l": 20,
+    "t": 100,
+    "r": 236,
+    "b": 160
+   }
+  },
+  {
+   "text": "PRICE 2.33",
+   "box": {
+    "l": 20,
+    "t": 180,
+    "r": 200,
+    "b": 240
+   }
+  }
+ ],
+ "expected": {
+  "litersMl": 44720,
+  "litersDecimals": 2,
+  "unitPriceMilli": 2330,
+  "totalHalalas": 10420
+ }
+}

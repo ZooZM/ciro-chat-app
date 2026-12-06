@@ -311,21 +311,21 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 (The packages and platform permission keys were added in T003–T008.)
 
-- [ ] T063 [P] [US1] `ScanCamera` test in `test/core/services/scan_camera_test.dart`, with a fake `CameraPlatform`:
+- [x] T063 [P] [US1] `ScanCamera` test in `test/core/services/scan_camera_test.dart`, with a fake `CameraPlatform`:
   - `open()` uses the back camera, `ResolutionPreset.high` and `enableAudio: false`, with `nv21` on Android and `bgra8888` on iOS;
   - opening twice does nothing the second time;
   - `frames()` allows one subscription, and cancelling it calls `stopImageStream`;
   - `close()` can be called more than once;
   - a denied permission throws `CameraAccessDenied`;
   - `requestPermission()` maps `permission_handler`'s denied and permanently denied.
-- [ ] T064 [US1] `ScanCamera` (`@lazySingleton`) in `lib/core/services/scan_camera.dart`, as contracts/smart-camera.md §2 describes:
+- [x] T064 [US1] `ScanCamera` (`@lazySingleton`) in `lib/core/services/scan_camera.dart`, as contracts/smart-camera.md §2 describes:
   - add `requestPermission()` → `granted | denied | permanentlyDenied`;
   - on the first frame, `debugPrint` the `CameraImage` width, height and format, and `sensorOrientation`.
-- [ ] T065 [P] [US1] OCR types in `lib/features/ciro_fuel/data/ocr/ocr_snapshot.dart`:
+- [x] T065 [P] [US1] OCR types in `lib/features/ciro_fuel/data/ocr/ocr_snapshot.dart`:
   - `OcrSnapshot`, `OcrLine`, `OcrElement` and `IntRect`;
   - `OcrSnapshot.fromRecognizedText`, the only place ML Kit types are mapped;
   - `toJson` / `fromJson`, and `text` joined with `\n`.
-- [ ] T066 [US1] `OcrEngine` in `lib/features/ciro_fuel/data/ocr/ocr_engine.dart`:
+- [x] T066 [US1] `OcrEngine` in `lib/features/ciro_fuel/data/ocr/ocr_engine.dart`:
   - an abstract `recognize(InputImage)` → `OcrSnapshot`, plus `close()`;
   - `MlKitOcrEngine` uses `TextRecognizer(script: TextRecognitionScript.latin)`;
   - a factory creates one engine per `start()`.
@@ -333,28 +333,28 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 #### B. Frame conversion and throttling
 
-- [ ] T068 [P] [US1] Frame gate test in `test/features/ciro_fuel/data/ocr/frame_gate_test.dart` (`fake_async`):
+- [x] T068 [P] [US1] Frame gate test in `test/features/ciro_fuel/data/ocr/frame_gate_test.dart` (`fake_async`):
   - one frame in flight at most;
   - at least 200 ms between frame starts;
   - frames that arrive while busy or too soon are **dropped, never queued**;
   - the gate is released after an error.
-- [ ] T069 [P] [US1] Guide box mapper test in `test/features/ciro_fuel/data/ocr/guide_box_mapper_test.dart`:
+- [x] T069 [P] [US1] Guide box mapper test in `test/features/ciro_fuel/data/ocr/guide_box_mapper_test.dart`:
   - preview rectangle → buffer `IntRect` for rotations 0, 90, 180 and 270;
   - 16:9 and 4:3 previews with `BoxFit.cover`;
   - the result is clamped to the buffer and even-aligned for NV21.
-- [ ] T070 [P] [US1] Frame cropper test in `test/features/ciro_fuel/data/ocr/frame_cropper_test.dart`, with synthetic buffers:
+- [x] T070 [P] [US1] Frame cropper test in `test/features/ciro_fuel/data/ocr/frame_cropper_test.dart`, with synthetic buffers:
   - an NV21 crop copies the Y rows, then the interleaved VU rows at half resolution;
   - a BGRA crop respects `bytesPerRow` padding;
   - the output size and row bytes match the crop;
   - the full-frame copy for the ring equals the input.
-- [ ] T071 [P] [US1] `GuideBox` (fractions 0–1, with presets `dashboard` 86 % × 34 % and `pump` 80 % × 46 %, R7) in `lib/features/ciro_fuel/domain/services/guide_box.dart`, and `GuideBoxMapper.toBuffer` in `lib/features/ciro_fuel/data/ocr/guide_box_mapper.dart`. Makes T069 pass.
-- [ ] T072 [P] [US1] `FrameGate` in `lib/features/ciro_fuel/data/ocr/frame_gate.dart`. Makes T068 pass.
-- [ ] T073 [P] [US1] `FrameCropper` in `lib/features/ciro_fuel/data/ocr/frame_cropper.dart`: pure and ready for an isolate. It takes plane bytes and strides and returns a new `Uint8List`, and it also provides the full-frame copy helper. Makes T070 pass.
-- [ ] T074 [US1] `InputImageFactory` in `lib/features/ciro_fuel/data/ocr/input_image_factory.dart`: crop bytes → `InputImage.fromBytes`, with metadata for size, rotation (from T067), format (`nv21` / `bgra8888`) and `bytesPerRow`.
+- [x] T071 [P] [US1] `GuideBox` (fractions 0–1, with presets `dashboard` 86 % × 34 % and `pump` 80 % × 46 %, R7) in `lib/features/ciro_fuel/domain/services/guide_box.dart`, and `GuideBoxMapper.toBuffer` in `lib/features/ciro_fuel/data/ocr/guide_box_mapper.dart`. Makes T069 pass.
+- [x] T072 [P] [US1] `FrameGate` in `lib/features/ciro_fuel/data/ocr/frame_gate.dart`. Makes T068 pass.
+- [x] T073 [P] [US1] `FrameCropper` in `lib/features/ciro_fuel/data/ocr/frame_cropper.dart`: pure and ready for an isolate. It takes plane bytes and strides and returns a new `Uint8List`, and it also provides the full-frame copy helper. Makes T070 pass.
+- [x] T074 [US1] `InputImageFactory` in `lib/features/ciro_fuel/data/ocr/input_image_factory.dart`: crop bytes → `InputImage.fromBytes`, with metadata for size, rotation (from T067), format (`nv21` / `bgra8888`) and `bytesPerRow`.
 
 #### C. Parsers
 
-- [ ] T075 [P] [US1] Write the first real-sample fixtures:
+- [x] T075 [P] [US1] Write the first real-sample fixtures:
   - at least 40 dashboard fixtures in `test/features/ciro_fuel/data/ocr/fixtures/dashboard/` and at least 40 pump fixtures in `test/features/ciro_fuel/data/ocr/fixtures/pump/`;
   - each file is `{ "source", "lines": [{ "text", "box" }], "expected": {...} | null }`, transcribed line by line from real dashboard and pump photos.
 
@@ -370,20 +370,20 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - a real price mismatch (`2.18` for gasoline 95), which must still parse.
 
   The lab export in T109 adds real ML Kit output to reach at least 150 in total.
-- [ ] T076 [P] [US1] `NumberNormalizer` test in `test/features/ciro_fuel/data/ocr/number_normalizer_test.dart`:
+- [x] T076 [P] [US1] `NumberNormalizer` test in `test/features/ciro_fuel/data/ocr/number_normalizer_test.dart`:
   - Arabic-Indic and Eastern Arabic-Indic digits become 0–9;
   - `٫` → `.` and `٬` is removed;
   - confusions (`O o D Q`→0, `I l | i !`→1, `Z z`→2, `S s $`→5, `B`→8, `g q`→9) are fixed only in tokens that are at least 60 % digits, so `ODO`, `TRIP` and `DTE` stay as they are;
   - grouping and decimal separators follow R8;
   - integer-only mode strips separators.
-- [ ] T077 [P] [US1] Dashboard parser test in `test/features/ciro_fuel/data/ocr/dashboard_text_parser_test.dart`. It runs every `fixtures/dashboard/*.json` against its `expected` value (or `null`). Named cases:
+- [x] T077 [P] [US1] Dashboard parser test in `test/features/ciro_fuel/data/ocr/dashboard_text_parser_test.dart`. It runs every `fixtures/dashboard/*.json` against its `expected` value (or `null`). Named cases:
   - odometer: the `ODO` label first, then the largest km value, then a single number of 4 or more digits;
   - D.T.E. labels: `DTE`, `D.T.E`, `RANGE`, `Rng`, `to empty`;
   - the rule for two km values with no label;
   - ignored tokens (`:`, `°`, `%`, `km/h`, `rpm`, `L/100`, `AVG`, `TRIP`, A/B markers, times);
   - the plausibility ranges;
   - miles → `null`.
-- [ ] T078 [P] [US1] Pump parser test in `test/features/ciro_fuel/data/ocr/pump_text_parser_test.dart`. It runs every `fixtures/pump/*.json`. Named cases:
+- [x] T078 [P] [US1] Pump parser test in `test/features/ciro_fuel/data/ocr/pump_text_parser_test.dart`. It runs every `fixtures/pump/*.json`. Named cases:
   - assignment from labels;
   - the stacked layout (total, then liters, then price);
   - permutations of the three tallest numbers;
@@ -394,13 +394,13 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - FR-043: `2.335` is never a candidate, and liters with more than 3 decimals are rejected;
   - the plausibility ranges;
   - the parser takes no published price and no tank capacity.
-- [ ] T079 [US1] `NumberNormalizer` in `lib/features/ciro_fuel/data/ocr/number_normalizer.dart`. Makes T076 pass.
-- [ ] T080 [P] [US1] `DashboardTextParser` → `DashboardCandidate {odometerKm, dteKm?}` in `lib/features/ciro_fuel/data/ocr/dashboard_text_parser.dart`. Makes T077 pass.
-- [ ] T081 [P] [US1] `PumpTextParser` → `PumpCandidate {litersMl, litersDecimals, unitPriceMilli, totalHalalas}` in `lib/features/ciro_fuel/data/ocr/pump_text_parser.dart`. The stabilizer compares `litersMl` only; `litersDecimals` comes from the locked frame. Makes T078 pass.
+- [x] T079 [US1] `NumberNormalizer` in `lib/features/ciro_fuel/data/ocr/number_normalizer.dart`. Makes T076 pass.
+- [x] T080 [P] [US1] `DashboardTextParser` → `DashboardCandidate {odometerKm, dteKm?}` in `lib/features/ciro_fuel/data/ocr/dashboard_text_parser.dart`. Makes T077 pass.
+- [x] T081 [P] [US1] `PumpTextParser` → `PumpCandidate {litersMl, litersDecimals, unitPriceMilli, totalHalalas}` in `lib/features/ciro_fuel/data/ocr/pump_text_parser.dart`. The stabilizer compares `litersMl` only; `litersDecimals` comes from the locked frame. Makes T078 pass.
 
 #### D. Stabilizer and haptic
 
-- [ ] T082 [P] [US1] Stabilizer test in `test/features/ciro_fuel/data/ocr/reading_stabilizer_test.dart`, with scripted candidate sequences:
+- [x] T082 [P] [US1] Stabilizer test in `test/features/ciro_fuel/data/ocr/reading_stabilizer_test.dart`, with scripted candidate sequences:
   - **3 equal reads lock**, and the third frame's index is reported;
   - **a different read on the 2nd or 3rd frame resets the streak**, and a lock then needs 3 new equal reads;
   - a `null` for a required field also resets;
@@ -410,23 +410,23 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - a dashboard with no D.T.E. locks on the odometer alone;
   - the pump locks only when liters, price and total are each equal for 3 frames;
   - `reset()` clears everything.
-- [ ] T083 [US1] `ReadingStabilizer<C>` in `lib/features/ciro_fuel/data/ocr/reading_stabilizer.dart` (R9, contracts/smart-camera.md §4). Makes T082 pass.
-- [ ] T084 [P] [US1] `ReadingLockFeedback` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/reading_lock_feedback.dart`. `lock()` calls `HapticFeedback.lightImpact()`, the "one light haptic" in FR-022 (decision recorded in R32).
+- [x] T083 [US1] `ReadingStabilizer<C>` in `lib/features/ciro_fuel/data/ocr/reading_stabilizer.dart` (R9, contracts/smart-camera.md §4). Makes T082 pass.
+- [x] T084 [P] [US1] `ReadingLockFeedback` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/reading_lock_feedback.dart`. `lock()` calls `HapticFeedback.lightImpact()`, the "one light haptic" in FR-022 (decision recorded in R32).
 
 #### E. Readers and the evidence photo
 
-- [ ] T085 [P] [US1] Capture domain types (data-model §3.4, §3.8):
+- [x] T085 [P] [US1] Capture domain types (data-model §3.4, §3.8):
   - `DashboardReading`, `PumpReading` (with `litersDecimals`, data-model §3.4), `EvidencePhoto` and `SessionReadings` in `lib/features/ciro_fuel/domain/entities/readings.dart`;
   - the liters display rule from data-model §3.4 in `lib/features/ciro_fuel/domain/rules/liters_display.dart`, tested in `test/features/ciro_fuel/domain/rules/liters_display_test.dart` (read value: its own decimals; server value: 3 decimals if `ml % 10 != 0`, else 2);
   - `ScanProgress<R>` in `lib/features/ciro_fuel/domain/entities/scan_progress.dart`;
   - the interfaces `lib/features/ciro_fuel/domain/services/dashboard_reader.dart`, `pump_reader.dart` and `qr_image_reader.dart`.
-- [ ] T086 [P] [US1] Evidence encoder test in `test/features/ciro_fuel/data/ocr/evidence_encoder_test.dart`, from synthetic NV21 and BGRA frames:
+- [x] T086 [P] [US1] Evidence encoder test in `test/features/ciro_fuel/data/ocr/evidence_encoder_test.dart`, from synthetic NV21 and BGRA frames:
   - the file starts with the JPEG magic bytes and has no EXIF;
   - the long side is at most 1,600 px;
   - width and height swap for a 90° or 270° rotation;
   - the path is `<tmp>/fuel_evidence/<sessionId>_<step>_<ms>.jpg`.
-- [ ] T087 [P] [US1] `EvidenceEncoder` in `lib/features/ciro_fuel/data/ocr/evidence_encoder.dart` (R10). Inside `Isolate.run`, it converts NV21 or BGRA to RGB with `image`, rotates, scales and writes a JPEG at quality 85. Makes T086 pass.
-- [ ] T088 [P] [US1] Reader tests in `test/features/ciro_fuel/data/ocr/dashboard_reader_service_test.dart` and `test/features/ciro_fuel/data/ocr/pump_reader_service_test.dart`, with a fake `ScanCamera` frame stream and a fake `OcrEngine` that replays fixture snapshots:
+- [x] T087 [P] [US1] `EvidenceEncoder` in `lib/features/ciro_fuel/data/ocr/evidence_encoder.dart` (R10). Inside `Isolate.run`, it converts NV21 or BGRA to RGB with `image`, rotates, scales and writes a JPEG at quality 85. Makes T086 pass.
+- [x] T088 [P] [US1] Reader tests in `test/features/ciro_fuel/data/ocr/dashboard_reader_service_test.dart` and `test/features/ciro_fuel/data/ocr/pump_reader_service_test.dart`, with a fake `ScanCamera` frame stream and a fake `OcrEngine` that replays fixture snapshots:
   - frames are dropped while busy;
   - only changed field states are emitted;
   - lines outside the crop are dropped;
@@ -435,19 +435,19 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - `readQr` adds `qrValue`;
   - one ML Kit error skips that frame, and three in a row end the stream with an error;
   - `stop()` closes the engine and deletes no files.
-- [ ] T089 [US1] `MeterScanPipeline<C>` in `lib/features/ciro_fuel/data/ocr/meter_scan_pipeline.dart`:
+- [x] T089 [US1] `MeterScanPipeline<C>` in `lib/features/ciro_fuel/data/ocr/meter_scan_pipeline.dart`:
   - flow: `ScanCamera.frames()` → `FrameGate` → crop, plus a copy of the full frame into a ring of 3 (both synchronously, inside the callback) → `InputImageFactory` → `OcrEngine` → `OcrSnapshot` (box filter) → parser → `ReadingStabilizer` → `ScanProgress`;
   - the lock sequence follows contracts/smart-camera.md §3 step 6;
   - a `Stopwatch` measures the UI-isolate work per frame, exposed as a stats stream for the lab.
-- [ ] T090 [P] [US1] `DashboardReaderService` (`@Injectable(as: DashboardReader)`) in `lib/features/ciro_fuel/data/ocr/dashboard_reader_service.dart` and `PumpReaderService` (`@Injectable(as: PumpReader)`) in `lib/features/ciro_fuel/data/ocr/pump_reader_service.dart`, both on `MeterScanPipeline`. Makes T088 pass.
-- [ ] T091 [P] [US1] `MobileScannerQrImageReader` (`@Injectable(as: QrImageReader)`) in `lib/features/ciro_fuel/data/devices/mobile_scanner_qr_image_reader.dart` (R4). It calls `MobileScannerController().analyzeImage(path, formats: [BarcodeFormat.qrCode])`, disposes the controller right after, and returns `null` when there is no QR code.
+- [x] T090 [P] [US1] `DashboardReaderService` (`@Injectable(as: DashboardReader)`) in `lib/features/ciro_fuel/data/ocr/dashboard_reader_service.dart` and `PumpReaderService` (`@Injectable(as: PumpReader)`) in `lib/features/ciro_fuel/data/ocr/pump_reader_service.dart`, both on `MeterScanPipeline`. Makes T088 pass.
+- [x] T091 [P] [US1] `MobileScannerQrImageReader` (`@Injectable(as: QrImageReader)`) in `lib/features/ciro_fuel/data/devices/mobile_scanner_qr_image_reader.dart` (R4). It calls `MobileScannerController().analyzeImage(path, formats: [BarcodeFormat.qrCode])`, disposes the controller right after, and returns `null` when there is no QR code.
 
 #### F. Overlay UI
 
-- [ ] T092 [P] [US1] Capture states in `lib/features/ciro_fuel/presentation/bloc/capture_state.dart` (contracts/smart-camera.md §5). All are `Equatable`:
+- [x] T092 [P] [US1] Capture states in `lib/features/ciro_fuel/presentation/bloc/capture_state.dart` (contracts/smart-camera.md §5). All are `Equatable`:
   - sealed `CaptureState`: `CaptureInitializing`, `CaptureScanning{fields, torchOn}`, `CaptureLocked<R>{reading, evidence, warnings, gauge, submit}`, `CaptureReadFailed{attempts, canAskOwner}`, `CapturePermissionDenied{permanently}`, `CaptureError{code}`;
   - `SubmitState`: `idle | sending | failed(code)`.
-- [ ] T093 [P] [US1] `DashboardCaptureCubit` test in `test/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit_test.dart` (`bloc_test` + `fake_async`; a fake `DashboardReader`, mocks for `ScanCamera` and `ReadingLockFeedback`):
+- [x] T093 [P] [US1] `DashboardCaptureCubit` test in `test/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit_test.dart` (`bloc_test` + `fake_async`; a fake `DashboardReader`, mocks for `ScanCamera` and `ReadingLockFeedback`):
   - `Initializing` → `Scanning`; permission denied, and permanently denied;
   - `ScanProgress` updates the field chips;
   - a lock → `Locked`, and `feedback.lock()` is called **exactly once**;
@@ -458,20 +458,20 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - the app going inactive closes the camera, and resuming reopens it;
   - `close()` runs the six steps of §5 in order;
   - mode `before` passes `readQr: true`, mode `after` passes `false`.
-- [ ] T094 [P] [US1] `PumpCaptureCubit` test in `test/features/ciro_fuel/presentation/bloc/pump_capture_cubit_test.dart`. Same lifecycle as T093, with `PumpReader`. `Locked` carries the car's fuel type for read-only display.
-- [ ] T095 [US1] `DashboardCaptureCubit` (`@injectable`, mode `before | after`) in `lib/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart`, with `ScanCamera`, `DashboardReader` and `ReadingLockFeedback` in the constructor. `submit()` stays a stub until T139, and no action sets a value. Makes T093 pass.
-- [ ] T096 [P] [US1] `PumpCaptureCubit` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/pump_capture_cubit.dart`, built the same way. Makes T094 pass.
-- [ ] T097 [P] [US1] Overlay widgets in `lib/features/ciro_fuel/presentation/widgets/`:
+- [x] T094 [P] [US1] `PumpCaptureCubit` test in `test/features/ciro_fuel/presentation/bloc/pump_capture_cubit_test.dart`. Same lifecycle as T093, with `PumpReader`. `Locked` carries the car's fuel type for read-only display.
+- [x] T095 [US1] `DashboardCaptureCubit` (`@injectable`, mode `before | after`) in `lib/features/ciro_fuel/presentation/bloc/dashboard_capture_cubit.dart`, with `ScanCamera`, `DashboardReader` and `ReadingLockFeedback` in the constructor. `submit()` stays a stub until T139, and no action sets a value. Makes T093 pass.
+- [x] T096 [P] [US1] `PumpCaptureCubit` (`@injectable`) in `lib/features/ciro_fuel/presentation/bloc/pump_capture_cubit.dart`, built the same way. Makes T094 pass.
+- [x] T097 [P] [US1] Overlay widgets in `lib/features/ciro_fuel/presentation/widgets/`:
   - `camera_header.dart`: title, step label, torch and Close, in white on the dark camera view;
   - `guide_box_overlay.dart`: dims outside the box; corner brackets white while reading and `AppColors.primary` once locked;
   - `scan_field_chips.dart`: one chip per required field, showing not found, a reading spinner or a locked check (FR-023);
   - `step_progress.dart`: four segments.
-- [ ] T098 [P] [US1] Overlay widget test in `test/features/ciro_fuel/presentation/widgets/capture_overlay_widgets_test.dart`:
+- [x] T098 [P] [US1] Overlay widget test in `test/features/ciro_fuel/presentation/widgets/capture_overlay_widgets_test.dart`:
   - chips show each `ScanFieldState`;
   - the guide box changes color on lock;
   - the torch icon toggles;
   - everything lays out in RTL.
-- [ ] T099 [US1] Capture views `lib/features/ciro_fuel/presentation/pages/session/dashboard_capture_view.dart` and `lib/features/ciro_fuel/presentation/pages/session/pump_capture_view.dart`:
+- [x] T099 [US1] Capture views `lib/features/ciro_fuel/presentation/pages/session/dashboard_capture_view.dart` and `lib/features/ciro_fuel/presentation/pages/session/pump_capture_view.dart`:
   - `CameraPreview(scanCamera.controller)` with the overlay, chips and torch, locked to portrait while open;
   - the permission-denied view explains why and links to Settings (`SystemSettingsService.openAppSettings`);
   - the error view has Retry;
@@ -479,13 +479,13 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 #### G. Read-only result and Rescan
 
-- [ ] T100 [P] [US1] `LockedValuesPanel` in `lib/features/ciro_fuel/presentation/widgets/locked_values_panel.dart`:
+- [x] T100 [P] [US1] `LockedValuesPanel` in `lib/features/ciro_fuel/presentation/widgets/locked_values_panel.dart`:
   - the evidence thumbnail (`Image.file`);
   - values as plain `Text`: the odometer and any D.T.E.; or the liters at the precision read, with the price and total through `MoneyText`;
   - the car's fuel type, read-only, on the pump step;
   - **Rescan** (secondary) and **Continue** (primary);
   - slots for warnings, the gauge and the send error.
-- [ ] T101 [P] [US1] Panel widget test in `test/features/ciro_fuel/presentation/widgets/locked_values_panel_test.dart`:
+- [x] T101 [P] [US1] Panel widget test in `test/features/ciro_fuel/presentation/widgets/locked_values_panel_test.dart`:
   - there is no `TextField` or `EditableText`;
   - Rescan calls its callback;
   - liters show `PumpReading.litersDecimals` decimals: `44.72` stays `44.72`, `30.000` stays `30.000`;
@@ -493,36 +493,36 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 #### H. Read-failed tips
 
-- [ ] T102 [P] [US1] `ReadTipsSheet` in `lib/features/ciro_fuel/presentation/widgets/read_tips_sheet.dart`:
+- [x] T102 [P] [US1] `ReadTipsSheet` in `lib/features/ciro_fuel/presentation/widgets/read_tips_sheet.dart`:
   - tips (move closer, avoid glare, turn on the torch) and Rescan;
   - a "Can't read" variant from 3 attempts;
   - on dashboard steps, the ask-owner slot shows only when `canAskOwner`;
   - the pump step never offers a skip and says the driver can pay the station another way;
   - there is never a manual-entry control.
-- [ ] T103 [P] [US1] Tips widget test in `test/features/ciro_fuel/presentation/widgets/read_tips_sheet_test.dart`:
+- [x] T103 [P] [US1] Tips widget test in `test/features/ciro_fuel/presentation/widgets/read_tips_sheet_test.dart`:
   - tips and Rescan after one attempt, and "Can't read" after three;
   - the pump variant has no skip;
   - no variant contains a `TextField`;
   - `canAskOwner: false` hides the ask buttons.
-- [ ] T104 [P] [US1] Add `fuel.capture.*` (titles, hints, field names, step labels, permission, error) and `fuel.tips.*` to `assets/translations/en.json` and `assets/translations/ar.json`.
+- [x] T104 [P] [US1] Add `fuel.capture.*` (titles, hints, field names, step labels, permission, error) and `fuel.tips.*` to `assets/translations/en.json` and `assets/translations/ar.json`.
 
 #### I. Readings fields for the backend (app side of B-01)
 
-- [ ] T105 [P] [US1] Step request builder test in `test/features/ciro_fuel/data/models/step_request_builder_test.dart`:
+- [x] T105 [P] [US1] Step request builder test in `test/features/ciro_fuel/data/models/step_request_builder_test.dart`:
   - dashboard-before form data has `file` (`image/jpeg`, `dashboard-before.jpg`) and `ocrRaw` (at most 4,000 characters), plus `odometerKm`, `distanceToEmptyKm` only when read and `dashboardQrValue` only when found;
   - dashboard-after has `currentTankLevelLiters` (3-decimal string), `odometerKm`, `distanceToEmptyKm` and `ocrRaw`, and never `dashboardQrValue`;
   - the pump step has `fuelType` (always the car's), `liters`, `unitPrice`, `totalAmount` and `ocrRaw`;
   - a price or total that isn't a whole number of halalas throws before anything is built (FR-043).
-- [ ] T106 [US1] `StepRequestBuilder` in `lib/features/ciro_fuel/data/models/step_request_builder.dart` (contracts/rest-api.md §1.3–§1.5; send formats in R20). Makes T105 pass.
+- [x] T106 [US1] `StepRequestBuilder` in `lib/features/ciro_fuel/data/models/step_request_builder.dart` (contracts/rest-api.md §1.3–§1.5; send formats in R20). Makes T105 pass.
 
 #### J. Lab, real samples, performance check and go / no-go
 
-- [ ] T107 [US1] `SmartCameraLabCubit` in `lib/features/ciro_fuel/presentation/bloc/smart_camera_lab_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/dev/smart_camera_lab_page.dart` (only with `kDevTools`, route `fuelSmartCameraLab`). The page has:
+- [x] T107 [US1] `SmartCameraLabCubit` in `lib/features/ciro_fuel/presentation/bloc/smart_camera_lab_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/dev/smart_camera_lab_page.dart` (only with `kDevTools`, route `fuelSmartCameraLab`). The page has:
   - a dashboard / pump mode switch and live field values;
   - processed fps, ML Kit latency and UI-isolate ms, with a p90 overlay;
   - a toggle between the `high` and `veryHigh` presets;
   - **Export**, which writes `{frame.jpg, ocr.json, expected.json}` to the documents folder for sharing.
-- [ ] T108 [US1] OCR evaluation in `test/features/ciro_fuel/data/ocr/eval_test.dart`. It reads the exported set in `test/features/ciro_fuel/data/ocr/fixtures/eval/` (skipped when the folder is empty), replays the snapshots through the parsers and the stabilizer, and prints the lock rate and accuracy against `expected`.
+- [x] T108 [US1] OCR evaluation in `test/features/ciro_fuel/data/ocr/eval_test.dart`. It reads the exported set in `test/features/ciro_fuel/data/ocr/fixtures/eval/` (skipped when the folder is empty), replays the snapshots through the parsers and the stabilizer, and prints the lock rate and accuracy against `expected`.
 - [ ] T109 [US1] Collect real ML Kit samples. In a release build with `ENABLE_DEV_TOOLS`:
   - export at least 20 dashboards and 20 pump displays from 3 or more stations, including LCD seven-segment pumps, into `test/features/ciro_fuel/data/ocr/fixtures/eval/`;
   - convert at least 70 of these snapshots into parser fixtures under `fixtures/dashboard/` and `fixtures/pump/`, so the total reaches at least 150;
