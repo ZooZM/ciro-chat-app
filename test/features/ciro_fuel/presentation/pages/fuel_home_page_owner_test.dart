@@ -109,6 +109,7 @@ void main() {
           ),
           locale: locale,
         );
+        await reveal(tester, find.byKey(const ValueKey('car-tile-2')));
         expect(find.byKey(const ValueKey('car-tile-1')), findsOneWidget);
         expect(find.byKey(const ValueKey('car-tile-2')), findsOneWidget);
         expect(find.byKey(const ValueKey('no-tag-1')), findsNothing);
@@ -129,6 +130,7 @@ void main() {
           ),
           locale: locale,
         );
+        await reveal(tester, find.byKey(const ValueKey('car-tile-1')));
         expect(find.byKey(const ValueKey('cars-last-updated')), findsOneWidget);
         expect(find.byKey(const ValueKey('car-tile-1')), findsOneWidget);
         expect(find.byKey(const ValueKey('cars-error')), findsNothing);
@@ -146,7 +148,7 @@ void main() {
           locale: locale,
         );
         expect(find.byKey(const ValueKey('cars-error')), findsOneWidget);
-        await tester.ensureVisible(find.byKey(const ValueKey('cars-retry')));
+        await reveal(tester, find.byKey(const ValueKey('cars-retry')));
         await tester.tap(find.byKey(const ValueKey('cars-retry')));
         verify(() => cubit.refreshCars()).called(1);
         expectNoRawFuelKeys(tester);
@@ -178,7 +180,7 @@ void main() {
       tester,
       FuelHomeState(loading: false, carsLoaded: true, cars: [car('1')]),
     );
-    await tester.ensureVisible(find.byKey(const ValueKey('add-car')));
+    await reveal(tester, find.byKey(const ValueKey('add-car')));
     await tester.tap(find.byKey(const ValueKey('add-car')));
     await go(tester);
     expect(find.text('NEW CAR'), findsOneWidget);
@@ -187,7 +189,7 @@ void main() {
       tester,
       FuelHomeState(loading: false, carsLoaded: true, cars: [car('1')]),
     );
-    await tester.ensureVisible(find.byKey(const ValueKey('car-tile-1')));
+    await reveal(tester, find.byKey(const ValueKey('car-tile-1')));
     await tester.tap(find.byKey(const ValueKey('car-tile-1')));
     await go(tester);
     expect(find.text('CAR 1'), findsOneWidget);

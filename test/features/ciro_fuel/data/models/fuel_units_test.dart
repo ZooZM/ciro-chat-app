@@ -60,6 +60,13 @@ void main() {
       expect(FuelEnumCodec.rejectionToWire(RejectionReason.litersExceedTank), 'fuel-volume-exceeds-tank-capacity');
     });
 
+    test('the API.md §2.2 values are known', () {
+      expect(FuelEnumCodec.sessionStatus('manual-review-pending'), SessionStatus.manualReviewPending);
+      expect(FuelEnumCodec.rejection('fuel-volume-exceeds-tank-space'), RejectionReason.litersExceedTankSpace);
+      expect(FuelEnumCodec.rejection('manual-review-rejected'), RejectionReason.manualReviewRejected);
+      expect(FuelEnumCodec.invitation('expired'), InvitationStatus.expired);
+    });
+
     test('an unknown value gives null without throwing', () {
       expect(FuelEnumCodec.fuelType('plutonium'), isNull);
       expect(FuelEnumCodec.sessionStatus('weird'), isNull);
@@ -68,6 +75,11 @@ void main() {
 
     test('failure reason: absent is null, unknown is unknown', () {
       expect(FuelEnumCodec.failureReason(null), isNull);
+      expect(FuelEnumCodec.failureReason('INSUFFICIENT_BALANCE'), PaymentFailureReason.insufficientBalance);
+      for (final w in ['WALLET_FROZEN', 'LEDGER_REJECTED', 'INVALID_AMOUNT', 'MAX_ATTEMPTS']) {
+        expect(FuelEnumCodec.failureReason(w), PaymentFailureReason.transferError, reason: w);
+      }
+      // What older builds wrote into the cache still reads back.
       expect(FuelEnumCodec.failureReason('insufficient_balance'), PaymentFailureReason.insufficientBalance);
       expect(FuelEnumCodec.failureReason('transfer_error'), PaymentFailureReason.transferError);
       expect(FuelEnumCodec.failureReason('???'), PaymentFailureReason.unknown);

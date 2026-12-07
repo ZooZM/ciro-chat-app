@@ -1,14 +1,15 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/car.dart';
 import '../../domain/entities/station.dart';
 import 'car_photo.dart';
 import 'fuel_labels.dart';
+import 'fuel_style.dart';
+import 'icon_box.dart';
 
-/// The car and the station of a just-started session (FR-012). With no car in
-/// the cache the header shows a generic title.
+/// The car and the station of a session in one compact card (resume banner,
+/// result). With no car in the cache it shows a generic title (FR-012).
 class SessionSummaryCard extends StatelessWidget {
   const SessionSummaryCard({super.key, this.car, this.station});
 
@@ -21,23 +22,19 @@ class SessionSummaryCard extends StatelessWidget {
     final s = station;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: fuelCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              CarPhoto(url: c?.imageUrl, size: 64),
+              CarPhoto(
+                url: c?.imageUrl,
+                size: 84,
+                height: 60,
+                radius: 14,
+                fit: BoxFit.contain,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -49,21 +46,23 @@ class SessionSummaryCard extends StatelessWidget {
                           : '${c.brand} ${c.model}',
                       style: const TextStyle(
                         fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     if (c != null) ...[
-                      const SizedBox(height: 2),
                       Text(
                         c.licensePlate,
                         textDirection: TextDirection.ltr,
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: const TextStyle(
+                          color: FuelColors.textSecondary,
+                        ),
                       ),
                       if (c.fuelType != null)
                         Text(
                           fuelTypeLabel(c.fuelType!),
                           style: const TextStyle(
-                            color: AppColors.textSecondary,
+                            color: FuelColors.primary,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                     ],
@@ -73,27 +72,27 @@ class SessionSummaryCard extends StatelessWidget {
             ],
           ),
           if (s != null) ...[
-            const Divider(height: 24),
+            const Divider(height: 28),
             Row(
               children: [
-                const Icon(
-                  Icons.local_gas_station_outlined,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: 10),
+                const IconBox(Icons.location_on_rounded, size: 44),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         s.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
                       ),
                       Text(
                         s.address,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: FuelColors.textSecondary,
                         ),
                       ),
                     ],

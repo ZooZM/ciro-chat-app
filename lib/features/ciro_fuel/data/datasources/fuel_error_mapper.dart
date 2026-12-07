@@ -115,6 +115,9 @@ class FuelErrorMapper {
         }
         return make(FuelErrorCode.invalidInput);
       case 403:
+        if (has(FuelErrorMessages.noLongerCarDriver)) {
+          return make(FuelErrorCode.notDriverOfCar);
+        }
         return make(op == FuelOperation.start
             ? FuelErrorCode.notDriverOfCar
             : FuelErrorCode.forbidden);
@@ -129,23 +132,38 @@ class FuelErrorMapper {
         }
         return make(FuelErrorCode.notFound);
       case 409:
-        if (op == FuelOperation.invitation && has(FuelErrorMessages.inviteAnswered)) {
-          return make(FuelErrorCode.inviteAnswered);
+        if (op == FuelOperation.invitation) {
+          // Answered elsewhere, or the car was sold: a refresh shows which.
+          if (has(FuelErrorMessages.inviteAnswered) ||
+              has(FuelErrorMessages.inviteStale)) {
+            return make(FuelErrorCode.inviteAnswered);
+          }
+          if (has(FuelErrorMessages.invitePending) ||
+              has(FuelErrorMessages.driverAlreadyOnCar)) {
+            return make(FuelErrorCode.inviteExists);
+          }
         }
+        if (has(FuelErrorMessages.plateTaken)) return make(FuelErrorCode.plateTaken);
         if (has(FuelErrorMessages.noStationNearby)) return make(FuelErrorCode.notAtStation);
-        if (has(FuelErrorMessages.stationInactive)) return make(FuelErrorCode.stationInactive);
         if (has(FuelErrorMessages.carFuelTypeMissing) || has(FuelErrorMessages.carTankMissing)) {
           return make(FuelErrorCode.carIncomplete);
         }
         if (has(FuelErrorMessages.carBusy)) return make(FuelErrorCode.carBusy);
+        // The session expired on the server: start again.
+        if (has(FuelErrorMessages.carChangedOwner)) {
+          return make(FuelErrorCode.sessionExpired);
+        }
         if (has(FuelErrorMessages.stepOutOfOrder) ||
             has(FuelErrorMessages.alreadyComplete) ||
-            has(FuelErrorMessages.changedRetry) ||
             has(FuelErrorMessages.evidenceMissing)) {
           return make(FuelErrorCode.stepOutOfOrder);
         }
         return make(FuelErrorCode.unknown);
       case 410:
+        // An invitation expires (a batch filled up); so does a session.
+        if (op == FuelOperation.invitation) {
+          return make(FuelErrorCode.inviteAnswered);
+        }
         return make(FuelErrorCode.sessionExpired);
       case 502:
         if (has(FuelErrorMessages.checkoutUncertain) && paymentId != null) {
@@ -153,8 +171,7 @@ class FuelErrorMapper {
         }
         return make(FuelErrorCode.checkoutUnavailable);
       case 503:
-        if (has(FuelErrorMessages.pricesUnavailable) ||
-            has(FuelErrorMessages.priceNotConfigured)) {
+        if (has(FuelErrorMessages.priceNotConfigured)) {
           return make(FuelErrorCode.pricesUnavailable);
         }
         return make(FuelErrorCode.checkoutUnavailable);

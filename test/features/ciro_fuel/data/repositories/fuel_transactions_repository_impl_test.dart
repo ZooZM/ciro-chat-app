@@ -37,8 +37,9 @@ void main() {
       either.match((f) => f, (_) => throw StateError('expected a failure'))
           as FuelFailure;
 
+  /// `GET /ciro-fuel-transactions/me`, one page (API.md §10).
   void list(List<Map<String, dynamic>> txs) =>
-      h.adapter.on('GET /ciro-fuel-transactions/owner/o1', Reply.ok(txs));
+      h.adapter.on('GET /ciro-fuel-transactions/me', page(txs));
 
   Future<TransactionHistory> history([
     TransactionFilter f = TransactionFilter.none,
@@ -105,22 +106,33 @@ void main() {
     test('offline: the failure is offline and the cache stays', () async {
       list([txJson(id: 'a')]);
       await repo.refresh();
-      h.adapter.on('GET /ciro-fuel-transactions/owner/o1', Reply.offline());
+      h.adapter.on('GET /ciro-fuel-transactions/me', Reply.offline());
       expect(failureOf(await repo.refresh()).code, FuelErrorCode.offline);
       expect(await ids(), ['a']);
     });
 
     test('403 is forbidden and 404 is notFound', () async {
       h.adapter.on(
-        'GET /ciro-fuel-transactions/owner/o1',
+        'GET /ciro-fuel-transactions/me',
         Reply.error(403, 'Forbidden'),
       );
       expect(failureOf(await repo.refresh()).code, FuelErrorCode.forbidden);
       h.adapter.on(
-        'GET /ciro-fuel-transactions/owner/o1',
+        'GET /ciro-fuel-transactions/me',
         Reply.error(404, 'Owner not found'),
       );
       expect(failureOf(await repo.refresh()).code, FuelErrorCode.notFound);
+    });
+
+    test('every page is read, and amountHalalas is the amount', () async {
+      h.adapter.routes['GET /ciro-fuel-transactions/me'] = (o) =>
+          o.queryParameters['cursor'] == null
+          ? page([txJson(id: 'a', extra: {'amountHalalas': 10421})], 'p2')
+          : page([txJson(id: 'b', createdAt: '2026-05-09T08:00:00.000Z')]);
+      await repo.refresh();
+      final h2 = await history();
+      expect(h2.items.map((i) => i.transaction.id), ['a', 'b']);
+      expect(h2.items.first.transaction.amountHalalas, 10421);
     });
 
     test('an unknown status is skipped, the rest are kept', () async {
@@ -282,7 +294,7 @@ void main() {
 
   group('station names', () {
     test('a refresh fetches the stations when one is not cached', () async {
-      h.adapter.on('GET /stations', Reply.ok([stationJson()]));
+      h.adapter.on('GET /stations', page([stationJson()]));
       list([txJson()]);
       await repo.refresh();
       expect(h.adapter.calls, contains('GET /stations'));
@@ -297,7 +309,7 @@ void main() {
     });
 
     test('cached stations are not fetched again', () async {
-      h.adapter.on('GET /stations', Reply.ok([stationJson()]));
+      h.adapter.on('GET /stations', page([stationJson()]));
       list([txJson()]);
       await repo.refresh();
       h.adapter.calls.clear();

@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/di/injection.dart';
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
 import '../../../../core/utils/url_utils.dart';
 import '../../data/datasources/fuel_evidence_cache_manager.dart';
 import '../../domain/entities/fuel_enums.dart';
@@ -48,9 +48,9 @@ class EvidenceImage extends StatelessWidget {
     final placeholder = Container(
       height: height,
       width: double.infinity,
-      color: AppColors.primaryLight,
+      color: FuelColors.primaryLight,
       alignment: Alignment.center,
-      child: const Icon(Icons.image_outlined, color: AppColors.primary),
+      child: const Icon(Icons.image_outlined, color: FuelColors.primary),
     );
     return CachedNetworkImage(
       imageUrl: url,
@@ -63,9 +63,9 @@ class EvidenceImage extends StatelessWidget {
       errorWidget: (_, _, _) => Container(
         height: height,
         width: double.infinity,
-        color: AppColors.primaryLight,
+        color: FuelColors.primaryLight,
         alignment: Alignment.center,
-        child: const Icon(Icons.broken_image_outlined, color: AppColors.textSecondary),
+        child: const Icon(Icons.broken_image_outlined, color: FuelColors.textSecondary),
       ),
     );
   }

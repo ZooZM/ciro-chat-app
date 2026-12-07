@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/driver_invitation.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../bloc/invitations_cubit.dart';
@@ -24,8 +24,8 @@ class InvitationsPage extends StatelessWidget {
         final pending = state.pending;
         final answered = state.answered;
         return Scaffold(
-          backgroundColor: AppColors.background,
-          appBar: AppBar(title: Text('fuel.invitations.title'.tr())),
+          backgroundColor: FuelColors.background,
+          appBar: FuelAppBar(title: Text('fuel.invitations.title'.tr())),
           body: FuelPageText(
             child: RefreshIndicator(
               onRefresh: cubit.refresh,
@@ -51,7 +51,7 @@ class InvitationsPage extends StatelessWidget {
                               key: const ValueKey('invitations-empty'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                color: AppColors.textSecondary,
+                                color: FuelColors.textSecondary,
                               ),
                             ),
                           ),
@@ -117,7 +117,7 @@ class _InvitationCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: FuelColors.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -153,7 +153,7 @@ class _InvitationCard extends StatelessWidget {
                       ),
                       Text(
                         car.licensePlate,
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: const TextStyle(color: FuelColors.textSecondary),
                       ),
                     ],
                   ),
@@ -190,11 +190,13 @@ class _InvitationCard extends StatelessWidget {
             )
           else
             Text(
-              invitation.status == InvitationStatus.accepted
-                  ? 'fuel.invitations.accepted'.tr()
-                  : 'fuel.invitations.rejected'.tr(),
+              switch (invitation.status) {
+                InvitationStatus.accepted => 'fuel.invitations.accepted'.tr(),
+                InvitationStatus.expired => 'fuel.invitations.expired'.tr(),
+                _ => 'fuel.invitations.rejected'.tr(),
+              },
               key: ValueKey('status-${invitation.id}'),
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: const TextStyle(color: FuelColors.textSecondary),
             ),
         ],
       ),

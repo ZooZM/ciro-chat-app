@@ -85,8 +85,9 @@ class StationsRepositoryImpl implements StationsRepository {
       await _local.markSynced('prices');
       return right(prices);
     } on FuelFailure catch (f) {
-      // Prices never set: today a 500, after B-19 a 404 (G-33).
-      if (f.statusCode == 404 || f.statusCode == 500) {
+      // Prices never set or not served: a 404, 500 or 503 depending on the
+      // server (G-33; API.md lists no error for this read).
+      if (const {404, 500, 503}.contains(f.statusCode)) {
         return left(
           FuelFailure(
             FuelErrorCode.pricesUnavailable,

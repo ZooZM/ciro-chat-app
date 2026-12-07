@@ -149,8 +149,8 @@ Map<String, dynamic> sessionJson({
   ...extra,
 };
 
-Map<String, dynamic> carJson({String ownerId = 'd1'}) => {
-  'id': 'c1',
+Map<String, dynamic> carJson({String id = 'c1', String ownerId = 'd1'}) => {
+  'id': id,
   'ownerId': ownerId,
   'brand': 'Toyota',
   'model': 'Camry',
@@ -163,6 +163,10 @@ Map<String, dynamic> carJson({String ownerId = 'd1'}) => {
   'nfcId': '04A23B1C',
   'updatedAt': '2026-05-01T08:00:00.000Z',
 };
+
+/// A paged list body (API.md §1): `{ items, nextCursor }`.
+Reply page(List<Object?> items, [String? nextCursor]) =>
+    Reply.ok({'items': items, 'nextCursor': nextCursor});
 
 Map<String, dynamic> stationJson() => {
   'id': 'st1',

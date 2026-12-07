@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/presentation/widgets/last_updated_label.dart';
 import '../../bloc/stations_cubit.dart';
 import '../../widgets/fuel_error_text.dart';
@@ -24,8 +24,8 @@ class StationsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('fuel.stations.title'.tr())),
+      backgroundColor: FuelColors.background,
+      appBar: FuelAppBar(title: Text('fuel.stations.title'.tr())),
       body: FuelPageText(
         child: BlocBuilder<StationsCubit, StationsState>(
           builder: (context, state) {
@@ -67,13 +67,13 @@ class StationsPage extends StatelessWidget {
                         key: const ValueKey('stations-empty'),
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: FuelColors.surface,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           'fuel.stations.empty'.tr(),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: AppColors.textSecondary),
+                          style: const TextStyle(color: FuelColors.textSecondary),
                         ),
                       )
                     else ...[
@@ -84,7 +84,7 @@ class StationsPage extends StatelessWidget {
                             'fuel.stations.location_off'.tr(),
                             key: const ValueKey('stations-location-off'),
                             style: const TextStyle(
-                              color: AppColors.textSecondary,
+                              color: FuelColors.textSecondary,
                               height: 1.4,
                             ),
                           ),
@@ -118,13 +118,13 @@ class _StationTile extends StatelessWidget {
       key: ValueKey('station-${s.id}'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: FuelColors.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.local_gas_station, color: AppColors.primary),
+          const Icon(Icons.local_gas_station, color: FuelColors.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -137,7 +137,7 @@ class _StationTile extends StatelessWidget {
                 if (s.address.isNotEmpty)
                   Text(
                     s.address,
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: const TextStyle(color: FuelColors.textSecondary),
                   ),
                 if (types.isNotEmpty)
                   Padding(
@@ -145,7 +145,7 @@ class _StationTile extends StatelessWidget {
                     child: Text(
                       types.join(' · '),
                       style: const TextStyle(
-                        color: AppColors.textSecondary,
+                        color: FuelColors.textSecondary,
                         fontSize: 13,
                       ),
                     ),
@@ -160,7 +160,7 @@ class _StationTile extends StatelessWidget {
               key: ValueKey('station-distance-${s.id}'),
               style: const TextStyle(
                 fontWeight: FontWeight.w700,
-                color: AppColors.primaryDark,
+                color: FuelColors.primaryDark,
               ),
             ),
           ],

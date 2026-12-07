@@ -19,10 +19,13 @@ void main() {
   late MockDashboardCubit cubit;
   setUp(() => cubit = newDashboardCubit());
 
+  // The gauge shows on step 3 only when no step-1 level was saved (e.g. a
+  // session restored on another phone); the usual case is covered below.
   Future<void> pump(
     WidgetTester tester,
     CaptureLocked<DashboardReading> state, {
     Locale locale = const Locale('en'),
+    bool askTankLevel = true,
   }) async {
     stub(cubit, state);
     await pumpUi(
@@ -30,6 +33,7 @@ void main() {
       DashboardCaptureView(
         mode: DashboardCaptureMode.after,
         capacityMl: 60000,
+        askTankLevel: askTankLevel,
         previewBuilder: (_, __) => const ColoredBox(color: Colors.black12),
       ),
       providers: [BlocProvider<DashboardCaptureCubit>.value(value: cubit)],
@@ -55,6 +59,18 @@ void main() {
   FilledButton continueButton(WidgetTester tester) =>
       tester.widget<FilledButton>(find.byKey(const ValueKey('continue')));
 
+  testWidgets('with the step-1 level saved, no gauge shows and Continue works', (
+    tester,
+  ) async {
+    await pump(tester, locked(), askTankLevel: false);
+    for (final p in GaugePosition.values) {
+      expect(find.byKey(ValueKey('gauge-${p.name}')), findsNothing);
+    }
+    expect(continueButton(tester).onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('continue')));
+    verify(() => cubit.submit()).called(1);
+  });
+
   testWidgets('no gauge is preselected and Continue stays disabled', (
     tester,
   ) async {
@@ -75,6 +91,20 @@ void main() {
     expect(continueButton(tester).onPressed, isNotNull);
     await tester.tap(find.byKey(const ValueKey('continue')));
     verify(() => cubit.submit()).called(1);
+  });
+
+  testWidgets('the fallback asks where the gauge was before fueling', (
+    tester,
+  ) async {
+    await pump(tester, locked());
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.capture.gauge_title_before')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.capture.gauge_title')),
+      findsNothing,
+    );
   });
 
   testWidgets('tapping a gauge position tells the cubit', (tester) async {

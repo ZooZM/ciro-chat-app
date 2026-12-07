@@ -20,6 +20,11 @@ void main() {
       expect(map(403, 'Forbidden', op: FuelOperation.car), FuelErrorCode.forbidden);
     });
 
+    test('complete: 403 after the owner removed the driver is notDriverOfCar', () {
+      expect(map(403, 'Driver is no longer assigned to this car', op: FuelOperation.complete),
+          FuelErrorCode.notDriverOfCar);
+    });
+
     test('start: 404 Car not found is tagNotLinked', () {
       expect(map(404, 'Car not found', op: FuelOperation.start), FuelErrorCode.tagNotLinked);
     });
@@ -44,18 +49,31 @@ void main() {
 
     test('409 messages', () {
       expect(map(409, 'No station exists within 10 meters of this location'), FuelErrorCode.notAtStation);
-      expect(map(409, 'Station is not active'), FuelErrorCode.stationInactive);
+      expect(map(409, 'A car with this license plate already exists'), FuelErrorCode.plateTaken);
+      expect(map(409, 'The car changed owner during verification', op: FuelOperation.complete),
+          FuelErrorCode.sessionExpired);
       expect(map(409, 'Car fuel type is not configured'), FuelErrorCode.carIncomplete);
       expect(map(409, 'Car tank capacity is not configured'), FuelErrorCode.carIncomplete);
       expect(map(409, 'This car already has an active verification session'), FuelErrorCode.carBusy);
       expect(map(409, 'Payment verification step is out of order'), FuelErrorCode.stepOutOfOrder);
       expect(map(409, 'Payment verification is already complete'), FuelErrorCode.stepOutOfOrder);
-      expect(map(409, 'Payment verification changed; retry'), FuelErrorCode.stepOutOfOrder);
       expect(map(409, 'Required verification evidence is missing'), FuelErrorCode.stepOutOfOrder);
     });
 
     test('410 is sessionExpired', () {
       expect(map(410, 'Payment verification session expired'), FuelErrorCode.sessionExpired);
+    });
+
+    test('invitation 409 and 410 (API.md §8)', () {
+      const op = FuelOperation.invitation;
+      expect(map(409, 'Driver invitation already accepted', op: op), FuelErrorCode.inviteAnswered);
+      expect(map(409, 'Driver invitation already rejected', op: op), FuelErrorCode.inviteAnswered);
+      expect(map(409, 'Car has a new owner, invitation is stale', op: op),
+          FuelErrorCode.inviteAnswered);
+      expect(map(409, 'A pending invitation already exists', op: op),
+          FuelErrorCode.inviteExists);
+      expect(map(409, 'Driver is already assigned to this car', op: op), FuelErrorCode.inviteExists);
+      expect(map(410, 'Driver invitation has expired', op: op), FuelErrorCode.inviteAnswered);
     });
 
     test('400 image, tank level, checkout and plain validation', () {
@@ -91,7 +109,6 @@ void main() {
           FuelErrorCode.checkoutUnavailable);
       expect(map(503, 'EdfaPay checkout is not configured', op: FuelOperation.checkout),
           FuelErrorCode.checkoutUnavailable);
-      expect(map(503, 'Fuel prices are unavailable'), FuelErrorCode.pricesUnavailable);
       expect(map(503, 'Fuel price is not configured for this fuel type'), FuelErrorCode.pricesUnavailable);
     });
   });
@@ -116,7 +133,8 @@ void main() {
     });
 
     test('generic Nest names are ignored', () {
-      expect(map(409, 'Station is not active', error: 'Conflict'), FuelErrorCode.stationInactive);
+      expect(map(409, 'A car with this license plate already exists', error: 'Conflict'),
+          FuelErrorCode.plateTaken);
       expect(map(404, 'Payment verification not found', error: 'Not Found'), FuelErrorCode.notFound);
     });
   });

@@ -28,6 +28,7 @@ void main() {
     PaymentStatus? payment,
     PaymentFailureReason? reason,
     List<RejectionReason> rejections = const [],
+    int? tankLevelMl,
   }) => FuelSession(
     id: 'v1',
     carId: 'c1',
@@ -42,6 +43,7 @@ void main() {
     calculatedTotalHalalas: 9749,
     carFuelTypeSnapshot: FuelType.gasoline91,
     carTankCapacityMlSnapshot: 40000,
+    tankLevelMl: tankLevelMl,
     rejectionReasons: rejections,
     payment: payment == null
         ? null
@@ -159,7 +161,9 @@ void main() {
         expectDirection(tester, locale);
       });
 
-      testWidgets('payment failed with insufficient balance says so', (
+      // The reason is on the admin response only (API.md §10): the screen
+      // names none.
+      testWidgets('payment failed: no payment, start again, no reason', (
         tester,
       ) async {
         await pump(
@@ -171,7 +175,7 @@ void main() {
           ),
           locale: locale,
         );
-        expect(find.byKey(const ValueKey('wallet-empty')), findsOneWidget);
+        expect(find.byKey(const ValueKey('wallet-empty')), findsNothing);
         expect(find.byKey(const ValueKey('no-payment')), findsOneWidget);
         expect(find.byKey(const ValueKey('start-again')), findsOneWidget);
         expect(
@@ -181,20 +185,48 @@ void main() {
         expectNoOverflow(tester);
       });
 
-      testWidgets('payment failed for another reason has no wallet line', (
-        tester,
-      ) async {
+      testWidgets('manual review: waiting for the car owner', (tester) async {
+        await pump(
+          tester,
+          session(SessionStatus.manualReviewPending),
+          locale: locale,
+        );
+        expect(find.byKey(const ValueKey('awaiting-owner')), findsOneWidget);
+        expect(
+          find.text(tr(locale, 'fuel.result.awaiting_owner_title')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('start-again')), findsNothing);
+        expect(find.byKey(const ValueKey('result-home')), findsOneWidget);
+        expectNoRawFuelKeys(tester);
+        expectNoOverflow(tester);
+        expectDirection(tester, locale);
+      });
+
+      testWidgets('the new rejection reasons read in full', (tester) async {
         await pump(
           tester,
           session(
-            SessionStatus.accepted,
-            payment: PaymentStatus.failed,
-            reason: PaymentFailureReason.transferError,
+            SessionStatus.rejected,
+            rejections: [
+              RejectionReason.litersExceedTankSpace,
+              RejectionReason.manualReviewRejected,
+            ],
+            tankLevelMl: 30000,
           ),
           locale: locale,
         );
-        expect(find.byKey(const ValueKey('wallet-empty')), findsNothing);
-        expect(find.byKey(const ValueKey('start-again')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('reason-litersExceedTankSpace')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('reason-manualReviewRejected')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('{'), findsNothing);
+        expectNoRawFuelKeys(tester);
+        expectNoOverflow(tester);
       });
     });
   }

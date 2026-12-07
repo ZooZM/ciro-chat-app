@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/routing/app_router.dart';
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../../../core/theme/app_constants.dart';
 import '../../../../family_allowance/domain/entities/money.dart';
 import '../../../../family_allowance/presentation/widgets/money_text.dart';
@@ -51,8 +51,8 @@ class FuelTopUpPage extends StatelessWidget {
       },
       builder: (context, state) {
         return Scaffold(
-          backgroundColor: AppColors.background,
-          appBar: AppBar(title: Text('fuel.top_up.title'.tr())),
+          backgroundColor: FuelColors.background,
+          appBar: FuelAppBar(title: Text('fuel.top_up.title'.tr())),
           body: FuelPageText(
             child: SafeArea(
               child: switch (state.step) {
@@ -101,7 +101,7 @@ class _AmountState extends State<_Amount> {
           const SizedBox(height: 8),
           Text(
             'fuel.top_up.amount_label'.tr(),
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: const TextStyle(color: FuelColors.textSecondary),
           ),
           const SizedBox(height: 6),
           Text(
@@ -117,8 +117,8 @@ class _AmountState extends State<_Amount> {
             key: const ValueKey('top-up-limits'),
             style: TextStyle(
               color: state.amountInput.isNotEmpty && !state.amountValid
-                  ? AppColors.error
-                  : AppColors.textSecondary,
+                  ? FuelColors.error
+                  : FuelColors.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -151,7 +151,7 @@ class _AmountState extends State<_Amount> {
                 labelText: 'fuel.top_up.email_label'.tr(),
                 errorText: state.emailInvalid ? 'fuel.top_up.email_invalid'.tr() : null,
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: FuelColors.surface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -187,7 +187,7 @@ class _AmountState extends State<_Amount> {
             const SizedBox(height: 8),
             Text(
               'fuel.top_up.secure'.tr(),
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: const TextStyle(fontSize: 12, color: FuelColors.textSecondary),
             ),
           ],
         ],
@@ -228,7 +228,7 @@ class _Done extends StatelessWidget {
     );
     return _Outcome(
       icon: Icons.check_circle,
-      color: AppColors.primary,
+      color: FuelColors.primary,
       title: 'fuel.top_up.done_title'.tr(),
       body: 'fuel.top_up.done_body'.tr(namedArgs: {'amount': amount}),
       primary: FilledButton(
@@ -244,7 +244,7 @@ class _Failed extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Outcome(
     icon: Icons.error_outline,
-    color: AppColors.error,
+    color: FuelColors.error,
     title: 'fuel.top_up.failed_title'.tr(),
     body: 'fuel.top_up.failed_body'.tr(),
     primary: FilledButton(
@@ -259,7 +259,7 @@ class _StillPending extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Outcome(
     icon: Icons.hourglass_bottom,
-    color: const Color(0xFFB26A00),
+    color: FuelColors.warning,
     title: 'fuel.top_up.pending_title'.tr(),
     body: 'fuel.top_up.pending_body'.tr(),
     primary: FilledButton(

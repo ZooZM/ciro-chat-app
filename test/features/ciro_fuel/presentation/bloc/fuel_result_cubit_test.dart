@@ -192,7 +192,7 @@ void main() {
   );
 
   test(
-    'no fuelTransaction yet (before B-02) → the decision only, no polling',
+    'accepted with no payment found yet keeps polling for it (API.md §10)',
     () async {
       refreshed = session(SessionStatus.accepted);
       final c = await open();
@@ -200,9 +200,34 @@ void main() {
       await pumpEventQueue();
       final after = refreshCalls;
       await wait(150);
-      expect(refreshCalls, after);
+      expect(refreshCalls, greaterThan(after));
       expect(c.state.isAccepted, isTrue);
-      expect(c.state.waitingForPayment, isFalse);
+      expect(c.state.waitingForPayment, isTrue);
+      verifyNever(() => repo.releaseSession('v1'));
+      await c.close();
+    },
+  );
+
+  test(
+    'manual-review-pending waits for the owner: polls, keeps the session',
+    () async {
+      refreshed = session(SessionStatus.manualReviewPending);
+      final c = await open();
+      stream.add(started(SessionStatus.manualReviewPending));
+      await pumpEventQueue();
+      final after = refreshCalls;
+      await wait(150);
+      expect(refreshCalls, greaterThan(after));
+      expect(c.state.awaitingOwner, isTrue);
+      expect(c.state.waiting, isTrue);
+      verifyNever(() => repo.releaseSession('v1'));
+      // The owner decides: the poller stops.
+      stream.add(started(SessionStatus.rejected));
+      await pumpEventQueue();
+      final decided = refreshCalls;
+      await wait(150);
+      expect(refreshCalls, decided);
+      expect(c.state.isRejected, isTrue);
       await c.close();
     },
   );
@@ -233,33 +258,21 @@ void main() {
     },
   );
 
-  test('failed with insufficient_balance sets the wallet-empty flag', () async {
-    final c = await open();
-    stream.add(
-      started(
-        SessionStatus.accepted,
-        payment: PaymentStatus.failed,
-        reason: PaymentFailureReason.insufficientBalance,
-      ),
-    );
-    await pumpEventQueue();
-    expect(c.state.walletEmpty, isTrue);
-    expect(c.state.paymentFailed, isTrue);
-    await c.close();
-  });
-
-  test('failed for another reason is not wallet-empty', () async {
-    final c = await open();
-    stream.add(
-      started(
-        SessionStatus.accepted,
-        payment: PaymentStatus.failed,
-        reason: PaymentFailureReason.transferError,
-      ),
-    );
-    await pumpEventQueue();
-    expect(c.state.walletEmpty, isFalse);
-    await c.close();
+  test('a failed payment is paymentFailed, whatever the reason', () async {
+    for (final reason in [null, ...PaymentFailureReason.values]) {
+      final c = await open();
+      stream.add(
+        started(
+          SessionStatus.accepted,
+          payment: PaymentStatus.failed,
+          reason: reason,
+        ),
+      );
+      await pumpEventQueue();
+      expect(c.state.paymentFailed, isTrue, reason: '$reason');
+      expect(c.state.waiting, isFalse);
+      await c.close();
+    }
   });
 
   test('a terminal payment releases the active session', () async {

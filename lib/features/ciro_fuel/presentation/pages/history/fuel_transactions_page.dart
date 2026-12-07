@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/routing/app_router.dart';
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/presentation/widgets/last_updated_label.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../bloc/fuel_transactions_cubit.dart';
@@ -27,8 +27,8 @@ class FuelTransactionsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('fuel.history.title'.tr())),
+      backgroundColor: FuelColors.background,
+      appBar: FuelAppBar(title: Text('fuel.history.title'.tr())),
       body: FuelPageText(
         child: BlocBuilder<FuelTransactionsCubit, FuelTransactionsState>(
           builder: (context, state) {
@@ -329,7 +329,7 @@ class _PickChip extends StatelessWidget {
       selected ? Icons.check : Icons.arrow_drop_down,
       size: 18,
     ),
-    backgroundColor: selected ? AppColors.primaryLight : null,
+    backgroundColor: selected ? FuelColors.primaryLight : null,
     onPressed: onTap,
   );
 }
@@ -352,12 +352,12 @@ class _Message extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
-      color: AppColors.surface,
+      color: FuelColors.surface,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
       children: [
-        Icon(icon, size: 40, color: AppColors.primary),
+        Icon(icon, size: 40, color: FuelColors.primary),
         const SizedBox(height: 8),
         Text(
           title,
@@ -368,7 +368,7 @@ class _Message extends StatelessWidget {
         Text(
           body,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+          style: const TextStyle(color: FuelColors.textSecondary, height: 1.4),
         ),
         if (action != null) ...[const SizedBox(height: 12), action!],
       ],

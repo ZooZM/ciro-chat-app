@@ -153,7 +153,7 @@ void main() {
   });
 
   group('rejected, expired, canceled', () {
-    test('all five reasons', () {
+    test('every reason, the API.md ones included', () {
       final s = parse('rejected_all');
       expect(s.status, SessionStatus.rejected);
       expect(s.rejectionReasons, RejectionReason.values);

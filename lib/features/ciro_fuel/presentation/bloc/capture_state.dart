@@ -60,6 +60,7 @@ final class CaptureLocked<R> extends CaptureState {
     this.submit = const SubmitIdle(),
     this.carFuelType,
     this.stepSent = false,
+    this.priceChecked = false,
   });
 
   final R reading;
@@ -79,6 +80,10 @@ final class CaptureLocked<R> extends CaptureState {
   /// the button says **Finish** and calls `complete` only (FR-047).
   final bool stepSent;
 
+  /// Pump step: the published price for the car's fuel was known, so the
+  /// review can say whether the pump price matches it (R-8).
+  final bool priceChecked;
+
   CaptureLocked<R> copyWith({
     Set<PumpWarning>? warnings,
     GaugePosition? gauge,
@@ -92,6 +97,7 @@ final class CaptureLocked<R> extends CaptureState {
     submit: submit ?? this.submit,
     carFuelType: carFuelType,
     stepSent: stepSent ?? this.stepSent,
+    priceChecked: priceChecked,
   );
 
   @override
@@ -103,6 +109,7 @@ final class CaptureLocked<R> extends CaptureState {
     submit,
     carFuelType,
     stepSent,
+    priceChecked,
   ];
 }
 

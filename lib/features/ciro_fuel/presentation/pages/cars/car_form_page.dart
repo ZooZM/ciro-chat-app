@@ -1,20 +1,17 @@
-import 'dart:io';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/fuel_enums.dart';
-import '../../../domain/services/car_photo_picker.dart';
 import '../../bloc/car_form_cubit.dart';
-import '../../widgets/car_photo.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_labels.dart';
 import '../../widgets/fuel_page_text.dart';
 
-/// Add or edit a car (FR-061 – FR-064). Save needs the server.
+/// Add or edit a car (FR-061 – FR-064). Save needs the server. There is no
+/// photo field: the server picks the image from brand and model (API.md §5).
 class CarFormPage extends StatelessWidget {
   const CarFormPage({super.key});
 
@@ -29,8 +26,8 @@ class CarFormPage extends StatelessWidget {
         final cubit = context.read<CarFormCubit>();
         final d = state.draft;
         return Scaffold(
-          backgroundColor: AppColors.background,
-          appBar: AppBar(
+          backgroundColor: FuelColors.background,
+          appBar: FuelAppBar(
             title: Text(
               state.isEdit
                   ? 'fuel.cars.edit_title'.tr()
@@ -41,12 +38,6 @@ class CarFormPage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                _PhotoPicker(
-                  localPath: d.localPhotoPath,
-                  url: d.uploadedPhotoUrl,
-                  onPick: cubit.pickPhoto,
-                ),
-                const SizedBox(height: 16),
                 _Field(
                   // The key carries the form version so a pre-filled edit
                   // rebuilds the field with its text.
@@ -118,7 +109,7 @@ class CarFormPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   'fuel.cars.ownership'.tr(),
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: const TextStyle(color: FuelColors.textSecondary),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -136,13 +127,6 @@ class CarFormPage extends StatelessWidget {
                 const SizedBox(height: 20),
                 if (state.error != null) ...[
                   FuelErrorText(state.error!),
-                  const SizedBox(height: 12),
-                ] else if (!d.hasPhoto) ...[
-                  Text(
-                    'fuel.cars.photo_required'.tr(),
-                    key: const ValueKey('photo-required'),
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
                   const SizedBox(height: 12),
                 ],
                 FilledButton(
@@ -213,7 +197,7 @@ class _Field extends StatelessWidget {
           errorText: error == null ? null : '$errorPrefix.$error'.tr(),
           errorMaxLines: 3,
           filled: true,
-          fillColor: AppColors.surface,
+          fillColor: FuelColors.surface,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
@@ -252,7 +236,7 @@ class _Dropdown<T> extends StatelessWidget {
         decoration: InputDecoration(
           labelText: label,
           filled: true,
-          fillColor: AppColors.surface,
+          fillColor: FuelColors.surface,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
@@ -266,91 +250,6 @@ class _Dropdown<T> extends StatelessWidget {
           if (v != null) onChanged(v);
         },
       ),
-    );
-  }
-}
-
-class _PhotoPicker extends StatelessWidget {
-  const _PhotoPicker({
-    required this.localPath,
-    required this.url,
-    required this.onPick,
-  });
-
-  final String? localPath;
-  final String? url;
-  final Future<void> Function(PhotoSource) onPick;
-
-  Future<void> _choose(BuildContext context) async {
-    final source = await showModalBottomSheet<PhotoSource>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              key: const ValueKey('photo-camera'),
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: Text('fuel.cars.photo_camera'.tr()),
-              onTap: () => Navigator.pop(ctx, PhotoSource.camera),
-            ),
-            ListTile(
-              key: const ValueKey('photo-gallery'),
-              leading: const Icon(Icons.photo_library_outlined),
-              title: Text('fuel.cars.photo_gallery'.tr()),
-              onTap: () => Navigator.pop(ctx, PhotoSource.gallery),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (source != null) await onPick(source);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final has = localPath != null || url != null;
-    return Column(
-      children: [
-        GestureDetector(
-          key: const ValueKey('car-photo'),
-          onTap: () => _choose(context),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              height: 160,
-              width: double.infinity,
-              child: localPath != null
-                  ? Image.file(
-                      File(localPath!),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.broken_image_outlined,
-                        size: 40,
-                        color: AppColors.textSecondary,
-                      ),
-                    )
-                  : url != null
-                  ? CarPhoto(url: url, size: 160, radius: 0)
-                  : Container(
-                      color: AppColors.primaryLight,
-                      child: const Icon(
-                        Icons.add_a_photo_outlined,
-                        size: 40,
-                        color: AppColors.primary,
-                      ),
-                    ),
-            ),
-          ),
-        ),
-        TextButton(
-          key: const ValueKey('car-photo-button'),
-          onPressed: () => _choose(context),
-          child: Text(
-            has ? 'fuel.cars.photo_change'.tr() : 'fuel.cars.photo_add'.tr(),
-          ),
-        ),
-      ],
     );
   }
 }

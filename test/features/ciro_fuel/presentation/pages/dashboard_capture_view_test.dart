@@ -54,6 +54,7 @@ void main() {
       tester,
       DashboardCaptureView(
         mode: DashboardCaptureMode.before,
+        capacityMl: 60000,
         previewBuilder: (_, __) => const ColoredBox(color: Colors.black12),
       ),
       providers: [BlocProvider<DashboardCaptureCubit>.value(value: cubit)],
@@ -62,11 +63,15 @@ void main() {
     );
   }
 
+  // Step 1 asks for the tank gauge (API.md sends it with step 3), so the
+  // usual locked state already has one picked.
   CaptureLocked<DashboardReading> locked({
     SubmitState submit = const SubmitIdle(),
+    GaugePosition? gauge = GaugePosition.half,
   }) => CaptureLocked<DashboardReading>(
     reading: const DashboardReading(odometerKm: 84210, dteKm: 420),
     evidence: testEvidence,
+    gauge: gauge,
     submit: submit,
   );
 
@@ -95,13 +100,43 @@ void main() {
         expectNoTextInput(tester);
         expectNoRawFuelKeys(tester);
         expectNoOverflow(tester);
+        // At 200 % the gauge row pushes the buttons below the fold.
+        await tester.ensureVisible(find.byKey(const ValueKey('continue')));
+        await tester.pump();
         await tester.tap(find.byKey(const ValueKey('continue')));
         verify(() => cubit.submit()).called(1);
+        await tester.ensureVisible(find.byKey(const ValueKey('rescan')));
+        await tester.pump();
         await tester.tap(find.byKey(const ValueKey('rescan')));
         verify(() => cubit.rescan()).called(1);
       },
     );
   }
+
+  testWidgets('step 1 asks for the gauge and Continue waits for a pick', (
+    tester,
+  ) async {
+    await pump(tester, locked(gauge: null));
+    expect(
+      find.text(tr(const Locale('en'), 'fuel.capture.gauge_title')),
+      findsOneWidget,
+    );
+    for (final p in GaugePosition.values) {
+      expect(find.byKey(ValueKey('gauge-${p.name}')), findsOneWidget);
+    }
+    final button = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('continue')),
+    );
+    expect(button.onPressed, isNull);
+    await tester.ensureVisible(find.byKey(const ValueKey('gauge-quarter')));
+    await tester.tap(find.byKey(const ValueKey('gauge-quarter')));
+    verify(() => cubit.pickGauge(GaugePosition.quarter)).called(1);
+  });
+
+  testWidgets('a picked gauge shows the litres in a 60 L tank', (tester) async {
+    await pump(tester, locked(gauge: GaugePosition.threeQuarters));
+    expect(find.textContaining('45.000'), findsOneWidget);
+  });
 
   testWidgets(
     'an offline send says it needs a connection and keeps the values',

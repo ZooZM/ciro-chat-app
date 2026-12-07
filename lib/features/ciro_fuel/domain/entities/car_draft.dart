@@ -3,7 +3,8 @@ import 'package:equatable/equatable.dart';
 import 'fuel_enums.dart';
 
 /// The add / edit car form (FR-061). Text fields stay as typed; the form
-/// cubit validates them with the rules.
+/// cubit validates them with the rules. There is no photo: the server picks
+/// the car's image from its brand and model (API.md §5).
 class CarDraft extends Equatable {
   const CarDraft({
     this.brand = '',
@@ -13,8 +14,6 @@ class CarDraft extends Equatable {
     this.fuelType,
     this.tankCapacityInput = '',
     this.lifetimeKmInput = '',
-    this.localPhotoPath,
-    this.uploadedPhotoUrl,
     this.ownershipCategory = OwnershipCategory.private,
   });
 
@@ -25,15 +24,7 @@ class CarDraft extends Equatable {
   final FuelType? fuelType;
   final String tankCapacityInput;
   final String lifetimeKmInput;
-
-  /// Picked on the phone, not uploaded yet.
-  final String? localPhotoPath;
-
-  /// After `POST /chat/upload`, or the car's current photo when editing.
-  final String? uploadedPhotoUrl;
   final OwnershipCategory ownershipCategory;
-
-  bool get hasPhoto => localPhotoPath != null || uploadedPhotoUrl != null;
 
   CarDraft copyWith({
     String? brand,
@@ -43,10 +34,6 @@ class CarDraft extends Equatable {
     FuelType? fuelType,
     String? tankCapacityInput,
     String? lifetimeKmInput,
-    String? localPhotoPath,
-    String? uploadedPhotoUrl,
-    bool clearLocalPhoto = false,
-    bool clearUploadedPhoto = false,
     OwnershipCategory? ownershipCategory,
   }) => CarDraft(
     brand: brand ?? this.brand,
@@ -56,12 +43,6 @@ class CarDraft extends Equatable {
     fuelType: fuelType ?? this.fuelType,
     tankCapacityInput: tankCapacityInput ?? this.tankCapacityInput,
     lifetimeKmInput: lifetimeKmInput ?? this.lifetimeKmInput,
-    localPhotoPath: clearLocalPhoto
-        ? null
-        : (localPhotoPath ?? this.localPhotoPath),
-    uploadedPhotoUrl: clearUploadedPhoto
-        ? null
-        : (uploadedPhotoUrl ?? this.uploadedPhotoUrl),
     ownershipCategory: ownershipCategory ?? this.ownershipCategory,
   );
 
@@ -74,8 +55,6 @@ class CarDraft extends Equatable {
     fuelType,
     tankCapacityInput,
     lifetimeKmInput,
-    localPhotoPath,
-    uploadedPhotoUrl,
     ownershipCategory,
   ];
 }

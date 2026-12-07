@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'fuel_style.dart';
+
 import '../../domain/entities/fuel_enums.dart';
 
 String pumpWarningText(PumpWarning w) => switch (w) {
@@ -26,21 +28,29 @@ class PumpWarningList extends StatelessWidget {
         for (final w in PumpWarning.values.where(warnings.contains))
           Container(
             key: ValueKey('warning-${w.name}'),
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF4E0),
-              borderRadius: BorderRadius.circular(12),
+              color: FuelColors.warningLight,
+              borderRadius: BorderRadius.circular(FuelRadius.iconBox),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_amber_rounded, color: Color(0xFFB26A00), size: 20),
-                const SizedBox(width: 8),
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: FuelColors.warning,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     '${pumpWarningText(w)} ${'fuel.capture.warn_suffix'.tr()}',
-                    style: const TextStyle(fontSize: 13, height: 1.4),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: FuelColors.textPrimary,
+                    ),
                   ),
                 ),
               ],

@@ -1,5 +1,7 @@
 # REST API contract: Ciro Fuel (027)
 
+> **2026-12-07: [API.md](../API.md) replaces this file where they differ.** The app follows API.md: paged `/me` routes, no owner id in bodies, unknown fields give **400** (`forbidNonWhitelisted`, so the B-01 step fields are not sent), no cancel or car-photo upload, the category on `PATCH /car-ownerships/:id`, transaction ids are UUIDs with `amountHalalas`. The list is in [spec.md, API.md alignment](../spec.md#apimd-alignment-2026-12-07). Top-up (§9 checkout) is not in API.md and is unchanged.
+
 **Source of truth**: `../ciro-app-backend-local/src/modules/ciro-fuel` at `2ef136e` (branch `main`), read on 2026-12-06. Every **existing** item below was copied from the controllers, DTOs, services and mappers. Items marked **[B-nn]** are backend tasks this plan adds (research Part C). Items marked **PROVISIONAL** wait for the backend team's own design.
 
 ## 0. Conventions

@@ -9,11 +9,12 @@ enum CloseChoice {
   /// Leave; the session stays open for up to 30 minutes (FR-057).
   close,
 
-  /// Give the session up now and free the car (B-14).
+  /// Give the session up on this phone. Nothing is charged; the server ends
+  /// it after 30 idle minutes (API.md §9.1).
   cancelSession,
 }
 
-/// "Close this session?" (FR-057), with **Cancel session** (B-14).
+/// "Close this session?" (FR-057), with **Cancel session**.
 Future<CloseChoice> showCloseSessionDialog(BuildContext context) async {
   final result = await showDialog<CloseChoice>(
     context: context,

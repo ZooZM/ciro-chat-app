@@ -3,7 +3,6 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/car_draft.dart'
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/cars_repository.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/domain/services/car_photo_picker.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/car_form_cubit.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/pages/cars/car_form_page.dart';
 import 'package:flutter/material.dart';
@@ -17,8 +16,6 @@ import '../fuel_ui_test_helpers.dart';
 
 class _Cars extends Mock implements CarsRepository {}
 
-class _Photos extends Mock implements CarPhotoPicker {}
-
 class _FakeDraft extends Fake implements CarDraft {}
 
 void main() {
@@ -26,11 +23,9 @@ void main() {
     initUiTests();
     dotenv.loadFromString(envString: 'API_URL=http://localhost');
     registerFallbackValue(_FakeDraft());
-    registerFallbackValue(PhotoSource.camera);
   });
 
   late _Cars cars;
-  late _Photos photos;
   late CarFormCubit cubit;
 
   final saved = Car(
@@ -50,9 +45,7 @@ void main() {
 
   setUp(() {
     cars = _Cars();
-    photos = _Photos();
-    cubit = CarFormCubit(cars, photos);
-    when(() => photos.pick(any())).thenAnswer((_) async => '/tmp/none.jpg');
+    cubit = CarFormCubit(cars);
   });
   tearDown(() => cubit.close());
 
@@ -88,16 +81,6 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> addPhoto(WidgetTester tester) async {
-    await tester.ensureVisible(find.byKey(const ValueKey('car-photo-button')));
-    await tester.tap(find.byKey(const ValueKey('car-photo-button')));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.byKey(const ValueKey('photo-gallery')));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-  }
-
   bool saveEnabled(WidgetTester tester) =>
       tester.widget<FilledButton>(find.byKey(const ValueKey('car-save'))).onPressed != null;
 
@@ -131,21 +114,20 @@ void main() {
     expect(cubit.state.errorFor(CarFormField.plate), isNull);
   });
 
-  testWidgets('Save is disabled with no photo, enabled with one', (tester) async {
+  // The server picks the car image from brand and model (API.md §5).
+  testWidgets('there is no photo field; valid fields enable Save', (tester) async {
     await pump(tester);
-    await fillValid(tester);
+    expect(find.byKey(const ValueKey('car-photo')), findsNothing);
+    expect(find.byKey(const ValueKey('car-photo-button')), findsNothing);
     expect(saveEnabled(tester), isFalse);
-    expect(find.byKey(const ValueKey('photo-required')), findsOneWidget);
-    await addPhoto(tester);
+    await fillValid(tester);
     expect(saveEnabled(tester), isTrue);
-    expect(find.byKey(const ValueKey('photo-required')), findsNothing);
   });
 
   for (final bad in ['0', '300.5', '60.1234', 'abc']) {
     testWidgets('Save is disabled for a tank of "$bad"', (tester) async {
       await pump(tester);
       await fillValid(tester);
-      await addPhoto(tester);
       expect(saveEnabled(tester), isTrue);
       await type(tester, 'car-tank', bad);
       expect(saveEnabled(tester), isFalse);
@@ -166,7 +148,6 @@ void main() {
         .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.plateTaken)));
     await pump(tester);
     await fillValid(tester);
-    await addPhoto(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('car-save')));
     await tester.tap(find.byKey(const ValueKey('car-save')));
     await tester.pump();
@@ -182,7 +163,6 @@ void main() {
         .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
     await pump(tester);
     await fillValid(tester);
-    await addPhoto(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('car-save')));
     await tester.tap(find.byKey(const ValueKey('car-save')));
     await tester.pump();
@@ -205,6 +185,6 @@ void main() {
     expect(find.text('Toyota'), findsOneWidget);
     expect(find.text('ABD1234'), findsOneWidget);
     expect(find.text('60'), findsOneWidget);
-    expect(saveEnabled(tester), isTrue, reason: 'the existing photo counts');
+    expect(saveEnabled(tester), isTrue);
   });
 }

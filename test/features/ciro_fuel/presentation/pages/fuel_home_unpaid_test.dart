@@ -108,7 +108,7 @@ void main() {
     });
   }
 
-  testWidgets('no banner when nothing failed for a short wallet', (
+  testWidgets('no banner when no payment failed', (
     tester,
   ) async {
     await pump(tester, state(0));
@@ -128,7 +128,7 @@ void main() {
 
   testWidgets('several fuelings are counted', (tester) async {
     await pump(tester, state(3));
-    expect(find.textContaining('3 fuelings'), findsOneWidget);
+    expect(find.textContaining('3 fueling payments'), findsOneWidget);
   });
 
   testWidgets('Top up opens the top-up page', (tester) async {

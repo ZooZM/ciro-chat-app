@@ -20,28 +20,23 @@ class StepRequest {
   final Map<String, String> fields;
 }
 
-/// Builds the three step requests from locked readings. Money goes out as
-/// strings built from integers (R20); nothing here touches a `double`.
+/// Builds the three step requests from locked readings (API.md §9.2). Each
+/// sends exactly the fields its DTO has: the server refuses any other field
+/// with a 400. Money goes out as strings built from integers (R20); nothing
+/// here touches a `double`.
 class StepRequestBuilder {
   const StepRequestBuilder._();
 
-  static const maxOcrRawLength = 4000;
-
+  /// `file` only. The odometer and range stay on the phone: they feed the
+  /// review screen and the odometer check, the server has no field for them.
   static StepRequest dashboardBefore(
     String sessionId,
-    DashboardReading reading,
     EvidencePhoto evidence,
   ) => StepRequest(
     path: '/payment-verification/$sessionId/dashboard-before',
     filePath: evidence.filePath,
     filename: 'dashboard-before.jpg',
-    fields: {
-      'odometerKm': '${reading.odometerKm}',
-      if (reading.dteKm != null) 'distanceToEmptyKm': '${reading.dteKm}',
-      if (reading.qrValue != null && reading.qrValue!.isNotEmpty)
-        'dashboardQrValue': reading.qrValue!,
-      'ocrRaw': _ocr(evidence, reading.ocrRaw),
-    },
+    fields: const {},
   );
 
   /// [carFuelType] is always the car's, never a choice (FR-041).
@@ -67,33 +62,20 @@ class StepRequestBuilder {
         'liters': FuelUnits.litersToWire(reading.litersMl),
         'unitPrice': FuelUnits.milliToWire(reading.unitPriceMilli),
         'totalAmount': FuelUnits.halalasToWire(reading.totalHalalas),
-        'ocrRaw': _ocr(evidence, reading.ocrRaw),
       },
     );
   }
 
-  /// [tankLevelMl] comes from the gauge position and the car's tank.
+  /// `file` and `currentTankLevelLiters`: the level **before** fueling that
+  /// the driver picked at step 1, in liters with up to 3 decimals.
   static StepRequest dashboardAfter(
     String sessionId,
-    DashboardReading reading,
-    int tankLevelMl,
+    int tankLevelBeforeMl,
     EvidencePhoto evidence,
   ) => StepRequest(
     path: '/payment-verification/$sessionId/dashboard-after',
     filePath: evidence.filePath,
     filename: 'dashboard-after.jpg',
-    fields: {
-      'currentTankLevelLiters': FuelUnits.mlToWire3(tankLevelMl),
-      'odometerKm': '${reading.odometerKm}',
-      if (reading.dteKm != null) 'distanceToEmptyKm': '${reading.dteKm}',
-      'ocrRaw': _ocr(evidence, reading.ocrRaw),
-    },
+    fields: {'currentTankLevelLiters': FuelUnits.mlToWire3(tankLevelBeforeMl)},
   );
-
-  static String _ocr(EvidencePhoto evidence, String fallback) {
-    final raw = evidence.ocrRaw.isNotEmpty ? evidence.ocrRaw : fallback;
-    return raw.length <= maxOcrRawLength
-        ? raw
-        : raw.substring(0, maxOcrRawLength);
-  }
 }

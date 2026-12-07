@@ -21,6 +21,10 @@ enum SessionStatus {
   dashboardBeforeDone,
   pumpDone,
   dashboardAfterDone,
+
+  /// The driver asked for manual verification and finished: the car owner
+  /// has 10 minutes to approve or reject (API.md §9.3).
+  manualReviewPending,
   accepted,
   rejected,
   expired,
@@ -31,8 +35,14 @@ enum RejectionReason {
   carFuelTypeMismatch,
   stationFuelTypeUnsupported,
   litersExceedTank,
+
+  /// Liters above `capacity - level before + 5% of capacity`.
+  litersExceedTankSpace,
   unitPriceMismatch,
   totalMismatch,
+
+  /// The car owner rejected a manual verification.
+  manualReviewRejected,
 }
 
 /// The weight orders statuses for the forward-only rule (data-model §5.3).
@@ -52,7 +62,8 @@ enum PaymentStatus {
 
 enum PaymentFailureReason { insufficientBalance, transferError, unknown }
 
-enum InvitationStatus { sent, accepted, rejected }
+/// `expired`: a batch filled up, or the car changed owner (API.md §7).
+enum InvitationStatus { sent, accepted, rejected, expired }
 
 enum InvitationDirection { sent, received }
 

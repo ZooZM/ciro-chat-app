@@ -1,8 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/fuel_enums.dart';
+import 'fuel_style.dart';
 
 String scanFieldLabel(ScanField f) => switch (f) {
   ScanField.odometer => 'fuel.capture.field_odometer'.tr(),
@@ -13,7 +13,7 @@ String scanFieldLabel(ScanField f) => switch (f) {
 };
 
 /// One chip per required field: not found, a reading spinner or a locked
-/// check (FR-023).
+/// check (FR-023). Dark pills, as on the real UI's camera screens.
 class ScanFieldChips extends StatelessWidget {
   const ScanFieldChips({super.key, required this.fields, required this.states});
 
@@ -24,8 +24,8 @@ class ScanFieldChips extends StatelessWidget {
   Widget build(BuildContext context) {
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 10,
+      runSpacing: 10,
       children: [
         for (final f in fields)
           ScanFieldChip(
@@ -46,25 +46,31 @@ class ScanFieldChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locked = state == ScanFieldState.locked;
     final Widget icon = switch (state) {
-      ScanFieldState.locked => const Icon(
-        Icons.check_circle,
-        key: ValueKey('locked'),
-        size: 16,
-        color: AppColors.primary,
+      ScanFieldState.locked => Container(
+        key: const ValueKey('locked'),
+        width: 26,
+        height: 26,
+        decoration: const BoxDecoration(
+          color: FuelColors.detect,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(Icons.check_rounded, size: 17, color: Colors.white),
       ),
       ScanFieldState.reading => const SizedBox(
         key: ValueKey('reading'),
-        width: 14,
-        height: 14,
-        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
       ),
-      ScanFieldState.notFound => const Icon(
-        Icons.remove,
-        key: ValueKey('notFound'),
-        size: 16,
-        color: Colors.white54,
+      ScanFieldState.notFound => Container(
+        key: const ValueKey('notFound'),
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white60, width: 2),
+        ),
       ),
     };
     return Semantics(
@@ -75,30 +81,69 @@ class ScanFieldChip extends StatelessWidget {
         ScanFieldState.notFound => 'fuel.capture.field_not_found'.tr(),
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: locked ? Colors.white : Colors.black54,
-          borderRadius: BorderRadius.circular(20),
+          color: FuelColors.cameraPill,
+          borderRadius: BorderRadius.circular(FuelRadius.pill),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             icon,
-            const SizedBox(width: 6),
+            const SizedBox(width: 10),
             Flexible(
               child: Text(
                 label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: locked ? AppColors.textPrimary : Colors.white,
+                  color: state == ScanFieldState.notFound
+                      ? Colors.white70
+                      : Colors.white,
                 ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The hint above the guide box, as a dark pill with the scan icon.
+class CameraHintPill extends StatelessWidget {
+  const CameraHintPill(this.text, {super.key, this.icon = Icons.crop_free_rounded});
+
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      decoration: BoxDecoration(
+        color: FuelColors.cameraPill,
+        borderRadius: BorderRadius.circular(FuelRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: FuelColors.detect, size: 22),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

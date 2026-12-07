@@ -1,7 +1,6 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../../auth/data/datasources/auth_local_data_source.dart';
 import '../../domain/entities/driver_invitation.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
@@ -17,11 +16,10 @@ import 'table_watch.dart';
 
 @LazySingleton(as: DriversRepository)
 class DriversRepositoryImpl implements DriversRepository {
-  DriversRepositoryImpl(this._remote, this._local, this._auth, this._cars);
+  DriversRepositoryImpl(this._remote, this._local, this._cars);
 
   final DriversRemoteDataSource _remote;
   final FuelLocalDataSource _local;
-  final AuthLocalDataSource _auth;
   final CarsRepository _cars;
 
   static const String syncKey = 'invitations';
@@ -111,15 +109,8 @@ class DriversRepositoryImpl implements DriversRepository {
     required String carId,
     required String driverId,
   }) => _guard(() async {
-        final me = await _auth.getUserId();
-        if (me == null || me.isEmpty) {
-          throw const FuelFailure(FuelErrorCode.forbidden, message: 'no user');
-        }
-        final raw = await _remote.invite(
-          ownerId: me,
-          driverId: driverId,
-          carId: carId,
-        );
+        // The inviting owner is the caller (API.md §7): never sent.
+        final raw = await _remote.invite(driverId: driverId, carId: carId);
         if (raw == null) throw const FuelFailure(FuelErrorCode.unknown);
         final created = DriverInvitationModel.fromJson(
           raw,
@@ -128,7 +119,6 @@ class DriversRepositoryImpl implements DriversRepository {
         await _local.upsert(FuelTable.invitations, [
           DriverInvitationModel.toRow(created),
         ]);
-        // The populated list adds the driver's name and the car.
         await _tryRefresh();
         return created;
       });
@@ -198,15 +188,12 @@ class DriversRepositoryImpl implements DriversRepository {
 
   @override
   Future<Either<FuelFailure, List<String>>> ownerDriverIds() => _guard(() async {
-        final me = await _auth.getUserId();
-        if (me == null || me.isEmpty) {
-          throw const FuelFailure(FuelErrorCode.forbidden, message: 'no user');
-        }
+        // `GET /owner-drivers/me` answers `{ driverIds: [] }` when there are
+        // none; a 404 from an older server means the same.
         try {
-          final json = await _remote.ownerDrivers(me);
+          final json = await _remote.myDrivers();
           return json == null ? <String>[] : OwnerDriversModel.driverIds(json);
         } on FuelFailure catch (f) {
-          // "Owner drivers not found": this owner has no driver yet.
           if (f.code == FuelErrorCode.notFound) return <String>[];
           rethrow;
         }

@@ -12,7 +12,8 @@ import '../../widgets/pump_warning_list.dart';
 import '../../widgets/read_tips_sheet.dart';
 import 'capture_screen.dart';
 
-/// Step 3b: scan liters, price and total on the pump display.
+/// Step 2, after fueling: scan liters, price and total on the pump display,
+/// then review them on a light page (design/screens.md §8, R-2, R-7).
 class PumpCaptureView extends StatelessWidget {
   const PumpCaptureView({super.key, this.onClose, this.previewBuilder});
 
@@ -23,7 +24,8 @@ class PumpCaptureView extends StatelessWidget {
   Widget build(BuildContext context) {
     return CaptureScreen<PumpCaptureCubit, PumpReading>(
       title: 'fuel.capture.pump_title'.tr(),
-      step: 3,
+      step: 2,
+      lockedTitle: 'fuel.capture.review_title'.tr(),
       box: GuideBox.pump,
       fields: const [ScanField.liters, ScanField.unitPrice, ScanField.total],
       hint: 'fuel.capture.hint_pump'.tr(),
@@ -36,6 +38,9 @@ class PumpCaptureView extends StatelessWidget {
           pumpReading: locked.reading,
           carFuelType: locked.carFuelType,
           evidencePath: locked.evidence.filePath,
+          capturedAt: locked.evidence.capturedAt,
+          warnings: locked.warnings,
+          priceChecked: locked.priceChecked,
           onRescan: cubit.rescan,
           onContinue: cubit.submit,
           sending: locked.submit is SubmitSending,

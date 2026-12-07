@@ -35,17 +35,22 @@ class FuelEnumCodec {
     SessionStatus.dashboardBeforeDone: 'dashboard-before-fueling',
     SessionStatus.pumpDone: 'pump-reading-captured',
     SessionStatus.dashboardAfterDone: 'dashboard-after-fueling',
+    SessionStatus.manualReviewPending: 'manual-review-pending',
     SessionStatus.accepted: 'accepted',
     SessionStatus.rejected: 'rejected',
     SessionStatus.expired: 'expired',
+    // Not a server status (API.md §2.2): the driver gave the session up on
+    // this phone. Kept so a cached row reads back.
     SessionStatus.canceled: 'canceled',
   };
   static const _rejection = {
     RejectionReason.carFuelTypeMismatch: 'car-fuel-type-mismatch',
     RejectionReason.stationFuelTypeUnsupported: 'station-fuel-type-unsupported',
     RejectionReason.litersExceedTank: 'fuel-volume-exceeds-tank-capacity',
+    RejectionReason.litersExceedTankSpace: 'fuel-volume-exceeds-tank-space',
     RejectionReason.unitPriceMismatch: 'unit-price-mismatch',
     RejectionReason.totalMismatch: 'total-amount-mismatch',
+    RejectionReason.manualReviewRejected: 'manual-review-rejected',
   };
   static const _payment = {
     PaymentStatus.pending: 'pending',
@@ -54,14 +59,23 @@ class FuelEnumCodec {
     PaymentStatus.failed: 'failed',
     PaymentStatus.canceled: 'canceled',
   };
-  static const _failureReason = {
-    PaymentFailureReason.insufficientBalance: 'insufficient_balance',
-    PaymentFailureReason.transferError: 'transfer_error',
+  /// `PaymentFailureReason` (API.md §2.2) is on the admin response only;
+  /// the lower-case values are what this app wrote into its cache before.
+  static const _failureReason = <String, PaymentFailureReason>{
+    'INSUFFICIENT_BALANCE': PaymentFailureReason.insufficientBalance,
+    'WALLET_FROZEN': PaymentFailureReason.transferError,
+    'LEDGER_REJECTED': PaymentFailureReason.transferError,
+    'INVALID_AMOUNT': PaymentFailureReason.transferError,
+    'MAX_ATTEMPTS': PaymentFailureReason.transferError,
+    'insufficient_balance': PaymentFailureReason.insufficientBalance,
+    'transfer_error': PaymentFailureReason.transferError,
+    'unknown': PaymentFailureReason.unknown,
   };
   static const _invitation = {
     InvitationStatus.sent: 'sent',
     InvitationStatus.accepted: 'accepted',
     InvitationStatus.rejected: 'rejected',
+    InvitationStatus.expired: 'expired',
   };
   static const _topUp = {
     TopUpStatus.initiating: 'initiating',
@@ -105,8 +119,9 @@ class FuelEnumCodec {
   /// A missing or unknown reason on a failed payment reads as `unknown`.
   static PaymentFailureReason? failureReason(Object? w) {
     if (w == null) return null;
-    return _decode(_failureReason, w, 'failureReason') ??
-        PaymentFailureReason.unknown;
+    final known = _failureReason[w];
+    if (known == null) debugPrint('[FuelEnumCodec] unknown failureReason: $w');
+    return known ?? PaymentFailureReason.unknown;
   }
 
   static InvitationStatus? invitation(Object? w) =>

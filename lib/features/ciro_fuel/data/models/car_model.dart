@@ -7,7 +7,8 @@ import 'fuel_enum_codec.dart';
 import 'fuel_json.dart';
 import 'fuel_units.dart';
 
-/// `CarResponseDto` / `PopulatedCarResponseDto` ↔ [Car] ↔ `fuel_cars` row.
+/// `CarResponse` and the restricted car (API.md §5) ↔ [Car] ↔ `fuel_cars`
+/// row.
 class CarModel {
   CarModel._();
 
@@ -47,7 +48,10 @@ class CarModel {
       lifetimeKm: readInt(json['lifeTimeKilometers']),
       imageUrl: readStringOrNull(json['image']),
       isActive: readBool(json['isActive'], true),
-      hasTag: nfcId != null,
+      // A co-owner or driver gets the restricted car, never with `nfcId`
+      // (API.md §5): whether it has a tag is the owner's concern, so a car I
+      // drive does not say "No tag".
+      hasTag: nfcId != null || relation == CarRelation.driver,
       driverIds: driverIds,
       ownershipCategory: category,
       updatedAt: readDate(json['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),

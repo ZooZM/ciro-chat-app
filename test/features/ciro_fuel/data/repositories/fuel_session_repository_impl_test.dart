@@ -14,10 +14,17 @@ void main() {
 
   setUp(() async {
     h = await RepoHarness.create();
-    repo = FuelSessionRepositoryImpl(h.session, h.stations, h.cars, h.local);
+    repo = FuelSessionRepositoryImpl(
+      h.session,
+      h.stations,
+      h.cars,
+      h.local,
+      h.transactions,
+    );
     h.adapter
       ..on('GET /cars/c1', Reply.ok(carJson()))
-      ..on('GET /stations/st1', Reply.ok(stationJson()));
+      ..on('GET /stations/st1', Reply.ok(stationJson()))
+      ..on('GET /ciro-fuel-transactions/me/driven', page(const []));
   });
   tearDown(() => h.dispose());
 
@@ -95,14 +102,20 @@ void main() {
           codeOf(await repo.start(tagId: 'X', lat: 0, lng: 0)),
           FuelErrorCode.notAtStation,
         );
+        // API.md §9.2: the 404 message when no station is within 10 m.
+        h.adapter.on(
+          'POST /payment-verification',
+          Reply.error(404, 'No active station within 10 meters of this location'),
+        );
+        expect(
+          codeOf(await repo.start(tagId: 'X', lat: 0, lng: 0)),
+          FuelErrorCode.notAtStation,
+        );
       },
     );
 
     test('409 → each code, by message and by FUEL_ code', () async {
       final cases = {
-        'No station exists within 10 meters of this location':
-            FuelErrorCode.notAtStation,
-        'Station is not active': FuelErrorCode.stationInactive,
         'Car fuel type is not configured': FuelErrorCode.carIncomplete,
         'Car tank capacity is not configured': FuelErrorCode.carIncomplete,
         'This car already has an active verification session':
@@ -138,7 +151,7 @@ void main() {
 
   group('steps', () {
     test(
-      'a successful step stores only what the server accepted and deletes the photo',
+      'a successful step stores the server answer and deletes the photo',
       () async {
         await start();
         final photo = h.evidenceFile('e1');
@@ -148,10 +161,8 @@ void main() {
             sessionJson(
               status: 'dashboard-before-fueling',
               extra: {
-                'carDashboardImageBefore': '/uploads/a.jpg',
-                'readings': {
-                  'before': {'odometerKm': 152340},
-                },
+                'carDashboardImageBefore':
+                    '/payment-verification/v1/images/dashboard-before',
               },
             ),
           ),
@@ -168,12 +179,62 @@ void main() {
         final session = r.getOrElse((_) => throw StateError('$r'));
         expect(session.status, SessionStatus.dashboardBeforeDone);
         final cached = (await repo.cachedActive())!;
-        // The server's value, not the one the phone sent.
-        expect(cached.session.readings.before!.odometerKm, 152340);
+        expect(cached.session.evidenceUploaded, {CaptureStep.dashboardBefore});
         expect(photo.existsSync(), isFalse);
-        expect(h.adapter.lastMultipartText, contains('name="odometerKm"'));
+        // API.md §9.2: `file` only; any other field is a 400.
+        expect(h.adapter.lastMultipartText, contains('name="file"'));
+        expect(h.adapter.lastMultipartText, isNot(contains('odometerKm')));
+        expect(h.adapter.lastMultipartText, isNot(contains('ocrRaw')));
       },
     );
+
+    test(
+      'the level picked at step 1 survives the steps and goes out at step 3',
+      () async {
+        await start();
+        await repo.saveTankLevelBefore('v1', 15000);
+        expect((await repo.cachedActive())!.tankLevelBeforeMl, 15000);
+        h.adapter.on(
+          'POST /payment-verification/v1/dashboard-before',
+          Reply.ok(sessionJson(status: 'dashboard-before-fueling')),
+        );
+        await repo.sendDashboardBefore(
+          'v1',
+          const DashboardReading(odometerKm: 1),
+          EvidencePhoto(
+            filePath: h.evidenceFile('b').path,
+            ocrRaw: '',
+            capturedAt: DateTime(2026),
+          ),
+        );
+        final kept = (await repo.cachedActive())!.tankLevelBeforeMl;
+        expect(kept, 15000);
+        h.adapter.on(
+          'POST /payment-verification/v1/dashboard-after',
+          Reply.ok(sessionJson(status: 'dashboard-after-fueling')),
+        );
+        await repo.sendDashboardAfter(
+          'v1',
+          const DashboardReading(odometerKm: 2),
+          kept!,
+          EvidencePhoto(
+            filePath: h.evidenceFile('a').path,
+            ocrRaw: '',
+            capturedAt: DateTime(2026),
+          ),
+        );
+        final text = h.adapter.lastMultipartText;
+        expect(text, contains('name="currentTankLevelLiters"'));
+        expect(text, contains('15.000'));
+        expect(text, isNot(contains('odometerKm')));
+      },
+    );
+
+    test('a level for another session is ignored', () async {
+      await start();
+      await repo.saveTankLevelBefore('other', 15000);
+      expect((await repo.cachedActive())!.tankLevelBeforeMl, isNull);
+    });
 
     test('a failed step keeps the evidence photo', () async {
       await start();
@@ -244,11 +305,33 @@ void main() {
       },
     );
 
+    test('409 car changed owner on complete → sessionExpired', () async {
+      await start();
+      h.adapter.on(
+        'POST /payment-verification/v1/complete',
+        Reply.error(
+          409,
+          'The car changed owner during verification; start again',
+        ),
+      );
+      expect(codeOf(await repo.complete('v1')), FuelErrorCode.sessionExpired);
+      expect(await h.local.readActiveSession(), isNull);
+    });
+
+    test('403 no longer a driver on complete → notDriverOfCar', () async {
+      await start();
+      h.adapter.on(
+        'POST /payment-verification/v1/complete',
+        Reply.error(403, 'Driver is no longer assigned to this car'),
+      );
+      expect(codeOf(await repo.complete('v1')), FuelErrorCode.notDriverOfCar);
+    });
+
     test('503 on complete → pricesUnavailable', () async {
       await start();
       h.adapter.on(
         'POST /payment-verification/v1/complete',
-        Reply.error(503, 'Fuel prices are unavailable'),
+        Reply.error(503, 'Fuel price is not configured for this fuel type'),
       );
       expect(
         codeOf(await repo.complete('v1')),
@@ -258,22 +341,29 @@ void main() {
   });
 
   group('reads go through the cache (constitution III)', () {
-    Map<String, dynamic> accepted(String txStatus, {String? reason}) =>
-        sessionJson(
-          status: 'accepted',
-          extra: {
-            'fuelType': 'gasoline_95',
-            'liters': 44.72,
-            'carOwnerIdSnapshot': 'o1',
-            'completedAt': '2026-05-01T08:10:00.000Z',
-            'fuelTransaction': {
-              'id': 't1',
-              'status': txStatus,
-              if (reason != null) 'failureReason': reason,
-              'amountPaid': 104.2,
-            },
-          },
-        );
+    // API.md §9–§10: the session has no payment; its transaction is found
+    // among the fuel I drove, by `paymentVerificationId`.
+    Map<String, dynamic> accepted(String txStatus) {
+      h.adapter.on(
+        'GET /ciro-fuel-transactions/me/driven',
+        page([
+          txJson(id: 't0', extra: {'paymentVerificationId': 'v0'}),
+          txJson(
+            status: txStatus,
+            extra: {'paymentVerificationId': 'v1', 'amountHalalas': 10420},
+          ),
+        ]),
+      );
+      return sessionJson(
+        status: 'accepted',
+        extra: {
+          'fuelType': 'gasoline_95',
+          'liters': 44.72,
+          'carOwnerIdSnapshot': 'o1',
+          'completedAt': '2026-05-01T08:10:00.000Z',
+        },
+      );
+    }
 
     test(
       'refreshSession writes the session and its transaction; watchSession emits both',
@@ -331,7 +421,47 @@ void main() {
       },
     );
 
-    test('expired and canceled clear the active session at once', () async {
+    test('the payment lookup is skipped until the session is accepted', () async {
+      await start();
+      h.adapter.on(
+        'GET /payment-verification/v1',
+        Reply.ok(sessionJson(status: 'dashboard-after-fueling')),
+      );
+      await repo.refreshSession('v1');
+      expect(
+        h.adapter.calls,
+        isNot(contains('GET /ciro-fuel-transactions/me/driven')),
+      );
+    });
+
+    test('a failed payment lookup leaves the session usable', () async {
+      await start();
+      h.adapter
+        ..on('GET /payment-verification/v1', Reply.ok(accepted('pending')))
+        ..on(
+          'GET /ciro-fuel-transactions/me/driven',
+          Reply.error(500, 'boom'),
+        );
+      expect((await repo.refreshSession('v1')).isRight(), isTrue);
+      final cached = (await repo.cachedActive())!;
+      expect(cached.session.status, SessionStatus.accepted);
+      expect(cached.session.payment, isNull);
+    });
+
+    test('complete on an accepted session finds its payment', () async {
+      await start();
+      h.adapter.on(
+        'POST /payment-verification/v1/complete',
+        Reply.ok(accepted('processing')),
+      );
+      await repo.complete('v1');
+      final shown = (await repo.cachedActive())!.session.payment!;
+      expect(shown.transactionId, 't1');
+      expect(shown.status, PaymentStatus.processing);
+      expect(shown.amountHalalas, 10420);
+    });
+
+    test('expired clears the active session at once', () async {
       await start();
       h.adapter.on(
         'GET /payment-verification/v1',
@@ -339,60 +469,40 @@ void main() {
       );
       await repo.refreshSession('v1');
       expect(await h.local.readActiveSession(), isNull);
+    });
+
+    test('manual-review-pending stays: the owner decides next', () async {
       await start();
       h.adapter.on(
         'GET /payment-verification/v1',
-        Reply.ok(sessionJson(status: 'canceled')),
+        Reply.ok(sessionJson(status: 'manual-review-pending')),
       );
       await repo.refreshSession('v1');
-      expect(await h.local.readActiveSession(), isNull);
+      final cached = (await repo.cachedActive())!;
+      expect(cached.session.status, SessionStatus.manualReviewPending);
+      expect(cached.session.awaitingOwner, isTrue);
     });
 
-    group('cancel (B-14)', () {
-      test('canceled → the remembered session is forgotten', () async {
+    group('cancel (local: API.md has no cancel route)', () {
+      test('forgets the remembered session without a request', () async {
         await start();
-        h.adapter.on(
-          'POST /payment-verification/v1/cancel',
-          Reply.ok(sessionJson(status: 'canceled')),
-        );
+        h.adapter.calls.clear();
         final r = await repo.cancel('v1');
-        expect(r.isRight(), isTrue);
-        expect(
-          h.adapter.calls,
-          contains('POST /payment-verification/v1/cancel'),
-        );
+        final session = r.getOrElse((_) => throw StateError('$r'));
+        expect(session.status, SessionStatus.canceled);
+        expect(h.adapter.calls, isEmpty);
         expect(await h.local.readActiveSession(), isNull);
       });
 
-      test('409 already complete → the failure, the session stays', () async {
+      test('works offline', () async {
         await start();
-        h.adapter.on(
-          'POST /payment-verification/v1/cancel',
-          Reply.error(
-            409,
-            'Payment verification is already complete',
-            code: 'FUEL_SESSION_COMPLETE',
-          ),
-        );
-        expect(codeOf(await repo.cancel('v1')), FuelErrorCode.stepOutOfOrder);
-        expect(await h.local.readActiveSession(), isNotNull);
+        h.adapter.on('GET /payment-verification/v1', Reply.offline());
+        expect((await repo.cancel('v1')).isRight(), isTrue);
+        expect(await h.local.readActiveSession(), isNull);
       });
 
-      test('offline → offline, nothing changes', () async {
-        await start();
-        h.adapter.on('POST /payment-verification/v1/cancel', Reply.offline());
-        expect(codeOf(await repo.cancel('v1')), FuelErrorCode.offline);
-        expect(await h.local.readActiveSession(), isNotNull);
-      });
-
-      test('an answer that is not canceled is not trusted', () async {
-        await start();
-        h.adapter.on(
-          'POST /payment-verification/v1/cancel',
-          Reply.ok(sessionJson(status: 'dashboard-before-fueling')),
-        );
-        expect(codeOf(await repo.cancel('v1')), FuelErrorCode.unknown);
-        expect(await h.local.readActiveSession(), isNotNull);
+      test('nothing remembered → notFound', () async {
+        expect(codeOf(await repo.cancel('v1')), FuelErrorCode.notFound);
       });
     });
 
@@ -448,22 +558,42 @@ void main() {
     });
   });
 
-  group('restoreActive (B-13)', () {
-    test('data → cached and returned', () async {
-      h.adapter.on(
-        'GET /payment-verification/active',
-        Reply.ok(sessionJson(status: 'pump-reading-captured')),
-      );
+  group('restoreActive (GET /payment-verification/me)', () {
+    test('my newest session, when open → cached and returned', () async {
+      Map<String, dynamic>? query;
+      h.adapter.routes['GET /payment-verification/me'] = (o) {
+        query = o.queryParameters;
+        return page([sessionJson(status: 'pump-reading-captured')], 'more');
+      };
       final r = (await repo.restoreActive()).getOrElse(
         (_) => throw StateError('x'),
       );
       expect(r!.session.nextStep, CaptureStep.dashboardAfter);
       expect(await h.local.readActiveSession(), isNotNull);
+      // One page of one row: only the newest session counts.
+      expect(query, {'limit': 1});
+      expect(
+        h.adapter.calls.where((c) => c == 'GET /payment-verification/me'),
+        hasLength(1),
+      );
     });
 
-    test('data: null → none, and the stale row is cleared', () async {
+    test('a newest session that is over → none, the row is cleared', () async {
       await start();
-      h.adapter.on('GET /payment-verification/active', Reply.ok(null));
+      h.adapter.on(
+        'GET /payment-verification/me',
+        page([sessionJson(status: 'accepted')]),
+      );
+      final r = (await repo.restoreActive()).getOrElse(
+        (_) => throw StateError('x'),
+      );
+      expect(r, isNull);
+      expect(await h.local.readActiveSession(), isNull);
+    });
+
+    test('no sessions at all → none', () async {
+      await start();
+      h.adapter.on('GET /payment-verification/me', page(const []));
       final r = (await repo.restoreActive()).getOrElse(
         (_) => throw StateError('x'),
       );
@@ -473,7 +603,7 @@ void main() {
 
     test('offline → offline; the cached session is still readable', () async {
       await start();
-      h.adapter.on('GET /payment-verification/active', Reply.offline());
+      h.adapter.on('GET /payment-verification/me', Reply.offline());
       expect(codeOf(await repo.restoreActive()), FuelErrorCode.offline);
       expect((await repo.cachedActive())!.session.id, 'v1');
     });

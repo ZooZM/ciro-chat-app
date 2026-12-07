@@ -1177,6 +1177,37 @@ US1 already works without these. They're needed before release.
 
 ---
 
+## Phase 13: Real UI alignment (2026-12-07)
+
+**Purpose**: Fuel takes the look of `screenshots/real_ui/` and keeps the spec's behavior ([design/screens.md §8](design/screens.md), spec D-9). Every task keeps the existing `ValueKey`s and translation keys, adds new strings in en and ar, and passes the en + ar widget tests at 2x text.
+
+- [x] T246 Tokens and font: `FuelColors` and the Cairo text style in `lib/features/ciro_fuel/presentation/widgets/fuel_style.dart`; Cairo 400–800 + `OFL.txt` in `assets/fonts/cairo/` and the `Cairo` family in `pubspec.yaml`; `FuelPageText` gives Fuel pages the Cairo font, the Fuel color scheme and the button, chip, card, divider and progress themes. Every `AppColors` use under `lib/features/ciro_fuel/presentation/` moves to `FuelColors`.
+- [x] T247 [P] Shared widgets: `FuelLogo` (logo + "ciro" + "FUEL"), `IconBox`, `SectionHeader`, `CheckRow` (ok / warning), `FuelWalletCard`, `VehicleHeroCard`; restyle `FlowHeader` (Back at the start side, Close at the end), `CameraHeader` (rounded translucent buttons), `ScanFieldChips` (dark pills, green check), `GuideBoxOverlay`, `StepProgress`, `InfoRow`, `PaymentStatusChip`, `CarPhoto` (rectangle), `CarTile`, `TransactionTile`, `DriverTile`, `PumpWarningList`, `GaugePicker`.
+- [x] T248 Owner home (`fuel_home_page.dart`): top bar with Back and `FuelLogo` (no avatar: the app has no real source for the user's photo yet, the wallet home uses mock data); `FuelWalletCard` with **Top up** and this month's spending and liters (R-10); Start fueling card; side-scrolling car cards with **Add car**; drivers row with photos and car categories (R-11; `FuelHomeState.people` from `DriversRepository.watchPeople`); recent fuelings in one card with the payment status (R-12); prices and stations links. Banners (unpaid, resume, invitations) restyled.
+- [x] T249 Start screen (`fuel_start_page.dart`): title "New fueling", "4 steps · under 3 minutes", the steps card (R-2), the station reminder, the tap / QR actions; after the session opens, `VehicleHeroCard` with the fuel chip and plate, and the station (R-1).
+- [x] T250 Camera steps (`capture_screen.dart`, capture views): hint pill, field chips, bottom bar with Tips and the automatic-reading ring (R-5); step numbers 1 / 2 / 3 (R-2). Locked dashboard: the frozen evidence frame under a review sheet with check rows for the car, odometer, range and station, **Next** and **Rescan**; the gauge picker is on the dashboard-before sheet since T254 (was dashboard-after; R-3, R-6). Locked pump: a light review page with the photo, the "photo read" badge, check rows for the amount, liters, price per liter and the published-price match, turning to warnings for FR-042 (R-7, R-8).
+- [x] T251 Fueling screen (`fuel_to_ask_view.dart`): pump icon in rings, "Ask for {fuel}", the body text, rows for the fuel, price and update time, the payment tip, **Scan the pump display** with a camera icon (R-4).
+- [x] T252 Result (`fuel_result_view.dart`): header "Fueling result"; status pill; wallet card with the amount; "Paid to the station" only once completed; rows for liters, price, fuel, station, source "Owner's Ciro wallet" and the total; **Back to home**. Rejected and failed results use the same parts (R-9).
+- [ ] T253 Check: `flutter analyze` clean for Ciro Fuel; Ciro Fuel and payment tests pass; new widget tests for the shared widgets and the home drivers row; screenshots of the restyled screens in en and ar into `screenshots/phase-13/`. *Analyze and tests done with Phase 14 (car detail category row and home tests fixed at 2x text). Screenshots not taken: no simulator on the Windows machine used.*
+
+---
+
+## Phase 14: API.md alignment (2026-12-07)
+
+**Purpose**: The client matches the backend reference [API.md](API.md) (spec [API.md alignment](spec.md#apimd-alignment-2026-12-07), A-1 to A-10). Decisions: the tank level is picked on step 1; the unpaid banner shows for any failed payment, with neutral wording; manual review is shown as a status only.
+
+- [x] T254 Tank level before fueling (A-1, FR-045): `DashboardCaptureCubit` asks for the gauge on dashboard-before and saves it (`FuelSessionRepository.saveTankLevelBefore`, column `tank_level_before_ml`, local schema 2 with an upgrade); dashboard-after sends it as `currentTankLevelLiters` and asks only when it is missing (`askTankLevel`, title "before fueling"). `StepRequestBuilder` sends only API.md's fields.
+- [x] T255 [P] Paged lists and `/me` routes (A-2, A-3): `FuelApi.getPage` / `getAll`; cars, ownerships, invitations, owner drivers, stations, transactions and sessions read through them; no owner id in bodies; invitation body `{ driver, car }`.
+- [x] T256 [P] Cars (A-4, A-5): car photo upload, `CarPhotoPicker` and the form's photo removed; categories from `/car-ownerships/me`, set with `PATCH /car-ownerships/:id`; `hasTag` from `nfcId` or the driver relation (restricted cars have no `nfcId`).
+- [x] T257 Session (A-6, A-10): local Cancel; resume from the newest `/payment-verification/me`; the accepted session's payment found in `/ciro-fuel-transactions/me/driven` by `paymentVerificationId`; `amountHalalas`.
+- [x] T258 [P] Statuses and errors (A-7, A-8): `manualReviewPending` (result "waiting for the owner", resume at step 4), reasons `litersExceedTankSpace` and `manualReviewRejected`, invitation `expired`, uppercase failure reasons; `FuelErrorMessages` / `FuelErrorMapper` follow API.md's messages (403 no longer a driver, 409 car changed owner / plate / invitation, 410 invitation expired, 503 price not configured); prices 404 / 500 / 503 → prices unavailable.
+- [x] T259 [P] QR payload (A-9): `CarQrPayload` accepts `ciro-fuel:car:<id>` or a bare id of up to 64 `[A-Za-z0-9:_-]`; hex ids upper-cased.
+- [x] T260 Texts in en and ar: waiting for the owner, the new reasons, expired invitations, neutral unpaid banner, local cancel, the step 1 / step 3 subtitles, the "before fueling" gauge title; removed the photo, wallet-empty and cancel-offline texts.
+- [x] T261 Tests: repository wire tests against API.md routes and bodies, codec, mapper, QR, cubits and views updated; full Ciro Fuel run 1,057 pass (the 4 `architecture_test` failures are Windows path separators).
+- [ ] T262 Backend team: confirm the `nfcId` format (API.md shows `04:A2:...`; the app reads uppercase hex without separators) and whether `ownerWalletCoversFullTank` (FR-016) comes back; top-up stays on `/ciro-fuel-payment/*` until API.md covers it.
+
+---
+
 ## Later / optional (not scheduled)
 
 No tasks are scheduled here. Each item starts only when its gate is met.
@@ -1213,6 +1244,8 @@ No tasks are scheduled here. Each item starts only when its gate is met.
 | 10 US4 | Phase 2 and Phase 9 | |
 | 11 US1 completion | Phase 4, US2 (top-up), US4 (detail routes) | Backend T222–T226. T233–T236 wait for T226 (B-23). |
 | 12 Polish | everything chosen for the release | T245 is the last task. |
+| 13 Real UI | Phases 4–11 | Look only; behavior unchanged. |
+| 14 API.md | Phase 13 | T262 waits for the backend team. |
 
 ### Story independence
 

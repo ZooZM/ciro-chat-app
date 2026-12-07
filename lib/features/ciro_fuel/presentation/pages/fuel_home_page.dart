@@ -6,23 +6,30 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../family_allowance/domain/entities/money.dart';
 import '../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../../family_allowance/presentation/widgets/last_updated_label.dart';
-import '../../../family_allowance/presentation/widgets/parent_balance_card.dart';
+import '../../../family_allowance/presentation/widgets/money_text.dart';
 import '../../domain/entities/car.dart';
 import '../../domain/entities/fuel_enums.dart';
+import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/fuel_session.dart';
+import '../../domain/entities/person.dart';
 import '../../domain/entities/transaction_item.dart';
+import '../../domain/rules/liters_display.dart';
 import '../bloc/fuel_home_cubit.dart';
 import '../widgets/car_tile.dart';
+import '../widgets/driver_tile.dart';
+import '../widgets/flow_header.dart';
 import '../widgets/fuel_error_text.dart';
+import '../widgets/fuel_logo.dart';
 import '../widgets/fuel_page_text.dart';
+import '../widgets/fuel_style.dart';
+import '../widgets/fuel_wallet_card.dart';
+import '../widgets/icon_box.dart';
+import '../widgets/section_header.dart';
 import '../widgets/session_summary_card.dart';
 import '../widgets/transaction_tile.dart';
-import '../../../family_allowance/domain/entities/money.dart';
-import '../../../family_allowance/presentation/widgets/money_text.dart';
-import '../../domain/rules/liters_display.dart';
 
 /// Opens [location] on top of the home and reloads when it comes back: the
 /// session page ends with `go(fuelHome)`, which pops to this page without
@@ -33,9 +40,11 @@ Future<void> _open(BuildContext context, String location) async {
   if (!cubit.isClosed) unawaited(cubit.load());
 }
 
-/// Fuel home: the wallet with **Top up** (FR-060), **Start fueling**, the
-/// banner that resumes an open session (FR-056) and the owner's cars.
-/// History and requests are added by later phases.
+/// Fuel home, laid out like the real UI's owner home (design/screens.md §8):
+/// the Ciro wallet with **Top up** and this month's figures (FR-060, FR-083,
+/// R-10), **Start fueling**, the banner that resumes an open session
+/// (FR-056), the cars, the drivers (R-11), the newest fuelings and the
+/// prices and stations links.
 class FuelHomePage extends StatefulWidget {
   const FuelHomePage({super.key});
 
@@ -50,99 +59,156 @@ class _FuelHomePageState extends State<FuelHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('fuel.common.title'.tr())),
+      backgroundColor: FuelColors.background,
       body: FuelPageText(
-        child: BlocBuilder<FuelHomeCubit, FuelHomeState>(
-          builder: (context, state) {
-            final active = state.active;
-            return RefreshIndicator(
-              onRefresh: () async {
-                await context.read<FuelHomeCubit>().refreshCars();
-                if (context.mounted) {
-                  await context.read<ParentWalletCubit>().refresh();
-                }
-              },
-              child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(20),
-              children: [
-                BlocBuilder<ParentWalletCubit, ParentWalletState>(
-                  builder: (context, wallet) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ParentBalanceCard(
+        child: SafeArea(
+          bottom: false,
+          child: BlocBuilder<FuelHomeCubit, FuelHomeState>(
+            builder: (context, state) {
+              final active = state.active;
+              return RefreshIndicator(
+                onRefresh: () async {
+                  await context.read<FuelHomeCubit>().refreshCars();
+                  if (context.mounted) {
+                    await context.read<ParentWalletCubit>().refresh();
+                  }
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                  children: [
+                    const _TopBar(),
+                    const SizedBox(height: 12),
+                    BlocBuilder<ParentWalletCubit, ParentWalletState>(
+                      builder: (context, wallet) => FuelWalletCard(
                         state: wallet,
                         visible: _balanceVisible,
                         onToggleVisibility: () =>
                             setState(() => _balanceVisible = !_balanceVisible),
+                        onTopUp: () => _open(context, AppRouterName.fuelTopUp),
+                        spent: state.cars.isEmpty
+                            ? null
+                            : MoneyText(
+                                Money(state.monthly.spentHalalas),
+                                key: const ValueKey('month-spent'),
+                              ),
+                        liters: state.cars.isEmpty
+                            ? null
+                            : Text(
+                                '${LitersDisplay.format(state.monthly.litersMl)} ${'fuel.common.liters'.tr()}',
+                                key: const ValueKey('month-liters'),
+                              ),
                       ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton.icon(
-                          key: const ValueKey('top-up'),
-                          onPressed: () =>
-                              _open(context, AppRouterName.fuelTopUp),
-                          icon: const Icon(Icons.add_card),
-                          label: Text('fuel.home.top_up'.tr()),
+                    ),
+                    const SizedBox(height: 20),
+                    if (state.unpaid.isNotEmpty) ...[
+                      _UnpaidBanner(
+                        items: state.unpaid,
+                        onTopUp: () => _open(context, AppRouterName.fuelTopUp),
+                        onView: () => _open(
+                          context,
+                          AppRouterName.fuelTransactionPath(
+                            state.unpaid.first.transaction.id,
+                          ),
+                        ),
+                        onDismiss: context.read<FuelHomeCubit>().dismissUnpaid,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    if (active != null) ...[
+                      _ResumeBanner(
+                        active,
+                        onResume: () => _open(
+                          context,
+                          AppRouterName.fuelSessionPath(active.session.id),
                         ),
                       ),
+                      const SizedBox(height: 16),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (state.unpaid.isNotEmpty) ...[
-                  _UnpaidBanner(
-                    items: state.unpaid,
-                    onTopUp: () => _open(context, AppRouterName.fuelTopUp),
-                    onView: () => _open(
-                      context,
-                      AppRouterName.fuelTransactionPath(
-                        state.unpaid.first.transaction.id,
+                    _StartCard(
+                      onStart: () => _open(context, AppRouterName.fuelStart),
+                    ),
+                    if (state.pendingInvitations > 0) ...[
+                      const SizedBox(height: 16),
+                      _InvitationsEntry(
+                        count: state.pendingInvitations,
+                        onTap: () =>
+                            _open(context, AppRouterName.fuelInvitations),
                       ),
-                    ),
-                    onDismiss: context.read<FuelHomeCubit>().dismissUnpaid,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                if (active != null) ...[
-                  _ResumeBanner(
-                    active,
-                    onResume: () => _open(
-                      context,
-                      AppRouterName.fuelSessionPath(active.session.id),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                _StartCard(
-                  onStart: () =>
-                      _open(context, AppRouterName.fuelStart),
+                    ],
+                    const SizedBox(height: 28),
+                    _CarsSection(state: state),
+                    if (state.cars.isNotEmpty &&
+                        (state.driversCount > 0 || state.sentPending > 0)) ...[
+                      const SizedBox(height: 28),
+                      _DriversSection(state: state),
+                    ],
+                    if (state.drivingCars.isNotEmpty) ...[
+                      const SizedBox(height: 28),
+                      _DrivingSection(cars: state.drivingCars),
+                    ],
+                    if (state.cars.isNotEmpty) ...[
+                      const SizedBox(height: 28),
+                      _SpendingSection(state: state),
+                    ],
+                    const SizedBox(height: 28),
+                    const _InfoLinks(),
+                  ],
                 ),
-                if (state.pendingInvitations > 0) ...[
-                  const SizedBox(height: 16),
-                  _InvitationsEntry(
-                    count: state.pendingInvitations,
-                    onTap: () => _open(context, AppRouterName.fuelInvitations),
-                  ),
-                ],
-                const SizedBox(height: 24),
-                _CarsSection(state: state),
-                if (state.drivingCars.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  _DrivingSection(cars: state.drivingCars),
-                ],
-                if (state.cars.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  _SpendingSection(state: state),
-                ],
-                const SizedBox(height: 24),
-                const _InfoLinks(),
-              ],
-            ),
-            );
-          },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Back at the start side (R-16), the Ciro Fuel logo in the middle.
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final navigator = Navigator.of(context);
+    return SizedBox(
+      height: 72,
+      child: Row(
+        children: [
+          HeaderButton(
+            icon: Icons.arrow_back_ios_new_rounded,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onTap: navigator.canPop() ? () => navigator.maybePop() : null,
+          ),
+          const Expanded(child: Center(child: FuelLogo(height: 40))),
+          const SizedBox(width: 52),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row of cards that scrolls sideways; every card takes the height of the
+/// tallest, so a large text size grows the row instead of overflowing.
+class _CardRow extends StatelessWidget {
+  const _CardRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const SizedBox(width: 12),
+              children[i],
+            ],
+          ],
         ),
       ),
     );
@@ -158,26 +224,30 @@ class _CarsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<FuelHomeCubit>();
     final failed = state.carsError != null && !state.offline;
+    final error = Column(
+      key: const ValueKey('cars-error'),
+      children: [
+        if (state.cars.isEmpty) Text('fuel.home.cars_error'.tr()),
+        const SizedBox(height: 4),
+        FuelErrorText(state.carsError ?? FuelErrorCode.unknown,
+            textAlign: TextAlign.center),
+        TextButton(
+          key: const ValueKey('cars-retry'),
+          onPressed: cubit.refreshCars,
+          child: Text('fuel.common.retry'.tr()),
+        ),
+      ],
+    );
     return Column(
       key: const ValueKey('cars-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // A Wrap, not a Row: at a large text size the button drops below.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              'fuel.home.my_cars'.tr(),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            TextButton.icon(
-              key: const ValueKey('add-car'),
-              onPressed: () => _open(context, AppRouterName.fuelCarNew),
-              icon: const Icon(Icons.add),
-              label: Text('fuel.home.add_car'.tr()),
-            ),
-          ],
+        SectionHeader(
+          title: 'fuel.home.my_cars'.tr(),
+          actionLabel: 'fuel.home.add_car'.tr(),
+          actionKey: const ValueKey('add-car'),
+          actionIcon: Icons.add_rounded,
+          onAction: () => _open(context, AppRouterName.fuelCarNew),
         ),
         if (state.offline && state.carsSyncedAt != null)
           Padding(
@@ -187,90 +257,77 @@ class _CarsSection extends StatelessWidget {
               syncedAt: state.carsSyncedAt,
             ),
           ),
+        const SizedBox(height: 8),
         if (!state.carsLoaded)
           const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
           )
         else if (state.cars.isEmpty && failed)
-          Column(
-            key: const ValueKey('cars-error'),
-            children: [
-              Text('fuel.home.cars_error'.tr()),
-              const SizedBox(height: 4),
-              FuelErrorText(state.carsError!, textAlign: TextAlign.center),
-              TextButton(
-                key: const ValueKey('cars-retry'),
-                onPressed: cubit.refreshCars,
-                child: Text('fuel.common.retry'.tr()),
-              ),
-            ],
-          )
+          error
         else if (state.cars.isEmpty)
-          _EmptyCars(
-            onAdd: () => _open(context, AppRouterName.fuelCarNew),
-          )
+          _EmptyCars(onAdd: () => _open(context, AppRouterName.fuelCarNew))
         else ...[
-          if (state.driversCount > 0 || state.sentPending > 0)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Container(
-                key: const ValueKey('drivers-row'),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(14),
+          _CardRow(
+            children: [
+              for (final car in state.cars)
+                CarCard(
+                  car: car,
+                  onTap: () => _open(context, AppRouterName.fuelCarPath(car.id)),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.groups_outlined, color: AppColors.primaryDark),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'fuel.home.drivers_row'.tr(
-                          namedArgs: {
-                            'drivers': '${state.driversCount}',
-                            'pending': '${state.sentPending}',
-                          },
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          for (final car in state.cars) ...[
-            CarTile(
-              car: car,
-              onTap: () => _open(
-                context,
-                AppRouterName.fuelCarPath(car.id),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (failed)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Column(
-                key: const ValueKey('cars-error'),
-                children: [
-                  FuelErrorText(state.carsError!, textAlign: TextAlign.center),
-                  TextButton(
-                    key: const ValueKey('cars-retry'),
-                    onPressed: cubit.refreshCars,
-                    child: Text('fuel.common.retry'.tr()),
-                  ),
-                ],
-              ),
-            ),
+            ],
+          ),
+          if (failed) Padding(padding: const EdgeInsets.only(top: 8), child: error),
         ],
       ],
     );
   }
 }
 
-/// This month's spending and the newest fuelings (FR-083).
+/// The drivers of my cars with the categories of the cars they drive (R-11),
+/// and how many of my invitations are still open.
+class _DriversSection extends StatelessWidget {
+  const _DriversSection({required this.state});
+
+  final FuelHomeState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = state.driverIds;
+    return Column(
+      key: const ValueKey('drivers-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: 'fuel.home.drivers_title'.tr()),
+        Text(
+          'fuel.home.drivers_row'.tr(
+            namedArgs: {
+              'drivers': '${state.driversCount}',
+              'pending': '${state.sentPending}',
+            },
+          ),
+          key: const ValueKey('drivers-row'),
+          style: const TextStyle(color: FuelColors.textSecondary),
+        ),
+        if (ids.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _CardRow(
+            children: [
+              for (final id in ids)
+                DriverCard(
+                  person: state.people[id] ?? Person(id: id),
+                  categories: state.categoriesOf(id),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// This month's newest fuelings in one card (FR-083). The month's totals are
+/// on the wallet card.
 class _SpendingSection extends StatelessWidget {
   const _SpendingSection({required this.state});
 
@@ -278,93 +335,51 @@ class _SpendingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final m = state.monthly;
     return Column(
       key: const ValueKey('spending-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'fuel.history.this_month'.tr(),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        SectionHeader(
+          title: 'fuel.home.history_title'.tr(),
+          actionLabel: 'fuel.history.see_all'.tr(),
+          actionKey: const ValueKey('see-history'),
+          onAction: () => _open(context, AppRouterName.fuelTransactionsPath()),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              _Figure(
-                label: 'fuel.history.spent'.tr(),
-                child: MoneyText(
-                  Money(m.spentHalalas),
-                  key: const ValueKey('month-spent'),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: fuelCardDecoration(),
+          child: state.recent.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    'fuel.history.empty_title'.tr(),
+                    key: const ValueKey('recent-empty'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: FuelColors.textSecondary),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (var i = 0; i < state.recent.length; i++) ...[
+                      if (i > 0) const Divider(),
+                      TransactionTile(
+                        item: state.recent[i],
+                        inCard: true,
+                        onTap: () => _open(
+                          context,
+                          AppRouterName.fuelTransactionPath(
+                            state.recent[i].transaction.id,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ),
-              _Figure(
-                label: 'fuel.history.fueled'.tr(),
-                child: Text(
-                  '${LitersDisplay.format(m.litersMl)} ${'fuel.common.liters'.tr()}',
-                  key: const ValueKey('month-liters'),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (state.recent.isEmpty)
-          Text(
-            'fuel.history.empty_title'.tr(),
-            key: const ValueKey('recent-empty'),
-            style: const TextStyle(color: AppColors.textSecondary),
-          )
-        else
-          for (final i in state.recent) ...[
-            TransactionTile(
-              item: i,
-              onTap: () => _open(
-                context,
-                AppRouterName.fuelTransactionPath(i.transaction.id),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            key: const ValueKey('see-history'),
-            onPressed: () => _open(context, AppRouterName.fuelTransactionsPath()),
-            child: Text('fuel.history.see_all'.tr()),
-          ),
         ),
       ],
     );
   }
-}
-
-class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(label, style: const TextStyle(color: AppColors.textSecondary)),
-      const SizedBox(height: 2),
-      child,
-    ],
-  );
 }
 
 /// Anyone can look up prices and partner stations (FR-084, FR-085).
@@ -373,23 +388,72 @@ class _InfoLinks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        OutlinedButton.icon(
-          key: const ValueKey('open-prices'),
-          onPressed: () => _open(context, AppRouterName.fuelPrices),
-          icon: const Icon(Icons.sell_outlined),
-          label: Text('fuel.prices.title'.tr()),
+        Expanded(
+          child: _LinkTile(
+            key: const ValueKey('open-prices'),
+            icon: Icons.sell_outlined,
+            label: 'fuel.prices.title'.tr(),
+            onTap: () => _open(context, AppRouterName.fuelPrices),
+          ),
         ),
-        OutlinedButton.icon(
-          key: const ValueKey('open-stations'),
-          onPressed: () => _open(context, AppRouterName.fuelStations),
-          icon: const Icon(Icons.local_gas_station_outlined),
-          label: Text('fuel.stations.title'.tr()),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _LinkTile(
+            key: const ValueKey('open-stations'),
+            icon: Icons.location_on_outlined,
+            label: 'fuel.stations.title'.tr(),
+            onTap: () => _open(context, AppRouterName.fuelStations),
+          ),
         ),
       ],
+    );
+  }
+}
+
+class _LinkTile extends StatelessWidget {
+  const _LinkTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: FuelColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(FuelRadius.tile),
+        side: const BorderSide(color: FuelColors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(FuelRadius.tile),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconBox(icon, size: 44, radius: 14),
+              const SizedBox(height: 10),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -403,21 +467,20 @@ class _InvitationsEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      color: FuelColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(FuelRadius.tile),
+        side: const BorderSide(color: FuelColors.primary),
+      ),
       child: InkWell(
         key: const ValueKey('invitations-entry'),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(FuelRadius.tile),
         onTap: onTap,
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.primary),
-          ),
           child: Row(
             children: [
-              const Icon(Icons.mail_outline, color: AppColors.primary),
+              const IconBox(Icons.mail_outline_rounded, size: 44, radius: 14),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -427,7 +490,10 @@ class _InvitationsEntry extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: FuelColors.textSecondary,
+              ),
             ],
           ),
         ),
@@ -448,18 +514,17 @@ class _DrivingSection extends StatelessWidget {
       key: const ValueKey('driving-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'fuel.home.driving_title'.tr(),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        SectionHeader(title: 'fuel.home.driving_title'.tr()),
+        const SizedBox(height: 8),
+        _CardRow(
+          children: [
+            for (final car in cars)
+              CarCard(
+                car: car,
+                onTap: () => _open(context, AppRouterName.fuelCarPath(car.id)),
+              ),
+          ],
         ),
-        const SizedBox(height: 10),
-        for (final car in cars) ...[
-          CarTile(
-            car: car,
-            onTap: () => _open(context, AppRouterName.fuelCarPath(car.id)),
-          ),
-          const SizedBox(height: 10),
-        ],
       ],
     );
   }
@@ -475,29 +540,28 @@ class _EmptyCars extends StatelessWidget {
     return Container(
       key: const ValueKey('cars-empty'),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: fuelCardDecoration(),
       child: Column(
         children: [
-          const Icon(Icons.directions_car_outlined, size: 40, color: AppColors.primary),
-          const SizedBox(height: 8),
+          const IconBox(Icons.directions_car_outlined, size: 64, radius: 20),
+          const SizedBox(height: 12),
           Text(
             'fuel.home.empty_title'.tr(),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Text(
             'fuel.home.empty_body'.tr(),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+            style: const TextStyle(color: FuelColors.textSecondary, height: 1.5),
           ),
-          const SizedBox(height: 12),
-          OutlinedButton(
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
             key: const ValueKey('empty-add-car'),
             onPressed: onAdd,
-            child: Text('fuel.home.add_car'.tr()),
+            icon: const Icon(Icons.add_rounded),
+            label: Text('fuel.home.add_car'.tr()),
           ),
         ],
       ),
@@ -513,30 +577,33 @@ class _StartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: fuelCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(
-            Icons.local_gas_station,
-            size: 44,
-            color: AppColors.primaryDark,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'fuel.home.start_subtitle'.tr(),
-            textAlign: TextAlign.center,
-            style: const TextStyle(height: 1.4),
+          Row(
+            children: [
+              const IconBox(Icons.local_gas_station_outlined),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  'fuel.home.start_subtitle'.tr(),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
-          FilledButton(
+          FilledButton.icon(
             key: const ValueKey('start-fueling'),
             onPressed: onStart,
-            child: Text('fuel.home.start_fueling'.tr()),
+            icon: const Icon(Icons.local_gas_station_rounded),
+            label: Text('fuel.home.start_fueling'.tr()),
           ),
         ],
       ),
@@ -544,7 +611,8 @@ class _StartCard extends StatelessWidget {
   }
 }
 
-/// FR-055: the failed fueling at the top of home, with **Top up**.
+/// FR-055: the failed fueling at the top of home, with **Top up**. The
+/// wording names no reason: the owner's response doesn't carry one.
 class _UnpaidBanner extends StatelessWidget {
   const _UnpaidBanner({
     required this.items,
@@ -569,23 +637,28 @@ class _UnpaidBanner extends StatelessWidget {
       key: const ValueKey('unpaid-banner'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.error),
+        color: FuelColors.errorLight,
+        borderRadius: BorderRadius.circular(FuelRadius.tile),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.error_outline, color: AppColors.error),
-              const SizedBox(width: 8),
+              const IconBox(
+                Icons.error_outline_rounded,
+                size: 40,
+                radius: 12,
+                color: FuelColors.error,
+                background: FuelColors.surface,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'fuel.home.unpaid_title'.tr(),
                   style: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -593,17 +666,16 @@ class _UnpaidBanner extends StatelessWidget {
                 key: const ValueKey('unpaid-dismiss'),
                 tooltip: 'fuel.home.unpaid_dismiss'.tr(),
                 onPressed: onDismiss,
-                icon: const Icon(Icons.close),
+                icon: const Icon(Icons.close_rounded),
               ),
             ],
           ),
-          Text(
-            body,
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
-          ),
+          const SizedBox(height: 4),
+          Text(body, style: const TextStyle(height: 1.5)),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               FilledButton(
                 key: const ValueKey('unpaid-top-up'),
@@ -631,32 +703,52 @@ class _ResumeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The step the driver comes back to (design/screens.md §8, R-2).
     final step = switch (active.session.status) {
-      SessionStatus.tagScanned => 2,
-      SessionStatus.dashboardBeforeDone => 3,
-      SessionStatus.pumpDone || SessionStatus.dashboardAfterDone => 4,
+      SessionStatus.tagScanned => 1,
+      SessionStatus.dashboardBeforeDone => 2,
+      SessionStatus.pumpDone => 3,
+      SessionStatus.dashboardAfterDone ||
+      SessionStatus.manualReviewPending => 4,
       _ => 1,
     };
+    final body = active.session.awaitingOwner
+        ? 'fuel.home.resume_awaiting'.tr()
+        : '${'fuel.home.resume_body'.tr()} '
+              '(${'fuel.home.resume_step'.tr(namedArgs: {'n': '$step'})})';
     return Container(
       key: const ValueKey('resume-banner'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.primary),
+        color: FuelColors.surface,
+        borderRadius: BorderRadius.circular(FuelRadius.card),
+        border: Border.all(color: FuelColors.primary, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'fuel.home.resume_title'.tr(),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              const IconBox(Icons.timelapse_rounded, size: 44, radius: 14),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'fuel.home.resume_title'.tr(),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
-            '${'fuel.home.resume_body'.tr()} '
-            '(${'fuel.home.resume_step'.tr(namedArgs: {'n': '$step'})})',
-            style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+            body,
+            style: const TextStyle(
+              color: FuelColors.textSecondary,
+              height: 1.5,
+            ),
           ),
           if (active.car != null || active.station != null) ...[
             const SizedBox(height: 12),

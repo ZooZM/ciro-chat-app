@@ -192,8 +192,9 @@ class FuelTransactionsRepositoryImpl implements FuelTransactionsRepository {
     if (me == null) {
       throw const FuelFailure(FuelErrorCode.forbidden, message: 'no user');
     }
+    // `GET /ciro-fuel-transactions/me`: only the fuel I paid for as owner.
     final incoming = [
-      for (final j in await _remote.ownerTransactions(me))
+      for (final j in await _remote.mine())
         ?FuelTransactionModel.fromJson(j),
     ];
     final old = {

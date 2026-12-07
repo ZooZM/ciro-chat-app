@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
 
-/// Four segments: before, pump, after, payment. [current] is 1-based.
+/// Four segments: dashboard before, fueling and pump, dashboard after,
+/// payment (design/screens.md §8, R-2). [current] is 1-based.
 class StepProgress extends StatelessWidget {
   const StepProgress({
     super.key,
@@ -20,16 +21,16 @@ class StepProgress extends StatelessWidget {
     return Row(
       children: [
         for (var i = 1; i <= total; i++) ...[
-          if (i > 1) const SizedBox(width: 6),
+          if (i > 1) const SizedBox(width: 8),
           Expanded(
             child: Container(
               key: ValueKey('segment-$i'),
-              height: 4,
+              height: 5,
               decoration: BoxDecoration(
                 color: i <= current
-                    ? AppColors.primary
-                    : (onDark ? Colors.white24 : AppColors.surfaceVariant),
-                borderRadius: BorderRadius.circular(2),
+                    ? (onDark ? FuelColors.detect : FuelColors.primary)
+                    : (onDark ? Colors.white24 : FuelColors.border),
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
           ),

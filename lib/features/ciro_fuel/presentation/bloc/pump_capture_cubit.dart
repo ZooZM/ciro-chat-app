@@ -79,6 +79,7 @@ class PumpCaptureCubit extends CaptureCubitBase<PumpReading> {
       reading: reading,
       evidence: evidence,
       carFuelType: carFuelType,
+      priceChecked: tank != null && _prices?.priceMilli[carFuelType] != null,
       warnings: tank == null
           ? const {}
           : PumpChecks.warnings(

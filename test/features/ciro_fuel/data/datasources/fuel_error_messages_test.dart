@@ -25,11 +25,9 @@ void main() {
             .join('\n')
         : '';
     final all = '$source\n$common';
-    final missing = FuelErrorMessages.all.where((m) {
-      // 10-meter text becomes a template after B-10; match the stable prefix.
-      final probe = m.contains('10 meters') ? 'No station exists within' : m;
-      return !all.contains(probe);
-    }).toList();
+    final missing = FuelErrorMessages.all
+        .where((m) => !all.contains(m))
+        .toList();
     expect(missing, isEmpty);
   }, skip: skip);
 }

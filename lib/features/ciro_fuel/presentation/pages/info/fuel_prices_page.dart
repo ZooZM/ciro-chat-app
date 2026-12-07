@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/domain/entities/money.dart';
 import '../../../../family_allowance/presentation/widgets/last_updated_label.dart';
 import '../../../../family_allowance/presentation/widgets/money_text.dart';
@@ -21,8 +21,8 @@ class FuelPricesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('fuel.prices.title'.tr())),
+      backgroundColor: FuelColors.background,
+      appBar: FuelAppBar(title: Text('fuel.prices.title'.tr())),
       body: FuelPageText(
         child: BlocBuilder<FuelPricesCubit, FuelPricesState>(
           builder: (context, state) {
@@ -70,7 +70,7 @@ class FuelPricesPage extends StatelessWidget {
                             ).add_jm().format(prices.updatedAt.toLocal()),
                           },
                         ),
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: const TextStyle(color: FuelColors.textSecondary),
                       ),
                     ),
                     if (state.offline && state.syncedAt != null)
@@ -105,7 +105,7 @@ class _PriceTile extends StatelessWidget {
       key: ValueKey('price-${type.name}'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: FuelColors.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Wrap(

@@ -1,7 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import 'fuel_style.dart';
+
 /// Title, step label, torch and Close, in white on the dark camera view.
+/// Close sits at the start side and the torch at the end side, as in the real
+/// UI's camera screens.
 class CameraHeader extends StatelessWidget {
   const CameraHeader({
     super.key,
@@ -23,14 +27,15 @@ class CameraHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       child: Row(
         children: [
-          _CircleButton(
-            icon: Icons.close,
+          _SquareButton(
+            icon: Icons.close_rounded,
             tooltip: 'fuel.common.close'.tr(),
             onTap: onClose,
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -38,25 +43,31 @@ class CameraHeader extends StatelessWidget {
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    shadows: [Shadow(color: Colors.black45, blurRadius: 8)],
                   ),
                 ),
                 if (stepLabel != null)
                   Text(
                     stepLabel!,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 14,
+                      shadows: [Shadow(color: Colors.black45, blurRadius: 8)],
+                    ),
                   ),
               ],
             ),
           ),
+          const SizedBox(width: 8),
           onTorch == null
-              ? const SizedBox(width: 44, height: 44)
-              : _CircleButton(
+              ? const SizedBox(width: 52, height: 52)
+              : _SquareButton(
                   key: const ValueKey('torch'),
                   icon: torchOn ? Icons.flash_on : Icons.flash_off,
                   tooltip: torchOn
@@ -70,8 +81,8 @@ class CameraHeader extends StatelessWidget {
   }
 }
 
-class _CircleButton extends StatelessWidget {
-  const _CircleButton({
+class _SquareButton extends StatelessWidget {
+  const _SquareButton({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -84,18 +95,21 @@ class _CircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(FuelRadius.button),
+    );
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: Colors.black38,
-        shape: const CircleBorder(),
+        color: FuelColors.cameraButton,
+        shape: shape,
         child: InkWell(
-          customBorder: const CircleBorder(),
+          customBorder: shape,
           onTap: onTap,
           child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, color: Colors.white, size: 22),
+            width: 52,
+            height: 52,
+            child: Icon(icon, color: Colors.white, size: 24),
           ),
         ),
       ),

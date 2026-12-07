@@ -72,6 +72,9 @@ void main() {
   testWidgets('Continue opens the pump camera', (tester) async {
     var n = 0;
     await pump(tester, ready, onContinue: () => n++);
+    // At 2x text the page scrolls; the button sits at its foot.
+    await tester.ensureVisible(find.byKey(const ValueKey('continue')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('continue')));
     expect(n, 1);
   });

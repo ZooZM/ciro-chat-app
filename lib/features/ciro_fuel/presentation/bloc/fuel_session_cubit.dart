@@ -150,9 +150,9 @@ class FuelSessionCubit extends Cubit<FuelSessionState> {
     result.match(_onFailure, (_) {});
   }
 
-  /// B-14: gives the session up. `true` when the server canceled it (the
-  /// remembered session is gone and the car is free); `false` shows the error
-  /// and leaves the session as it was. Needs a connection.
+  /// Gives the session up on this phone: `true` once the remembered session
+  /// is gone; `false` shows the error. The server has no cancel route, so
+  /// the session expires there by itself (API.md §9.1).
   Future<bool> cancel() async {
     final id = _id;
     if (id == null || state.canceling) return false;
@@ -212,7 +212,10 @@ class FuelSessionCubit extends Cubit<FuelSessionState> {
       _fuelToAskSeen ? SessionPhase.pump : SessionPhase.fuelToAsk,
     SessionStatus.pumpDone => SessionPhase.dashboardAfter,
     SessionStatus.dashboardAfterDone => SessionPhase.finishing,
-    SessionStatus.accepted || SessionStatus.rejected => SessionPhase.result,
+    // The result screen waits for the car owner's decision (API.md §9.3).
+    SessionStatus.manualReviewPending ||
+    SessionStatus.accepted ||
+    SessionStatus.rejected => SessionPhase.result,
     SessionStatus.expired || SessionStatus.canceled => SessionPhase.expired,
   };
 
@@ -223,6 +226,7 @@ class FuelSessionCubit extends Cubit<FuelSessionState> {
     SessionStatus.dashboardBeforeDone => {CaptureStep.dashboardBefore},
     SessionStatus.pumpDone => {CaptureStep.dashboardBefore, CaptureStep.pump},
     SessionStatus.dashboardAfterDone ||
+    SessionStatus.manualReviewPending ||
     SessionStatus.accepted ||
     SessionStatus.rejected => CaptureStep.values.toSet(),
   };

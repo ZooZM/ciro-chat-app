@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/domain/entities/money.dart';
 import '../../../../family_allowance/presentation/widgets/money_text.dart';
 import '../../../domain/entities/fuel_enums.dart';
@@ -25,8 +25,8 @@ class FuelTransactionDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('fuel.history.detail_title'.tr())),
+      backgroundColor: FuelColors.background,
+      appBar: FuelAppBar(title: Text('fuel.history.detail_title'.tr())),
       body: FuelPageText(
         child: BlocBuilder<FuelTransactionDetailCubit, FuelTransactionDetailState>(
           builder: (context, state) {
@@ -92,7 +92,7 @@ class _Summary extends StatelessWidget {
       key: const ValueKey('detail-summary'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: FuelColors.surface,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -150,7 +150,7 @@ class _Summary extends StatelessWidget {
             Text(
               key: const ValueKey('failure-reason'),
               'fuel.history.reason_${reason.name}'.tr(),
-              style: const TextStyle(color: AppColors.error, height: 1.4),
+              style: const TextStyle(color: FuelColors.error, height: 1.4),
             ),
           ],
         ],
@@ -174,7 +174,7 @@ class _Row extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: const TextStyle(color: FuelColors.textSecondary),
           ),
         ),
         const SizedBox(width: 12),
@@ -220,7 +220,7 @@ class _Photos extends StatelessWidget {
             child: Text(
               'fuel.history.photos_unavailable'.tr(),
               key: const ValueKey('photos-unavailable'),
-              style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+              style: const TextStyle(color: FuelColors.textSecondary, height: 1.4),
             ),
           ),
         for (final slot in slots) ...[
@@ -228,7 +228,7 @@ class _Photos extends StatelessWidget {
             key: ValueKey('photo-${slot.step.name}'),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: FuelColors.surface,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -268,7 +268,7 @@ class _Photos extends StatelessWidget {
                       _ => 'fuel.history.photo_missing'.tr(),
                     },
                     key: ValueKey('photo-note-${slot.step.name}'),
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: const TextStyle(color: FuelColors.textSecondary),
                   ),
               ],
             ),

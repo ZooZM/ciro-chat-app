@@ -1,40 +1,39 @@
 import 'package:injectable/injectable.dart';
 
-import '../models/fuel_json.dart';
 import 'fuel_api.dart';
 import 'fuel_error_mapper.dart';
 
-/// `/cars`, `/car-ownerships` and the photo upload (contracts §2, §3, §9).
+/// `/cars` and `/car-ownerships`, the caller's own routes only (API.md §5,
+/// §6). The caller is the token's user: no route takes it in the body.
 @lazySingleton
 class CarsRemoteDataSource {
   CarsRemoteDataSource(this._api);
 
   final FuelApi _api;
 
+  /// `GET /cars/:id`: the full car for its main owner, the restricted one
+  /// (no `driverIds`, `gpsId`, `nfcId`) for a co-owner or a driver.
   Future<Map<String, dynamic>?> getCar(String id) async {
     final data = await _api.get('/cars/$id', op: FuelOperation.car);
     return data is Map<String, dynamic> ? data : null;
   }
 
-  /// `GET /cars/owner/:ownerId`.
-  Future<List<Map<String, dynamic>>> ownerCars(String ownerId) async {
-    final data = await _api.get('/cars/owner/$ownerId', op: FuelOperation.car);
-    return readMapList(data);
-  }
+  /// `GET /cars/me`, every page: the cars I own.
+  Future<List<Map<String, dynamic>>> ownedCars() =>
+      _api.getAll('/cars/me', op: FuelOperation.car);
 
-  /// `GET /cars/driving`: the cars I drive, with the owner populated.
-  Future<List<Map<String, dynamic>>> drivingCars() async {
-    final data = await _api.get('/cars/driving', op: FuelOperation.car);
-    return readMapList(data);
-  }
+  /// `GET /cars/me/driving`, every page: the cars I drive (restricted).
+  Future<List<Map<String, dynamic>>> drivingCars() =>
+      _api.getAll('/cars/me/driving', op: FuelOperation.car);
 
-  /// `POST /cars`. [body] carries `owner` = the signed-in user.
+  /// `POST /cars`. [body] holds the car fields only: the server sets the
+  /// owner (the caller) and the image, and a field it doesn't know is a 400.
   Future<Map<String, dynamic>?> createCar(Map<String, Object?> body) async {
     final data = await _api.post('/cars', body: body, op: FuelOperation.car);
     return data is Map<String, dynamic> ? data : null;
   }
 
-  /// `PUT /cars/:id`. The body never carries `owner`.
+  /// `PUT /cars/:id`, the same fields as create, all optional.
   Future<Map<String, dynamic>?> updateCar(
     String id,
     Map<String, Object?> body,
@@ -49,41 +48,12 @@ class CarsRemoteDataSource {
     return data is Map<String, dynamic> ? data : null;
   }
 
-  /// `POST /chat/upload` (multipart `file`) → the stored file's URL path.
-  Future<String?> uploadPhoto(String filePath, String filename) async {
-    final data = await _api.multipart(
-      '/chat/upload',
-      filePath: filePath,
-      filename: filename,
-      op: FuelOperation.car,
-    );
-    if (data is! Map) return null;
-    final url = data['fileUrl'] ?? data['url'];
-    return url?.toString();
-  }
+  /// `GET /car-ownerships/me`, every page: my ownership records, one per car
+  /// I own or co-own, each with its category.
+  Future<List<Map<String, dynamic>>> myOwnerships() =>
+      _api.getAll('/car-ownerships/me', op: FuelOperation.car);
 
-  /// `GET /car-ownerships/owner/:ownerId`.
-  Future<List<Map<String, dynamic>>> ownerships(String ownerId) async {
-    final data = await _api.get(
-      '/car-ownerships/owner/$ownerId',
-      op: FuelOperation.car,
-    );
-    return readMapList(data);
-  }
-
-  Future<Map<String, dynamic>?> createOwnership({
-    required String ownerId,
-    required String carId,
-    required String category,
-  }) async {
-    final data = await _api.post(
-      '/car-ownerships',
-      body: {'owner': ownerId, 'car': carId, 'category': category},
-      op: FuelOperation.car,
-    );
-    return data is Map<String, dynamic> ? data : null;
-  }
-
+  /// `PATCH /car-ownerships/:id`: changes my category for that car.
   Future<Map<String, dynamic>?> patchOwnership(
     String id,
     String category,
@@ -93,12 +63,6 @@ class CarsRemoteDataSource {
       body: {'category': category},
       op: FuelOperation.car,
     );
-    return data is Map<String, dynamic> ? data : null;
-  }
-
-  /// `DELETE /car-ownerships/:id` → the record or `null`.
-  Future<Map<String, dynamic>?> deleteOwnership(String id) async {
-    final data = await _api.delete('/car-ownerships/$id', op: FuelOperation.car);
     return data is Map<String, dynamic> ? data : null;
   }
 }

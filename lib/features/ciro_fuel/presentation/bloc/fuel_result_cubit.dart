@@ -29,6 +29,9 @@ class FuelResultState extends Equatable {
   bool get isRejected => session?.status == SessionStatus.rejected;
   bool get isAccepted => session?.status == SessionStatus.accepted;
 
+  /// Manual verification: the car owner has not decided yet (API.md §9.3).
+  bool get awaitingOwner => session?.awaitingOwner ?? false;
+
   /// Accepted and the payment failed or was canceled: same advice as a
   /// rejection (FR-052).
   bool get paymentFailed =>
@@ -36,14 +39,13 @@ class FuelResultState extends Equatable {
       (paymentStatus == PaymentStatus.failed ||
           paymentStatus == PaymentStatus.canceled);
 
-  /// The payment failed because the owner's wallet was short (FR-055).
-  bool get walletEmpty =>
-      paymentStatus == PaymentStatus.failed &&
-      payment?.failureReason == PaymentFailureReason.insufficientBalance;
-
-  /// Accepted, with a payment that has not reached a final status.
+  /// Accepted, with a payment that is not found yet or has not reached a
+  /// final status. The payment is the session's transaction (API.md §10).
   bool get waitingForPayment =>
-      isAccepted && payment != null && !payment!.status.isTerminal;
+      isAccepted && (payment == null || !payment!.status.isTerminal);
+
+  /// Something will still change: keep polling.
+  bool get waiting => waitingForPayment || awaitingOwner;
 
   @override
   List<Object?> get props => [started, offline];
@@ -93,7 +95,7 @@ class FuelResultCubit extends Cubit<FuelResultState> {
 
   Future<bool> _poll() async {
     await _refresh();
-    return !state.waitingForPayment;
+    return !state.waiting;
   }
 
   /// Only writes the cache: the screen follows [watchSession] (constitution
@@ -130,7 +132,7 @@ class FuelResultCubit extends Cubit<FuelResultState> {
   void _syncPoller() {
     final poller = _poller;
     if (poller == null) return;
-    if (state.waitingForPayment) {
+    if (state.waiting) {
       if (!poller.isRunning && !_paused) poller.start();
     } else {
       poller.stop();

@@ -70,8 +70,6 @@ import '../../features/ciro_fuel/data/datasources/transactions_remote_data_sourc
     as _i255;
 import '../../features/ciro_fuel/data/devices/geolocator_position_reader.dart'
     as _i108;
-import '../../features/ciro_fuel/data/devices/image_picker_car_photo_picker.dart'
-    as _i199;
 import '../../features/ciro_fuel/data/devices/mobile_scanner_qr_image_reader.dart'
     as _i12;
 import '../../features/ciro_fuel/data/devices/nfc_car_tag_reader.dart' as _i269;
@@ -105,8 +103,6 @@ import '../../features/ciro_fuel/domain/repositories/stations_repository.dart'
     as _i1018;
 import '../../features/ciro_fuel/domain/repositories/top_up_repository.dart'
     as _i96;
-import '../../features/ciro_fuel/domain/services/car_photo_picker.dart'
-    as _i810;
 import '../../features/ciro_fuel/domain/services/car_tag_reader.dart' as _i213;
 import '../../features/ciro_fuel/domain/services/current_position_reader.dart'
     as _i900;
@@ -396,7 +392,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i5.VideoCallRemoteDataSource>(
       () => _i5.VideoCallRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
-    gh.factory<_i810.CarPhotoPicker>(() => _i199.ImagePickerCarPhotoPicker());
     gh.lazySingleton<_i291.CallHistoryLocalDataSource>(
       () =>
           _i291.CallHistoryLocalDataSourceImpl(gh<_i94.ChatLocalDataSource>()),
@@ -524,6 +519,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i253.StationsRemoteDataSource>(),
         gh<_i460.CarsRemoteDataSource>(),
         gh<_i560.FuelLocalDataSource>(),
+        gh<_i255.TransactionsRemoteDataSource>(),
       ),
     );
     gh.lazySingleton<_i750.RecordingsLocalDataSource>(
@@ -681,7 +677,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i257.DriversRepositoryImpl(
         gh<_i1058.DriversRemoteDataSource>(),
         gh<_i560.FuelLocalDataSource>(),
-        gh<_i852.AuthLocalDataSource>(),
         gh<_i659.CarsRepository>(),
       ),
     );
@@ -822,10 +817,7 @@ extension GetItInjectableX on _i174.GetIt {
       ),
     );
     gh.factory<_i677.CarFormCubit>(
-      () => _i677.CarFormCubit(
-        gh<_i659.CarsRepository>(),
-        gh<_i810.CarPhotoPicker>(),
-      ),
+      () => _i677.CarFormCubit(gh<_i659.CarsRepository>()),
     );
     gh.factory<_i675.RejectionDetailCubit>(
       () => _i675.RejectionDetailCubit(

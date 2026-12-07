@@ -3,7 +3,9 @@
 **Source**: Figma file `Untitled` — key `QfFkhr446lqQCdY1W1tyL8`, page `Page 1` (`0:1`)
 **Pulled**: 2026-12-06 via Figma MCP (`get_metadata`, `get_screenshot`, `get_design_context`, `get_variable_defs`)
 **Scope**: every frame that belongs to Ciro Fuel. Description only; no code.
-**Styling decision (2026-12-06)**: build Ciro Fuel with the **project's own assets, fonts and color palette**, not the Figma values. Use Figma for layout, content and flow only. §5 maps every Figma value to what the app already has.
+**Styling decision (2026-12-07), replaces the one of 2026-12-06**: Ciro Fuel follows the **real UI** in `screenshots/real_ui/` (owner home, start, dashboard scan and review, fueling, pump scan and review, receipt). Its palette, Cairo font, logo lockup and layouts apply to every Fuel screen. The flow rules of the spec do not change: where the real UI draws something the spec rules out, §8 says what is built instead. §5 is kept as history; §8 wins where they differ.
+
+> Earlier decision (2026-12-06), now replaced: build Ciro Fuel with the project's own assets, fonts and color palette, and use Figma for layout, content and flow only.
 
 > The first link (`PUdvMhJHDucJDl8lp7HL4U`) was not readable by the connected Figma account. Everything here comes from `QfFkhr446lqQCdY1W1tyL8`.
 
@@ -690,3 +692,52 @@ The app uses Material icons everywhere. Its only SVG icons are the four reels ac
 | 35 | English / LTR versions of every screen | The app ships `en` and `ar` and starts in `en` |
 | 36 | Dark mode | Not drawn (the camera screens are dark by nature) |
 | 37 | `Solutions` section | Empty; purpose unknown |
+
+---
+
+## 8. Real UI (2026-12-07)
+
+**Source**: `screenshots/real_ui/` — `owner_home.png`, `step1-verifi.png` (start), `step2-verifi.png` (dashboard scan), `reaming-verifi-steps.png` (review data, fueling, pump scan, odometer scan, pump review, receipt). They show the same screens and numbers as the Figma frames in §3, restyled. Rule: **take the look, keep the behavior** of the spec.
+
+### 8.1 Tokens
+
+Fuel screens use `FuelColors` and the Cairo font (`presentation/widgets/fuel_style.dart`). The rest of the app keeps `AppColors` and Montserrat.
+
+| Token | Value | Use |
+|---|---|---|
+| `primary` | `#0E6B52` | Buttons, links, icons, check circles, active progress |
+| `primaryDark` | `#0E5A47` | Pressed, tip text, hero gradient |
+| `primaryLight` | `#E2F3EC` | Icon boxes, chips, tips, status pill |
+| `detect` | `#2EB875` | Camera: a field that has locked |
+| `background` | `#F3F6F9` | Page background |
+| `surface` | `#FFFFFF` | Cards, header buttons |
+| `textPrimary` / `textSecondary` | `#18212B` / `#7B8794` | Text |
+| `divider` / `border` | `#E9EEF2` / `#E1E7EC` | Lines inside cards / card and button borders |
+| Hero gradient | `#0C4A3C → #16654F → #3A9F86` | Car card on the start screen |
+| Wallet gradient | `#4FB66A → #137068 → #0D5466 → #0B4A5A → #47B36A` | Wallet card on the owner home and the receipt |
+| Camera chrome | white 14 % buttons, `#0A1411` at 60 % pills | Camera header, hint pill, field chips |
+
+**Font**: Cairo 400–800, bundled in `assets/fonts/cairo/` (SIL OFL 1.1, `OFL.txt` alongside), never fetched at runtime. Letter spacing stays 0 in Arabic.
+
+### 8.2 What is built where the real UI and the spec differ
+
+| # | Real UI | Built |
+|---|---|---|
+| R-1 | The start screen shows "your assigned car" before anything identifies it, and goes straight to the camera. | The start screen keeps the steps card and the tag tap / QR scan (FR-010, FR-015). The car hero card shows once the session opens (FR-012). |
+| R-2 | "4 steps" with 3 listed; step labels 1, 1, 2, 2, 3, 4. | Four numbered steps: 1 dashboard before, 2 fueling and pump display, 3 dashboard after and tank level, 4 payment. The tag tap starts the session and is not numbered. Replaces the numbering of spec D-8. |
+| R-3 | Step 1 reads the fuel gauge; the review sheet says "under a quarter tank, needs about 50 L". | The camera reads no gauge (FR-030). The review sheet lists the car, odometer, range and station, and the driver **picks** the gauge position there, with its liters (FR-045, spec A-1). No "needs about N L" line. |
+| R-4 | The fueling screen shows an expected quantity and an approximate amount. | It shows the fuel to ask for, its published price and when it was updated (FR-037). |
+| R-5 | Manual shutter; "press the shutter when the numbers are clear". | Reading locks by itself (FR-022). The shutter place holds a ring that shows reading is automatic; it cannot be pressed. |
+| R-6 | The odometer-only scan ("step 3 of 4") has no tank level. | Kept: the level was picked at step 1 and is sent with this step (spec A-1). Only when the phone no longer has it does this review sheet ask where the gauge was **before** fueling (FR-045). |
+| R-7 | The pump review comes after the odometer scan. | It comes right after the pump scan, before the dashboard-after step (FR-042, FR-047). Its check rows turn to warnings for FR-042. |
+| R-8 | "Price matches the station". | "Matches the published price" (one national price). |
+| R-9 | Receipt with an Al Rajhi / mada / VISA bank card and "debited from your card". | The wallet card with the Ciro logo, the amount and the live payment status pill (FR-050, FR-051). No bank or card marks, no card numbers. |
+| R-10 | Owner home card "fuel wallet" with Al Rajhi branding; monthly figures hidden with the balance. | "Ciro wallet" with the Ciro logo (one shared wallet). The eye hides the balance only; this month's spending and liters stay visible (FR-083). |
+| R-11 | Driver chips: home / company / both. | The ownership categories of the cars the driver drives: private, family, business (FR-066, D-6). |
+| R-12 | Transaction rows: "✓ verified". | The payment status (FR-051). |
+| R-13 | Back chevron on step screens. | Back on the home and the start screen only. Session screens have Close, which asks first (FR-057). |
+| R-14 | Model year on car names (Camry 2023). | Brand and model only; the car has no year field. |
+| R-15 | Zoom "1x" button. | Not added (not in the spec). |
+| R-16 | Back on the owner home sits at the end side. | Back sits at the start side, as on every other Fuel screen. |
+
+Screens the real UI does not draw (rejection, payment failed, expired, can't read, car form and detail, invitations, history, detail, prices, stations, top-up, and the loading, empty, offline and error states) use the same tokens and shared widgets.

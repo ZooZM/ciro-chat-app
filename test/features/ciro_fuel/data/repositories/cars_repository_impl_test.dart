@@ -11,6 +11,7 @@ import 'repo_test_harness.dart';
 
 class _MockAuth extends Mock implements AuthLocalDataSource {}
 
+/// `/cars/me`, `/cars/me/driving` and `/car-ownerships/me` (API.md §5, §6).
 void main() {
   late RepoHarness h;
   late CarsRepositoryImpl repo;
@@ -32,32 +33,45 @@ void main() {
       either.match((f) => throw StateError('failed: ${f.code}'), (c) => c)
           as Car;
 
-  Map<String, dynamic> car({
-    String id = 'c1',
-    Object? category,
-    String plate = 'ABD1234',
-  }) => {
-    ...carJson(ownerId: 'o1'),
-    'id': id,
+  Map<String, dynamic> car({String id = 'c1', String plate = 'ABD1234'}) => {
+    ...carJson(id: id, ownerId: 'o1'),
     'licensePlate': plate,
-    if (category != null) 'ownershipCategory': category,
   };
 
-  CarDraft draft({String? photo = '/tmp/car.jpg', String? url}) => CarDraft(
+  Map<String, dynamic> record(
+    String id,
+    String carId,
+    String category, [
+    String at = '2026-05-01T08:00:00.000Z',
+  ]) => {
+    'id': id,
+    'ownerId': 'o1',
+    'carId': carId,
+    'category': category,
+    'createdAt': at,
+    'updatedAt': at,
+  };
+
+  CarDraft draft({
+    OwnershipCategory category = OwnershipCategory.family,
+    String plate = 'abd 1234',
+  }) => CarDraft(
     brand: 'Toyota',
     model: 'Camry',
-    plateInput: 'abd 1234',
+    plateInput: plate,
     vehicleCategory: VehicleCategory.sedan,
     fuelType: FuelType.gasoline95,
     tankCapacityInput: '60',
     lifetimeKmInput: '1000',
-    localPhotoPath: photo == null ? null : h.evidenceFile('draft').path,
-    uploadedPhotoUrl: url,
-    ownershipCategory: OwnershipCategory.family,
+    ownershipCategory: category,
   );
 
+  void ownerships(List<Object?> records) =>
+      h.adapter.on('GET /car-ownerships/me', page(records));
+
   test('owner cars flow network → fuel_cars → stream', () async {
-    h.adapter.on('GET /cars/owner/o1', Reply.ok([car(category: 'private')]));
+    h.adapter.on('GET /cars/me', page([car()]));
+    ownerships([record('r1', 'c1', 'private')]);
     final seen = <int>[];
     final sub = repo.watchOwnedCars().listen((l) => seen.add(l.length));
     await until(() => seen.isNotEmpty);
@@ -70,9 +84,10 @@ void main() {
   });
 
   test('offline serves the cache with lastSyncedAt', () async {
-    h.adapter.on('GET /cars/owner/o1', Reply.ok([car(category: 'private')]));
+    h.adapter.on('GET /cars/me', page([car()]));
+    ownerships([record('r1', 'c1', 'private')]);
     await repo.refreshOwnedCars();
-    h.adapter.on('GET /cars/owner/o1', Reply.offline());
+    h.adapter.on('GET /cars/me', Reply.offline());
     final result = await repo.refreshOwnedCars();
     expect(failureOf(result).code, FuelErrorCode.offline);
     final cached = await repo.watchOwnedCars().first;
@@ -82,103 +97,100 @@ void main() {
 
   test('a refresh removes cars the server no longer has', () async {
     h.adapter.on(
-      'GET /cars/owner/o1',
-      Reply.ok([car(category: 'private'), car(id: 'c2', plate: 'ABD5555', category: 'private')]),
+      'GET /cars/me',
+      page([car(), car(id: 'c2', plate: 'ABD5555')]),
     );
+    ownerships(const []);
     await repo.refreshOwnedCars();
-    h.adapter.on('GET /cars/owner/o1', Reply.ok([car(category: 'private')]));
+    h.adapter.on('GET /cars/me', page([car()]));
     await repo.refreshOwnedCars();
     expect((await repo.watchOwnedCars().first).map((c) => c.id), ['c1']);
   });
 
-  group('category (R24)', () {
-    test('comes from car-ownerships while the car has none', () async {
-      h.adapter.on('GET /cars/owner/o1', Reply.ok([car()]));
-      h.adapter.on(
-        'GET /car-ownerships/owner/o1',
-        Reply.ok([
-          {
-            'id': 'r1', 'ownerId': 'o1', 'carId': 'c1', 'category': 'private',
-            'updatedAt': '2026-05-01T08:00:00.000Z',
-          },
-          {
-            'id': 'r2', 'ownerId': 'o1', 'carId': 'c1', 'category': 'business',
-            'updatedAt': '2026-05-02T08:00:00.000Z',
-          },
-        ]),
-      );
+  test('the owned list follows nextCursor to the last page', () async {
+    h.adapter.routes['GET /cars/me'] = (o) =>
+        o.queryParameters['cursor'] == 'p2'
+        ? page([car(id: 'c2', plate: 'ABD5555')])
+        : page([car()], 'p2');
+    ownerships(const []);
+    final cars = (await repo.refreshOwnedCars()).getOrElse((_) => []);
+    expect(cars.map((c) => c.id), ['c1', 'c2']);
+  });
+
+  test('a car I drive is never "No tag": it comes without nfcId', () async {
+    final restricted = {...carJson(ownerId: 'someone')}..remove('nfcId');
+    h.adapter.on('GET /cars/me/driving', page([restricted]));
+    final cars = (await repo.refreshDrivingCars()).getOrElse((_) => []);
+    expect(cars.single.relation, CarRelation.driver);
+    expect(cars.single.hasTag, isTrue);
+  });
+
+  group('category (API.md §6)', () {
+    test('comes from my car-ownerships; the newest record wins', () async {
+      h.adapter.on('GET /cars/me', page([car()]));
+      ownerships([
+        record('r1', 'c1', 'private', '2026-05-01T08:00:00.000Z'),
+        record('r2', 'c1', 'business', '2026-05-02T08:00:00.000Z'),
+      ]);
       final cars = (await repo.refreshOwnedCars()).getOrElse((_) => []);
       expect(cars.single.ownershipCategory, OwnershipCategory.business);
       expect(cars.single.ownershipRecordId, 'r2');
     });
 
-    test('comes from the car once it carries one', () async {
-      h.adapter.on('GET /cars/owner/o1', Reply.ok([car(category: 'family')]));
+    test('a failing car-ownerships list keeps the cached category', () async {
+      h.adapter.on('GET /cars/me', page([car()]));
+      ownerships([record('r1', 'c1', 'family')]);
+      await repo.refreshOwnedCars();
+      h.adapter.on('GET /car-ownerships/me', Reply.error(500, 'boom'));
       final cars = (await repo.refreshOwnedCars()).getOrElse((_) => []);
       expect(cars.single.ownershipCategory, OwnershipCategory.family);
-      expect(h.adapter.calls, isNot(contains('GET /car-ownerships/owner/o1')));
+      expect(cars.single.ownershipRecordId, 'r1');
     });
 
-    test('a failing car-ownerships list does not fail the cars', () async {
-      h.adapter.on('GET /cars/owner/o1', Reply.ok([car()]));
-      h.adapter.on('GET /car-ownerships/owner/o1', Reply.error(500, 'boom'));
+    test('changing it patches my record of the car', () async {
+      h.adapter.on('GET /cars/me', page([car()]));
+      ownerships([record('r1', 'c1', 'private')]);
       final cars = (await repo.refreshOwnedCars()).getOrElse((_) => []);
-      expect(cars.single.ownershipCategory, isNull);
+      Object? body;
+      h.adapter.routes['PATCH /car-ownerships/r1'] = (o) {
+        body = o.data;
+        return Reply.ok(record('r1', 'c1', 'family'));
+      };
+      final changed = carOf(
+        await repo.changeCategory(cars.single, OwnershipCategory.family),
+      );
+      expect(changed.ownershipCategory, OwnershipCategory.family);
+      expect(body, {'category': 'family'});
+      expect(h.adapter.calls, isNot(contains('PUT /cars/c1')));
     });
 
-    test('changing it updates the car, or the record on an old server', () async {
-      h.adapter.on('GET /cars/owner/o1', Reply.ok([car(category: 'private')]));
-      var cars = (await repo.refreshOwnedCars()).getOrElse((_) => []);
-      h.adapter.on('PUT /cars/c1', Reply.ok(car(category: 'business')));
+    test('a car with no known record looks it up first', () async {
+      h.adapter.on('GET /cars/me', page([car()]));
+      h.adapter.on('GET /car-ownerships/me', Reply.error(500, 'boom'));
+      final cars = (await repo.refreshOwnedCars()).getOrElse((_) => []);
+      expect(cars.single.ownershipRecordId, isNull);
+      ownerships([record('r9', 'c1', 'private')]);
+      h.adapter.on(
+        'PATCH /car-ownerships/r9',
+        Reply.ok(record('r9', 'c1', 'business')),
+      );
       final changed = carOf(
         await repo.changeCategory(cars.single, OwnershipCategory.business),
       );
+      expect(changed.ownershipRecordId, 'r9');
       expect(changed.ownershipCategory, OwnershipCategory.business);
-
-      h.adapter.on('GET /cars/owner/o1', Reply.ok([car()]));
-      h.adapter.on(
-        'GET /car-ownerships/owner/o1',
-        Reply.ok([
-          {
-            'id': 'r1', 'ownerId': 'o1', 'carId': 'c1', 'category': 'private',
-            'updatedAt': '2026-05-01T08:00:00.000Z',
-          },
-        ]),
-      );
-      cars = (await repo.refreshOwnedCars()).getOrElse((_) => []);
-      h.adapter.on(
-        'PATCH /car-ownerships/r1',
-        Reply.ok({'id': 'r1', 'category': 'family'}),
-      );
-      final legacy = carOf(
-        await repo.changeCategory(cars.single, OwnershipCategory.family),
-      );
-      expect(legacy.ownershipCategory, OwnershipCategory.family);
-      expect(h.adapter.calls, contains('PATCH /car-ownerships/r1'));
     });
   });
 
   group('writes', () {
-    test('create uploads the photo, posts the car and caches it', () async {
-      h.adapter.on('POST /chat/upload', Reply.ok({'fileUrl': '/uploads/a.jpg'}));
-      h.adapter.on(
-        'POST /cars',
-        Reply.ok({...car(category: 'family'), 'image': '/uploads/a.jpg'}),
-        );
-      final created = carOf(await repo.addCar(draft()));
-      expect(created.id, 'c1');
-      expect(h.adapter.calls, ['POST /chat/upload', 'POST /cars']);
-      expect((await repo.watchOwnedCars().first).single.id, 'c1');
-    });
-
-    test('the create body carries the owner, the plate fixed and liters', () async {
+    test('the create body is the car fields only (API.md §5)', () async {
       Object? sent;
-      h.adapter.routes['POST /chat/upload'] = (_) => Reply.ok({'fileUrl': '/uploads/a.jpg'});
       h.adapter.routes['POST /cars'] = (o) {
         sent = o.data;
-        return Reply.ok(car(category: 'family'));
+        return Reply.ok(car());
       };
-      await repo.addCar(draft());
+      ownerships([record('r1', 'c1', 'private')]);
+      await repo.addCar(draft(category: OwnershipCategory.private));
       expect(sent, {
         'brand': 'Toyota',
         'model': 'Camry',
@@ -187,50 +199,82 @@ void main() {
         'fuelType': 'gasoline_95',
         'lifeTimeKilometers': 1000,
         'tankCapacity': 60.0,
-        'image': '/uploads/a.jpg',
-        'owner': 'o1',
-        'ownershipCategory': 'family',
       });
     });
 
-    test('update never sends the owner and keeps the photo when none is picked', () async {
+    test('create, then another category on the new record', () async {
+      h.adapter.on('POST /cars', Reply.ok(car()));
+      ownerships([record('r1', 'c1', 'private')]);
+      h.adapter.on(
+        'PATCH /car-ownerships/r1',
+        Reply.ok(record('r1', 'c1', 'family')),
+      );
+      final created = carOf(await repo.addCar(draft()));
+      expect(created.id, 'c1');
+      expect(created.ownershipCategory, OwnershipCategory.family);
+      expect(created.ownershipRecordId, 'r1');
+      expect(h.adapter.calls, [
+        'POST /cars',
+        'GET /car-ownerships/me',
+        'PATCH /car-ownerships/r1',
+      ]);
+      expect((await repo.watchOwnedCars().first).single.id, 'c1');
+    });
+
+    test('private needs no patch', () async {
+      h.adapter.on('POST /cars', Reply.ok(car()));
+      ownerships([record('r1', 'c1', 'private')]);
+      final created = carOf(
+        await repo.addCar(draft(category: OwnershipCategory.private)),
+      );
+      expect(created.ownershipCategory, OwnershipCategory.private);
+      expect(h.adapter.calls, isNot(contains('PATCH /car-ownerships/r1')));
+    });
+
+    test('a failed category patch still gives the new car, private', () async {
+      h.adapter.on('POST /cars', Reply.ok(car()));
+      ownerships([record('r1', 'c1', 'private')]);
+      h.adapter.on('PATCH /car-ownerships/r1', Reply.error(500, 'boom'));
+      final created = carOf(await repo.addCar(draft()));
+      expect(created.ownershipCategory, OwnershipCategory.private);
+    });
+
+    test('update sends the car fields only', () async {
       Map<String, dynamic>? sent;
       h.adapter.routes['PUT /cars/c1'] = (o) {
         sent = Map<String, dynamic>.from(o.data as Map);
-        return Reply.ok(car(category: 'family'));
+        return Reply.ok(car());
       };
-      final result = await repo.updateCar(
-        'c1',
-        draft(photo: null, url: '/uploads/keep.jpg'),
-      );
+      final result = await repo.updateCar('c1', draft());
       expect(result.isRight(), isTrue);
-      expect(sent!.containsKey('owner'), isFalse);
-      expect(sent!['image'], '/uploads/keep.jpg');
+      expect(sent!.keys, isNot(contains('owner')));
+      expect(sent!.keys, isNot(contains('image')));
+      expect(sent!.keys, isNot(contains('ownershipCategory')));
       expect(h.adapter.calls, ['PUT /cars/c1']);
     });
 
-    test('a draft with no photo at all is invalid input, nothing is sent', () async {
-      final result = await repo.addCar(draft(photo: null));
+    test('an invalid plate is invalid input, nothing is sent', () async {
+      final result = await repo.addCar(draft(plate: 'ab'));
       expect(failureOf(result).code, FuelErrorCode.invalidInput);
       expect(h.adapter.calls, isEmpty);
     });
 
     test('delete removes the cached car', () async {
-      h.adapter.on('GET /cars/owner/o1', Reply.ok([car(category: 'private')]));
+      h.adapter.on('GET /cars/me', page([car()]));
+      ownerships(const []);
       await repo.refreshOwnedCars();
-      h.adapter.on('DELETE /cars/c1', Reply.ok(car(category: 'private')));
+      h.adapter.on('DELETE /cars/c1', Reply.ok(car()));
       expect((await repo.deleteCar('c1')).isRight(), isTrue);
       expect(await repo.watchOwnedCars().first, isEmpty);
     });
 
     test('every write is offline when the phone is', () async {
-      h.adapter.on('POST /chat/upload', Reply.offline());
       h.adapter.on('POST /cars', Reply.offline());
       h.adapter.on('PUT /cars/c1', Reply.offline());
       h.adapter.on('DELETE /cars/c1', Reply.offline());
       expect(failureOf(await repo.addCar(draft())).code, FuelErrorCode.offline);
       expect(
-        failureOf(await repo.updateCar('c1', draft(photo: null, url: '/u.jpg'))).code,
+        failureOf(await repo.updateCar('c1', draft())).code,
         FuelErrorCode.offline,
       );
       expect(failureOf(await repo.deleteCar('c1')).code, FuelErrorCode.offline);
@@ -238,49 +282,39 @@ void main() {
   });
 
   group('errors', () {
-    setUp(() {
-      h.adapter.on('POST /chat/upload', Reply.ok({'fileUrl': '/u.jpg'}));
-    });
-
     test('403 → forbidden', () async {
-      h.adapter.on('POST /cars', Reply.error(403, 'Not allowed for this user'));
-      expect(failureOf(await repo.addCar(draft())).code, FuelErrorCode.forbidden);
+      h.adapter.on(
+        'PUT /cars/c1',
+        Reply.error(403, 'Only the main owner can change this car'),
+      );
+      expect(
+        failureOf(await repo.updateCar('c1', draft())).code,
+        FuelErrorCode.forbidden,
+      );
     });
 
     test('404 → notFound', () async {
       h.adapter.on('PUT /cars/c1', Reply.error(404, 'Car not found'));
       expect(
-        failureOf(await repo.updateCar('c1', draft(photo: null, url: '/u.jpg'))).code,
+        failureOf(await repo.updateCar('c1', draft())).code,
         FuelErrorCode.notFound,
       );
     });
 
-    test('409 FUEL_PLATE_TAKEN → plateTaken', () async {
+    test('409 plate taken → plateTaken', () async {
       h.adapter.on(
         'POST /cars',
-        Reply.error(409, 'A car with this plate already exists', code: 'FUEL_PLATE_TAKEN'),
+        Reply.error(409, 'A car with this license plate already exists'),
       );
-      expect(failureOf(await repo.addCar(draft())).code, FuelErrorCode.plateTaken);
+      expect(
+        failureOf(await repo.addCar(draft())).code,
+        FuelErrorCode.plateTaken,
+      );
     });
 
-    test('409 FUEL_CAR_SESSION_ACTIVE on delete → carBusy', () async {
-      h.adapter.on(
-        'DELETE /cars/c1',
-        Reply.error(409, 'The car has a fueling session in progress',
-            code: 'FUEL_CAR_SESSION_ACTIVE'),
-      );
-      expect(failureOf(await repo.deleteCar('c1')).code, FuelErrorCode.carBusy);
-    });
-
-    test('a duplicate plate on a server without B-18 (500) → unknown', () async {
+    test('a 500 → unknown', () async {
       h.adapter.on('POST /cars', Reply.error(500, 'Internal server error'));
       expect(failureOf(await repo.addCar(draft())).code, FuelErrorCode.unknown);
-    });
-
-    test('no signed-in user → forbidden, nothing sent', () async {
-      when(() => auth.getUserId()).thenAnswer((_) async => null);
-      expect(failureOf(await repo.addCar(draft())).code, FuelErrorCode.forbidden);
-      expect(h.adapter.calls, isEmpty);
     });
   });
 
@@ -291,8 +325,9 @@ void main() {
     expect(carOf(await repo.refreshCar('c1')).relation, CarRelation.driver);
   });
 
-  test('refreshCar keeps the cached category when the car has none', () async {
-    h.adapter.on('GET /cars/owner/o1', Reply.ok([car(category: 'business')]));
+  test('refreshCar keeps the cached category', () async {
+    h.adapter.on('GET /cars/me', page([car()]));
+    ownerships([record('r1', 'c1', 'business')]);
     await repo.refreshOwnedCars();
     h.adapter.on('GET /cars/c1', Reply.ok(car()));
     expect(

@@ -4,8 +4,9 @@ import '../models/step_request_builder.dart';
 import 'fuel_api.dart';
 import 'fuel_error_mapper.dart';
 
-/// `/payment-verification` (contracts/rest-api.md §1). Returns the raw
-/// `PaymentVerificationResponseDto` maps; the repository parses and caches.
+/// `/payment-verification` (API.md §9). Returns the raw
+/// `PaymentVerificationResponse` maps; the repository parses and caches.
+/// There is no cancel route: a session the driver gives up just expires.
 @lazySingleton
 class SessionRemoteDataSource {
   SessionRemoteDataSource(this._api);
@@ -27,11 +28,10 @@ class SessionRemoteDataSource {
   Future<Map<String, dynamic>> get(String id) async =>
       _map(await _api.get('/payment-verification/$id'));
 
-  /// B-13. `null` when the caller has no open session.
-  Future<Map<String, dynamic>?> active() async {
-    final data = await _api.get('/payment-verification/active');
-    return data is Map<String, dynamic> ? data : null;
-  }
+  /// `GET /payment-verification/me`, the first page: my newest sessions as
+  /// the driver, newest first.
+  Future<List<Map<String, dynamic>>> recent({int limit = 10}) async =>
+      (await _api.getPage('/payment-verification/me', limit: limit)).items;
 
   Future<Map<String, dynamic>> step(StepRequest r) async => _map(
     await _api.multipart(
@@ -50,11 +50,7 @@ class SessionRemoteDataSource {
     ),
   );
 
-  /// B-14: the driver gives the session up. Idempotent on the server.
-  Future<Map<String, dynamic>> cancel(String id) async =>
-      _map(await _api.post('/payment-verification/$id/cancel'));
-
-  /// `type` ∈ `dashboard-before` | `pump` | `dashboard-after` (§1.7).
+  /// `type` ∈ `dashboard-before` | `pump` | `dashboard-after` (§9.2).
   String imagePath(String id, String type) =>
       '/payment-verification/$id/images/$type';
 

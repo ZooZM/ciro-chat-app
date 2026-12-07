@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/fuel_failure.dart';
 import '../../widgets/fuel_error_text.dart';
 
@@ -44,7 +44,7 @@ class _FinishingViewState extends State<FinishingView> {
             const Icon(
               Icons.fact_check_outlined,
               size: 56,
-              color: AppColors.primary,
+              color: FuelColors.primary,
             ),
             const SizedBox(height: 16),
             Text(
@@ -56,7 +56,7 @@ class _FinishingViewState extends State<FinishingView> {
               'fuel.session.finishing_body'.tr(),
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: AppColors.textSecondary,
+                color: FuelColors.textSecondary,
                 height: 1.4,
               ),
             ),

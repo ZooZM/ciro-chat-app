@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
 import '../../domain/entities/fuel_failure.dart';
 
 /// The user-facing text for a [FuelErrorCode]. Never shows a raw message.
@@ -19,6 +19,6 @@ class FuelErrorText extends StatelessWidget {
         fuelErrorMessage(code),
         textAlign: textAlign,
         style: style ??
-            const TextStyle(fontSize: 14, color: AppColors.error, height: 1.4),
+            const TextStyle(fontSize: 14, color: FuelColors.error, height: 1.4),
       );
 }

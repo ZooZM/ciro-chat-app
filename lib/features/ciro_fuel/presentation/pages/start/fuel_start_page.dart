@@ -7,18 +7,22 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../core/routing/app_router.dart';
 import '../../../../../core/services/system_settings_service.dart';
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../../family_allowance/presentation/bloc/parent_wallet_cubit.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../bloc/fuel_start_cubit.dart';
 import '../../widgets/flow_header.dart';
 import '../../widgets/fuel_page_text.dart';
 import '../../widgets/fuel_error_text.dart';
+import '../../widgets/check_row.dart';
+import '../../widgets/icon_box.dart';
 import '../../widgets/low_balance_hint.dart';
-import '../../widgets/session_summary_card.dart';
-import '../../widgets/step_progress.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/vehicle_hero_card.dart';
 
-/// Step 1: tap the car tag, or scan the car QR code (FR-010 to FR-016).
+/// Before step 1: the four steps, then tap the car tag or scan the car QR
+/// code (FR-010 to FR-016). Once the session opens, the car's hero card and
+/// the station (design/screens.md §8, R-1, R-2).
 class FuelStartPage extends StatefulWidget {
   const FuelStartPage({super.key, this.isAndroid, this.openSettings});
 
@@ -68,7 +72,7 @@ class _FuelStartPageState extends State<FuelStartPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: FuelColors.background,
       body: FuelPageText(
         child: SafeArea(
           child: _WalletBalanceBridge(
@@ -76,19 +80,13 @@ class _FuelStartPageState extends State<FuelStartPage>
               children: [
                 FlowHeader(
                   title: 'fuel.start.title'.tr(),
-                  stepLabel: 'fuel.capture.step_label'.tr(
-                    namedArgs: {'n': '1'},
-                  ),
-                  onClose: () => context.pop(),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: const StepProgress(current: 1),
+                  stepLabel: 'fuel.start.subtitle'.tr(),
+                  onBack: () => context.pop(),
                 ),
                 Expanded(
                   child: BlocBuilder<FuelStartCubit, FuelStartState>(
                     builder: (context, state) => SingleChildScrollView(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                       child: _content(context, state),
                     ),
                   ),
@@ -138,20 +136,25 @@ class _FuelStartPageState extends State<FuelStartPage>
           Text(
             'fuel.start.qr_not_ciro'.tr(),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.error, height: 1.4),
+            style: const TextStyle(color: FuelColors.error, height: 1.4),
           ),
           cubit,
         );
       case StartStarted(:final started, :final hint):
+        final station = started.station;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            VehicleHeroCard(car: started.car),
+            const SizedBox(height: 22),
             Text(
               'fuel.start.started_title'.tr(),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 16),
-            SessionSummaryCard(car: started.car, station: started.station),
+            if (station != null) ...[
+              const SizedBox(height: 12),
+              StationCard(station: station),
+            ],
             if (hint != null) ...[
               const SizedBox(height: 12),
               LowBalanceHintBanner(
@@ -164,7 +167,7 @@ class _FuelStartPageState extends State<FuelStartPage>
               key: const ValueKey('continue'),
               onPressed: () =>
                   context.go(AppRouterName.fuelSessionPath(started.session.id)),
-              child: Text('fuel.common.continue'.tr()),
+              child: Text('fuel.start.begin'.tr()),
             ),
           ],
         );
@@ -172,87 +175,140 @@ class _FuelStartPageState extends State<FuelStartPage>
   }
 
   Widget _ready(BuildContext context, FuelStartCubit cubit, TagAvailability a) {
+    // design/screens.md §8, R-2: four numbered steps; the tag tap that opens
+    // the session is not one of them.
     final steps = [
-      'fuel.start.s1'.tr(),
-      'fuel.start.s2'.tr(),
-      'fuel.start.s3'.tr(),
-      'fuel.start.s4'.tr(),
+      (Icons.speed_rounded, 'fuel.start.s1'.tr(), 'fuel.start.s1_sub'.tr()),
+      (
+        Icons.local_gas_station_outlined,
+        'fuel.start.s2'.tr(),
+        'fuel.start.s2_sub'.tr(),
+      ),
+      (Icons.crop_free_rounded, 'fuel.start.s3'.tr(), 'fuel.start.s3_sub'.tr()),
+      (
+        Icons.account_balance_wallet_outlined,
+        'fuel.start.s4'.tr(),
+        'fuel.start.s4_sub'.tr(),
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < steps.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 13,
-                  backgroundColor: AppColors.primaryLight,
-                  child: Text(
-                    '${i + 1}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.primaryDark,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(steps[i], key: ValueKey('step-${i + 1}'))),
-              ],
-            ),
-          ),
+        SectionHeader(title: 'fuel.start.steps_title'.tr()),
         const SizedBox(height: 12),
-        Text(
-          'fuel.start.partner_reminder'.tr(),
-          key: const ValueKey('reminder'),
-          style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+        RowsCard(
+          children: [
+            for (var i = 0; i < steps.length; i++)
+              Padding(
+                key: ValueKey('step-${i + 1}'),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  children: [
+                    IconBox(steps[i].$1, size: 52),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${i + 1}. ${steps[i].$2}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            steps[i].$3,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: FuelColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.location_on_outlined,
+              color: FuelColors.textSecondary,
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'fuel.start.partner_reminder'.tr(),
+                key: const ValueKey('reminder'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: FuelColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
         if (a == TagAvailability.enabled) ...[
           Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(18),
-            ),
+            decoration: fuelCardDecoration(),
             child: Column(
               children: [
-                const Icon(Icons.nfc, size: 44, color: AppColors.primary),
-                const SizedBox(height: 8),
+                const IconBox(Icons.nfc_rounded, size: 64, radius: 20),
+                const SizedBox(height: 12),
                 Text(
                   'fuel.start.tap_prompt'.tr(),
                   key: const ValueKey('tap-prompt'),
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text('fuel.start.tap_hint'.tr(), textAlign: TextAlign.center),
-                const SizedBox(height: 14),
-                FilledButton(
-                  key: const ValueKey('tap'),
-                  onPressed: cubit.startWithTag,
-                  child: Text('fuel.start.tap_prompt'.tr()),
+                Text(
+                  'fuel.start.tap_hint'.tr(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: FuelColors.textSecondary),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            key: const ValueKey('tap'),
+            onPressed: cubit.startWithTag,
+            icon: const Icon(Icons.nfc_rounded),
+            label: Text('fuel.start.tap_prompt'.tr()),
+          ),
         ] else
-          Text(
-            a == TagAvailability.disabled
-                ? 'fuel.start.nfc_off'.tr()
-                : 'fuel.start.nfc_unsupported'.tr(),
+          Container(
             key: const ValueKey('nfc-note'),
-            style: const TextStyle(height: 1.4),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: FuelColors.warningLight,
+              borderRadius: BorderRadius.circular(FuelRadius.iconBox),
+            ),
+            child: Text(
+              a == TagAvailability.disabled
+                  ? 'fuel.start.nfc_off'.tr()
+                  : 'fuel.start.nfc_unsupported'.tr(),
+              style: const TextStyle(height: 1.5),
+            ),
           ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           key: const ValueKey('scan-qr'),
           onPressed: _scanQr,
-          icon: const Icon(Icons.qr_code_scanner),
+          icon: const Icon(Icons.qr_code_scanner_rounded),
           label: Text('fuel.start.scan_qr'.tr()),
         ),
         if (a == TagAvailability.disabled && _android)
@@ -272,7 +328,7 @@ class _FuelStartPageState extends State<FuelStartPage>
         if (icon == null)
           const CircularProgressIndicator()
         else
-          Icon(icon, size: 56, color: AppColors.primary),
+          IconBox(icon, size: 88, radius: 44),
         const SizedBox(height: 16),
         Text(
           text,
@@ -311,15 +367,18 @@ class _FuelStartPageState extends State<FuelStartPage>
       padding: const EdgeInsets.symmetric(vertical: 32),
       child: Column(
         children: [
-          const Icon(
+          const IconBox(
             Icons.location_off_outlined,
-            size: 52,
-            color: AppColors.textSecondary,
+            size: 76,
+            radius: 38,
+            color: FuelColors.warning,
+            background: FuelColors.warningLight,
           ),
           const SizedBox(height: 12),
           Text(
             'fuel.start.location_denied_title'.tr(),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           Text(
@@ -349,7 +408,13 @@ class _FuelStartPageState extends State<FuelStartPage>
     padding: const EdgeInsets.symmetric(vertical: 40),
     child: Column(
       children: [
-        const Icon(Icons.error_outline, size: 52, color: AppColors.error),
+        const IconBox(
+          Icons.error_outline_rounded,
+          size: 76,
+          radius: 38,
+          color: FuelColors.error,
+          background: FuelColors.errorLight,
+        ),
         const SizedBox(height: 12),
         message,
         const SizedBox(height: 20),

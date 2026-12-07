@@ -1,7 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
+import 'icon_box.dart';
 
 /// Which step is asking for tips: the pump never offers a skip.
 enum TipsStep { dashboard, pump }
@@ -35,10 +36,10 @@ class ReadTipsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final dashboard = step == TipsStep.dashboard;
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
       decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        color: FuelColors.background,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
@@ -52,22 +53,19 @@ class ReadTipsSheet extends StatelessWidget {
                     ? 'fuel.tips.cant_read_title'.tr()
                     : 'fuel.tips.title'.tr(),
                 style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               if (_cantRead) ...[
                 const SizedBox(height: 6),
                 Text(
                   'fuel.tips.cant_read_body'.tr(),
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: const TextStyle(color: FuelColors.textSecondary),
                 ),
               ],
-              const SizedBox(height: 12),
-              _Tip(Icons.zoom_in, 'fuel.tips.closer'.tr()),
-              _Tip(Icons.light_mode_outlined, 'fuel.tips.glare'.tr()),
-              _Tip(Icons.flashlight_on_outlined, 'fuel.tips.torch'.tr()),
-              _Tip(Icons.pan_tool_outlined, 'fuel.tips.steady'.tr()),
+              const SizedBox(height: 14),
+              const ReadTipsList(),
               if (_cantRead && !dashboard) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -75,15 +73,16 @@ class ReadTipsSheet extends StatelessWidget {
                   key: const ValueKey('pump-other-way'),
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: FuelColors.textPrimary,
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              FilledButton(
+              const SizedBox(height: 18),
+              FilledButton.icon(
                 key: const ValueKey('rescan'),
                 onPressed: onRescan,
-                child: Text('fuel.tips.rescan'.tr()),
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text('fuel.tips.rescan'.tr()),
               ),
               if (_cantRead && dashboard) ...[
                 if (canAskOwner && onAskOwner != null) ...[
@@ -111,6 +110,64 @@ class ReadTipsSheet extends StatelessWidget {
   }
 }
 
+/// The four reading tips in one card. Also opened from the camera's (i)
+/// button.
+class ReadTipsList extends StatelessWidget {
+  const ReadTipsList({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tips = [
+      (Icons.zoom_in_rounded, 'fuel.tips.closer'.tr()),
+      (Icons.light_mode_outlined, 'fuel.tips.glare'.tr()),
+      (Icons.flashlight_on_outlined, 'fuel.tips.torch'.tr()),
+      (Icons.pan_tool_outlined, 'fuel.tips.steady'.tr()),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: fuelCardDecoration(radius: FuelRadius.tile),
+      child: Column(
+        children: [
+          for (final (icon, text) in tips) _Tip(icon, text),
+        ],
+      ),
+    );
+  }
+}
+
+/// The tips as a sheet over the camera, from the (i) button.
+Future<void> showReadTips(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: FuelColors.background,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  ),
+  builder: (context) => SafeArea(
+    child: SingleChildScrollView(
+      key: const ValueKey('tips-info'),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'fuel.tips.title'.tr(),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 14),
+          const ReadTipsList(),
+          const SizedBox(height: 18),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('fuel.common.done'.tr()),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
 class _Tip extends StatelessWidget {
   const _Tip(this.icon, this.text);
 
@@ -119,12 +176,17 @@ class _Tip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
+    padding: const EdgeInsets.symmetric(vertical: 8),
     child: Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.primary),
+        IconBox(icon, size: 40, radius: 12),
         const SizedBox(width: 12),
-        Expanded(child: Text(text)),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
       ],
     ),
   );

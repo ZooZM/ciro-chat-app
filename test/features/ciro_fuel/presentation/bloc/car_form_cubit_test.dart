@@ -3,7 +3,6 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/car_draft.dart'
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/cars_repository.dart';
-import 'package:ciro_chat_app/features/ciro_fuel/domain/services/car_photo_picker.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/car_form_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -11,13 +10,10 @@ import 'package:mocktail/mocktail.dart';
 
 class _Cars extends Mock implements CarsRepository {}
 
-class _Photos extends Mock implements CarPhotoPicker {}
-
 class _FakeDraft extends Fake implements CarDraft {}
 
 void main() {
   late _Cars cars;
-  late _Photos photos;
   late CarFormCubit cubit;
 
   final saved = Car(
@@ -38,13 +34,11 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(_FakeDraft());
-    registerFallbackValue(PhotoSource.camera);
   });
 
   setUp(() {
     cars = _Cars();
-    photos = _Photos();
-    cubit = CarFormCubit(cars, photos);
+    cubit = CarFormCubit(cars);
   });
   tearDown(() => cubit.close());
 
@@ -80,12 +74,9 @@ void main() {
     expect(cubit.state.errorFor(CarFormField.plate), 'mixedScripts');
   });
 
-  test('Save needs every field and the photo', () async {
+  // No photo: the server picks the image from brand and model (API.md §5).
+  test('Save needs every field, and no photo', () async {
     fillValid();
-    expect(cubit.state.canSave, isFalse, reason: 'no photo yet');
-    when(() => photos.pick(PhotoSource.gallery)).thenAnswer((_) async => '/tmp/p.jpg');
-    await cubit.pickPhoto(PhotoSource.gallery);
-    expect(cubit.state.draft.localPhotoPath, '/tmp/p.jpg');
     expect(cubit.state.canSave, isTrue);
     cubit.setTank('301');
     expect(cubit.state.canSave, isFalse);
@@ -96,16 +87,8 @@ void main() {
     expect(cubit.state.canSave, isFalse);
   });
 
-  test('a cancelled photo pick changes nothing', () async {
-    when(() => photos.pick(PhotoSource.camera)).thenAnswer((_) async => null);
-    await cubit.pickPhoto(PhotoSource.camera);
-    expect(cubit.state.draft.hasPhoto, isFalse);
-  });
-
   test('save sends the draft, then reports the saved car', () async {
     fillValid();
-    when(() => photos.pick(any())).thenAnswer((_) async => '/tmp/p.jpg');
-    await cubit.pickPhoto(PhotoSource.camera);
     when(() => cars.addCar(any())).thenAnswer((_) async => right(saved));
     await cubit.save();
     expect(cubit.state.saved, saved);
@@ -113,7 +96,6 @@ void main() {
     expect(cubit.state.canSave, isFalse, reason: 'a saved form cannot be sent again');
     final sent = verify(() => cars.addCar(captureAny())).captured.single as CarDraft;
     expect(sent.plateInput, 'abd 1234');
-    expect(sent.localPhotoPath, '/tmp/p.jpg');
   });
 
   test('save does nothing while the form is invalid', () async {
@@ -123,8 +105,6 @@ void main() {
 
   test('a duplicate plate keeps the input and shows the error', () async {
     fillValid();
-    when(() => photos.pick(any())).thenAnswer((_) async => '/tmp/p.jpg');
-    await cubit.pickPhoto(PhotoSource.camera);
     when(() => cars.addCar(any()))
         .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.plateTaken)));
     await cubit.save();
@@ -138,8 +118,6 @@ void main() {
 
   test('offline shows the offline message and keeps everything', () async {
     fillValid();
-    when(() => photos.pick(any())).thenAnswer((_) async => '/tmp/p.jpg');
-    await cubit.pickPhoto(PhotoSource.camera);
     when(() => cars.addCar(any()))
         .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
     await cubit.save();
@@ -149,8 +127,6 @@ void main() {
 
   test('a second tap while sending is ignored', () async {
     fillValid();
-    when(() => photos.pick(any())).thenAnswer((_) async => '/tmp/p.jpg');
-    await cubit.pickPhoto(PhotoSource.camera);
     when(() => cars.addCar(any())).thenAnswer((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       return right(saved);
@@ -169,10 +145,9 @@ void main() {
       expect(d.plateInput, 'ABD1234');
       expect(d.tankCapacityInput, '60.5');
       expect(d.lifetimeKmInput, '1000');
-      expect(d.uploadedPhotoUrl, '/uploads/a.jpg');
       expect(d.ownershipCategory, OwnershipCategory.family);
       expect(cubit.state.isEdit, isTrue);
-      expect(cubit.state.canSave, isTrue, reason: 'the existing photo counts');
+      expect(cubit.state.canSave, isTrue);
     });
 
     test('a whole tank has no decimals', () {

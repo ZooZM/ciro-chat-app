@@ -12,6 +12,7 @@ import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/fuel_session.dart';
 import '../../domain/entities/fuel_transaction.dart';
+import '../../domain/entities/person.dart';
 import '../../domain/entities/transaction_item.dart';
 import '../../domain/repositories/cars_repository.dart';
 import '../../domain/repositories/drivers_repository.dart';
@@ -36,6 +37,7 @@ class FuelHomeState extends Equatable {
     this.monthly = const MonthlyTotals(),
     this.recent = const [],
     this.unpaid = const [],
+    this.people = const {},
   });
 
   /// The open, unexpired session, or `null`.
@@ -68,12 +70,27 @@ class FuelHomeState extends Equatable {
   /// The 3 newest transactions (FR-083).
   final List<TransactionItem> recent;
 
-  /// Fuelings that failed because my wallet was short (FR-055), newest
-  /// first: the last [FuelHomeCubit.unpaidWindow], not dismissed.
+  /// Fuelings whose payment failed (FR-055), newest first: the last
+  /// [FuelHomeCubit.unpaidWindow], not dismissed.
   final List<TransactionItem> unpaid;
 
+  /// Names and photos of the people seen so far, by id (the drivers row).
+  final Map<String, Person> people;
+
   /// Distinct drivers across my cars (the owner's drivers row, FR-060).
-  int get driversCount => {for (final c in cars) ...c.driverIds}.length;
+  int get driversCount => driverIds.length;
+
+  /// My cars' drivers, in the order the cars list them.
+  List<String> get driverIds => {for (final c in cars) ...c.driverIds}.toList();
+
+  /// The ownership categories of my cars that [driverId] drives (D-6).
+  List<OwnershipCategory> categoriesOf(String driverId) => [
+    for (final cat in OwnershipCategory.values)
+      if (cars.any(
+        (c) => c.ownershipCategory == cat && c.driverIds.contains(driverId),
+      ))
+        cat,
+  ];
 
   bool get offline => carsError == FuelErrorCode.offline;
 
@@ -92,6 +109,7 @@ class FuelHomeState extends Equatable {
     MonthlyTotals? monthly,
     List<TransactionItem>? recent,
     List<TransactionItem>? unpaid,
+    Map<String, Person>? people,
   }) => FuelHomeState(
     active: clearActive ? null : (active ?? this.active),
     loading: loading ?? this.loading,
@@ -105,6 +123,7 @@ class FuelHomeState extends Equatable {
     monthly: monthly ?? this.monthly,
     recent: recent ?? this.recent,
     unpaid: unpaid ?? this.unpaid,
+    people: people ?? this.people,
   );
 
   @override
@@ -121,6 +140,7 @@ class FuelHomeState extends Equatable {
     monthly,
     recent,
     unpaid,
+    people,
   ];
 }
 
@@ -151,6 +171,7 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
   StreamSubscription<List<Car>>? _drivingSub;
   StreamSubscription<List<DriverInvitation>>? _receivedSub;
   StreamSubscription<List<DriverInvitation>>? _sentSub;
+  StreamSubscription<Map<String, Person>>? _peopleSub;
 
   @visibleForTesting
   DateTime Function() now = DateTime.now;
@@ -186,6 +207,9 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
         );
       }
     });
+    _peopleSub ??= _drivers.watchPeople().listen((people) {
+      if (!isClosed) emit(state.copyWith(people: people));
+    });
     _totalsSub ??= _transactions.watchMonthlyTotals().listen((t) {
       if (!isClosed) emit(state.copyWith(monthly: t));
     });
@@ -214,9 +238,9 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
         recent: _history.items.take(3).toList(),
         unpaid: [
           for (final i in _history.items)
+            // Any failed payment: the reason is on the admin response only
+            // (API.md §10), so the banner doesn't name one.
             if (i.transaction.status == PaymentStatus.failed &&
-                i.transaction.failureReason ==
-                    PaymentFailureReason.insufficientBalance &&
                 i.transaction.createdAt.isAfter(since) &&
                 !_dismissed.contains(i.transaction.id))
               i,
@@ -283,6 +307,7 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
     await _drivingSub?.cancel();
     await _receivedSub?.cancel();
     await _sentSub?.cancel();
+    await _peopleSub?.cancel();
     return super.close();
   }
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/fuel_page_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 
 /// The EdfaPay checkout in a webview (R22). It shows the page's host and a
 /// lock, closes by itself on a return URL (`true`) and can be closed by the
@@ -78,8 +80,8 @@ class _FuelCheckoutWebViewPageState extends State<FuelCheckoutWebViewPage> {
         if (!didPop) _close(false);
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
+        backgroundColor: FuelColors.background,
+        appBar: FuelAppBar(
           leading: IconButton(
             key: const ValueKey('webview-close'),
             icon: const Icon(Icons.close),
@@ -87,7 +89,7 @@ class _FuelCheckoutWebViewPageState extends State<FuelCheckoutWebViewPage> {
           ),
           title: Row(
             children: [
-              const Icon(Icons.lock, size: 16, color: AppColors.primaryDark),
+              const Icon(Icons.lock, size: 16, color: FuelColors.primaryDark),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(

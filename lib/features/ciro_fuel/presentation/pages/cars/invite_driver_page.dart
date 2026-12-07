@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../bloc/invite_driver_cubit.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_page_text.dart';
@@ -32,8 +32,8 @@ class InviteDriverPage extends StatelessWidget {
       builder: (context, state) {
         final visible = state.visible;
         return Scaffold(
-          backgroundColor: AppColors.background,
-          appBar: AppBar(title: Text('fuel.drivers.invite_title'.tr())),
+          backgroundColor: FuelColors.background,
+          appBar: FuelAppBar(title: Text('fuel.drivers.invite_title'.tr())),
           body: FuelPageText(
             child: Column(
               children: [
@@ -46,7 +46,7 @@ class InviteDriverPage extends StatelessWidget {
                       prefixIcon: const Icon(Icons.search),
                       hintText: 'fuel.drivers.search'.tr(),
                       filled: true,
-                      fillColor: AppColors.surface,
+                      fillColor: FuelColors.surface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -76,7 +76,7 @@ class InviteDriverPage extends StatelessWidget {
                               key: const ValueKey('invite-empty'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                color: AppColors.textSecondary,
+                                color: FuelColors.textSecondary,
                               ),
                             ),
                           ),
@@ -92,7 +92,7 @@ class InviteDriverPage extends StatelessWidget {
                               margin: const EdgeInsets.only(bottom: 8),
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: AppColors.surface,
+                                color: FuelColors.surface,
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Row(
@@ -119,7 +119,7 @@ class InviteDriverPage extends StatelessWidget {
                                           Text(
                                             c.phone,
                                             style: const TextStyle(
-                                              color: AppColors.textSecondary,
+                                              color: FuelColors.textSecondary,
                                               fontSize: 13,
                                             ),
                                           ),

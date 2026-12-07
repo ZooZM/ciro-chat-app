@@ -80,11 +80,11 @@ void main() {
 
   test('an error envelope becomes a FuelFailure', () async {
     setUpWith((_, _) => json(
-        {'success': false, 'error': 'Conflict', 'message': 'Station is not active', 'statusCode': 409},
+        {'success': false, 'error': 'Conflict', 'message': 'This car already has an active verification session', 'statusCode': 409},
         status: 409));
     await expectLater(
       api.post('/payment-verification', body: {}),
-      throwsA(isA<FuelFailure>().having((f) => f.code, 'code', FuelErrorCode.stationInactive)),
+      throwsA(isA<FuelFailure>().having((f) => f.code, 'code', FuelErrorCode.carBusy)),
     );
   });
 

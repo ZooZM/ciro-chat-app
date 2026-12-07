@@ -11,57 +11,29 @@ void main() {
     capturedAt: DateTime(2026),
   );
 
+  // API.md §9.2: each step sends its DTO's fields and nothing else (a field
+  // the server doesn't know is a 400).
   group('dashboard before', () {
-    test('has the file name, odometer, D.T.E. and QR when found', () {
-      final r = StepRequestBuilder.dashboardBefore(
-        's1',
-        const DashboardReading(odometerKm: 152340, dteKm: 80, qrValue: 'CAR-1'),
-        photo(),
-      );
+    test('is the file alone: the readings stay on the phone', () {
+      final r = StepRequestBuilder.dashboardBefore('s1', photo());
       expect(r.path, '/payment-verification/s1/dashboard-before');
       expect(r.filename, 'dashboard-before.jpg');
       expect(r.filePath, '/tmp/e.jpg');
-      expect(r.fields, {
-        'odometerKm': '152340',
-        'distanceToEmptyKm': '80',
-        'dashboardQrValue': 'CAR-1',
-        'ocrRaw': 'ODO 152340',
-      });
-    });
-
-    test('D.T.E. and QR are left out when not read', () {
-      final r = StepRequestBuilder.dashboardBefore(
-        's1',
-        const DashboardReading(odometerKm: 10),
-        photo(),
-      );
-      expect(r.fields.keys, unorderedEquals(['odometerKm', 'ocrRaw']));
-    });
-
-    test('ocrRaw is cut to 4,000 characters', () {
-      final r = StepRequestBuilder.dashboardBefore(
-        's1',
-        const DashboardReading(odometerKm: 10),
-        photo('x' * 5000),
-      );
-      expect(r.fields['ocrRaw']!.length, 4000);
+      expect(r.fields, isEmpty);
     });
   });
 
   group('dashboard after', () {
-    test('has a 3-decimal tank level and never a QR value', () {
-      final r = StepRequestBuilder.dashboardAfter(
-        's1',
-        const DashboardReading(odometerKm: 152400, dteKm: 520, qrValue: 'X'),
-        45000,
-        photo(),
-      );
+    test('is the file and the level before fueling, 3 decimals', () {
+      final r = StepRequestBuilder.dashboardAfter('s1', 45000, photo());
       expect(r.path, '/payment-verification/s1/dashboard-after');
-      expect(r.fields['currentTankLevelLiters'], '45.000');
-      expect(r.fields['odometerKm'], '152400');
-      expect(r.fields['distanceToEmptyKm'], '520');
-      expect(r.fields.containsKey('dashboardQrValue'), isFalse);
-      expect(r.fields.containsKey('ocrRaw'), isTrue);
+      expect(r.filename, 'dashboard-after.jpg');
+      expect(r.fields, {'currentTankLevelLiters': '45.000'});
+    });
+
+    test('an empty tank is 0.000', () {
+      final r = StepRequestBuilder.dashboardAfter('s1', 0, photo());
+      expect(r.fields, {'currentTankLevelLiters': '0.000'});
     });
   });
 
@@ -73,7 +45,7 @@ void main() {
       totalHalalas: 10420,
     );
 
-    test('always sends the car fuel type, liters, price and total', () {
+    test('sends the car fuel type, liters, price and total only', () {
       final r = StepRequestBuilder.pumpReading(
         's1',
         reading,
@@ -87,7 +59,6 @@ void main() {
         'liters': '44.72',
         'unitPrice': '2.33',
         'totalAmount': '104.20',
-        'ocrRaw': 'ODO 152340',
       });
     });
 

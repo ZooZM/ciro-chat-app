@@ -9,7 +9,6 @@ import '../../domain/entities/fuel_failure.dart';
 import '../../domain/repositories/cars_repository.dart';
 import '../../domain/rules/car_input_rules.dart';
 import '../../domain/rules/plate_rules.dart';
-import '../../domain/services/car_photo_picker.dart';
 
 enum CarFormField { brand, model, plate, tank, km }
 
@@ -54,15 +53,14 @@ class CarFormState extends Equatable {
     CarFormField.km => CarInputRules.parseKm(draft.lifetimeKmInput).error,
   };
 
-  /// Save is enabled only when every required field is valid, the photo is
-  /// there and nothing is being sent (FR-061).
+  /// Save is enabled only when every required field is valid and nothing is
+  /// being sent (FR-061).
   bool get canSave =>
       !sending &&
       saved == null &&
       CarFormField.values.every((f) => _rawError(f) == null) &&
       draft.vehicleCategory != null &&
-      draft.fuelType != null &&
-      draft.hasPhoto;
+      draft.fuelType != null;
 
   CarFormState copyWith({
     CarDraft? draft,
@@ -88,10 +86,9 @@ class CarFormState extends Equatable {
 /// offline queue.
 @injectable
 class CarFormCubit extends Cubit<CarFormState> {
-  CarFormCubit(this._cars, this._photos) : super(const CarFormState());
+  CarFormCubit(this._cars) : super(const CarFormState());
 
   final CarsRepository _cars;
-  final CarPhotoPicker _photos;
 
   /// Fills the form from [car] for an edit.
   void startEdit(Car car) {
@@ -113,7 +110,6 @@ class CarFormCubit extends Cubit<CarFormState> {
           fuelType: car.fuelType,
           tankCapacityInput: liters(car.tankCapacityMl),
           lifetimeKmInput: '${car.lifetimeKm}',
-          uploadedPhotoUrl: car.imageUrl,
           ownershipCategory: car.ownershipCategory ?? OwnershipCategory.private,
         ),
       ),
@@ -140,12 +136,6 @@ class CarFormCubit extends Cubit<CarFormState> {
   void setFuelType(FuelType v) => _edit(state.draft.copyWith(fuelType: v), null);
   void setOwnership(OwnershipCategory v) =>
       _edit(state.draft.copyWith(ownershipCategory: v), null);
-
-  Future<void> pickPhoto(PhotoSource source) async {
-    final path = await _photos.pick(source);
-    if (isClosed || path == null) return;
-    _edit(state.draft.copyWith(localPhotoPath: path), null);
-  }
 
   Future<void> save() async {
     if (!state.canSave) return;

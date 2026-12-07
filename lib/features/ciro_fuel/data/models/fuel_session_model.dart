@@ -206,6 +206,7 @@ class FuelSessionModel {
     required Car? car,
     required Station? station,
     required bool startedByOwner,
+    int? tankLevelBeforeMl,
     DateTime? savedAt,
   }) => {
     'id': session.id,
@@ -220,6 +221,7 @@ class FuelSessionModel {
     'accepted_readings_json': jsonEncode(rawResponse),
     'started_by_owner': startedByOwner ? 1 : 0,
     'saved_at': (savedAt ?? DateTime.now()).millisecondsSinceEpoch,
+    'tank_level_before_ml': tankLevelBeforeMl,
   };
 
   static StartedSession? fromActiveRow(Map<String, Object?> row) {
@@ -235,8 +237,12 @@ class FuelSessionModel {
       station: stationMap == null || stationMap.isEmpty
           ? null
           : StationModel.fromJson(stationMap),
+      tankLevelBeforeMl: tankLevelBeforeMl(row),
     );
   }
+
+  static int? tankLevelBeforeMl(Map<String, Object?> row) =>
+      (row['tank_level_before_ml'] as num?)?.toInt();
 
   static FuelTransaction? transactionFromRow(Map<String, Object?> r) {
     final fuel = FuelEnumCodec.fuelType(r['fuel_type']);

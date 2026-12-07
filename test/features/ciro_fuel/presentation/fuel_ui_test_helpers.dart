@@ -16,6 +16,19 @@ void expectNoRawFuelKeys(WidgetTester tester) {
   );
 }
 
+/// Scrolls the page's main list until [finder] is built and on screen, then
+/// lays out a frame so a tap lands on it. `ensureVisible` alone jumps without
+/// a frame, and a lazy list does not build what is far below the fold (the
+/// home page at 200 % text).
+Future<void> reveal(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pump();
+}
+
 /// No text field of any kind: the driver never types a reading.
 void expectNoTextInput(WidgetTester tester) {
   expect(find.byType(TextField), findsNothing);

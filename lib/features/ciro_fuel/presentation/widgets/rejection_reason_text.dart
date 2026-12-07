@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
 import '../../../family_allowance/domain/entities/money.dart';
 import '../../../family_allowance/presentation/widgets/money_text.dart';
 import '../../domain/entities/fuel_enums.dart';
@@ -43,6 +43,7 @@ String rejectionMessage(
       'fuel': _fuel(sent),
       'liters': liters,
       'tank': _tank(session.carTankCapacityMlSnapshot),
+      'level': _tank(session.tankLevelMl),
       'price': _milliSar(session.unitPriceMilli),
       'published': _milliSar(session.publishedPriceMilli),
       'total': _halalas(session.totalHalalas, locale),
@@ -75,7 +76,7 @@ class RejectionReasonList extends StatelessWidget {
                   child: Icon(
                     Icons.error_outline,
                     size: 18,
-                    color: AppColors.error,
+                    color: FuelColors.error,
                   ),
                 ),
                 const SizedBox(width: 8),

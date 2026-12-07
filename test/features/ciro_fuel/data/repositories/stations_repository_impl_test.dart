@@ -31,7 +31,7 @@ void main() {
   };
 
   test('stations flow network → cache → stream', () async {
-    h.adapter.on('GET /stations', Reply.ok([stationJson()]));
+    h.adapter.on('GET /stations', page([stationJson()]));
     final emitted = <int>[];
     final sub = repo.watchStations().listen((l) => emitted.add(l.length));
     await until(() => emitted.isNotEmpty);
@@ -65,7 +65,7 @@ void main() {
     expect((await repo.watchPrices().first)!.priceMilli[FuelType.diesel], 1660);
   });
 
-  test('500 or 404 on /fuel-prices → pricesUnavailable', () async {
+  test('500, 404 or 503 on /fuel-prices → pricesUnavailable', () async {
     h.adapter.on(
       'GET /fuel-prices',
       Reply.error(500, 'An unexpected error occurred'),

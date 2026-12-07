@@ -7,6 +7,8 @@
 
 **Sources used**:
 - Screen inventory: [design/screens.md](design/screens.md). The Figma link in the request (`PUdvMhJHDucJDl8lp7HL4U`) could not be read by the connected account; the inventory comes from file `QfFkhr446lqQCdY1W1tyL8`. Ciro Fuel uses the app's own colors, fonts and assets, not the Figma values (decision of 2026-12-06, in the inventory).
+- Real UI screenshots (2026-12-07): `screenshots/real_ui/`. Fuel takes their look, not their flow changes ([design/screens.md §8](design/screens.md), D-9).
+- Backend API reference (2026-12-07): [API.md](API.md). Where it differs from the contracts, the backend gaps or a requirement below, API.md wins; [API.md alignment](#apimd-alignment-2026-12-07) lists what changed (A-1 to A-10).
 - Backend: `ciro-app-backend-local/src/modules/ciro-fuel` (the request named `../chat-app-backend`, which has no Ciro Fuel module). What it does and doesn't support is in [Backend gaps](#backend-gaps).
 
 ## Clarifications
@@ -16,12 +18,12 @@
 - Q: What happens when the smart camera can't read a step after several rescans? → A: It depends on the step. There is no review by Ciro admins.
   - **Dashboard steps**: after 3 failed attempts, the driver can ask the owner for permission to skip the step. The backend team is building this (G-34). Details are in FR-026 and FR-031 to FR-034.
   - **Pump display**: it can't be skipped. After 3 failed attempts, the driver sends the last camera frame to the owner, who types the liters, price per liter and total from it. The usual warnings and checks then run (FR-038, FR-039, G-37).
-- Q: How does the driver give the tank level after fueling? → A: They pick a gauge position (empty, ¼, ½, ¾, full), and the app works out the liters from the car's tank capacity. The backend requires this value, but the camera can't read fuel gauges, so it is never a camera reading (FR-045).
+- Q: How does the driver give the tank level after fueling? → A: They pick a gauge position (empty, ¼, ½, ¾, full), and the app works out the liters from the car's tank capacity. The backend requires this value, but the camera can't read fuel gauges, so it is never a camera reading (FR-045). *Since 2026-12-07 (A-1) the driver picks it on the dashboard-before step: the backend wants the level before fueling.*
 - Q: What does the driver do when the fuel is in the car but no payment was made? → A: The app says no payment was made, tells them to pay the station another way, and offers **Start again** (FR-052).
 - Q: Where does Ciro Fuel live in the app? → A: As an entry on the existing wallet home, the screen that also holds Family Allowance, because fuel is paid from the shared Ciro wallet (FR-001).
 - Q: How does a phone without NFC, or with NFC off, start a session? → A: By scanning the car QR code with the camera. Typing a code isn't offered (FR-015).
 - Q: Is the fuel type picked by the driver or taken from the car? → A: Taken from the car and shown read-only. Liters, price per liter and total come only from the smart camera and the driver can't edit them. The only exception is the owner's pump entry, below (FR-024, FR-039, FR-041).
-- Q: Is the car photo an uploaded file or a link? → A: The owner takes or picks a photo. The app uploads it with the app's existing file upload and saves the returned link as the car's photo (FR-061, G-20).
+- Q: Is the car photo an uploaded file or a link? → A: The owner takes or picks a photo. The app uploads it with the app's existing file upload and saves the returned link as the car's photo (FR-061, G-20). *Replaced on 2026-12-07 (A-4): the server sets the car image from the brand and model; the app sends no photo.*
 - Q: Who creates stations and sets tag ids and fuel prices? → A: Ciro admins only, outside the app. Out of scope for this feature.
 - Q: Are the odometer and D.T.E. readings saved on the backend, and does the owner see them? → A: Yes. Both dashboard steps send the read values and the raw text the smart camera read inside the guide box, and the backend stores both (G-02). The owner sees the odometer and D.T.E. in the transaction detail. The raw text is kept for audits and isn't shown in the app (FR-036, FR-081).
 - Q: Can the QR code on the dashboard start a fueling session instead of the tag? → A: Yes, as the fallback when the phone has no NFC or NFC is off. The tag stays the main way (FR-015).
@@ -287,7 +289,7 @@ The backend for skips is being built (G-34). Pump entry is G-37.
 - **FR-033**: The owner MUST get a push notification for each request (skip or pump entry) and MUST see waiting requests at the top of Ciro Fuel home. A skip request screen MUST show the car, driver, station, step, time sent and the camera frame, with **Approve** and **Decline**. A pump entry request MUST open the entry screen (FR-039). A request whose session has ended MUST show that it no longer needs an answer.
 - **FR-034**: A skipped step MUST show as "Skipped with the owner's permission", with when it was approved, in the session's progress, on the result screen and in the transaction detail (FR-081). It MUST show no readings.
   - When the dashboard-before step is skipped, the odometer check in FR-046 MUST NOT run.
-  - When the dashboard-after step is skipped, the driver MUST still pick the tank level (FR-045), and sending it MUST finish the session (FR-047).
+  - When the dashboard-after step is skipped, the tank level picked on the dashboard-before step is still sent (FR-045), and sending it MUST finish the session (FR-047).
 - **FR-038**: On the pump display step, **Ask the owner to enter the pump numbers** MUST ask for confirmation, then send the owner a request with the car, driver, station, the car's fuel type and the last camera frame. The driver MUST NOT type any number. Only one request MAY be waiting at a time.
   - The driver's waiting screen MUST work as in FR-032.
   - If the owner sends the numbers, the session MUST move to the dashboard-after step.
@@ -314,9 +316,10 @@ The backend for skips is being built (G-34). Pump entry is G-37.
 
   Each warning MUST say that the payment will probably be rejected and suggest Rescan.
 - **FR-043**: A price per liter or total that isn't a whole number of halalas MUST be treated as a misread and MUST NOT be sent.
-- **FR-045**: The dashboard-after step MUST read the odometer and D.T.E. again. It MUST ask the driver to pick where the fuel gauge points now: empty, ¼, ½, ¾ or full, with none preselected.
+- **FR-045** *(changed 2026-12-07, A-1)*: The dashboard-before step MUST ask the driver to pick where the fuel gauge points before fueling: empty, ¼, ½, ¾ or full, with none preselected. **Next** MUST stay disabled until one is picked. The dashboard-after step MUST read the odometer and D.T.E. again and MUST NOT ask for the gauge.
   - The app MUST turn the position into liters as that fraction of the car's tank capacity, rounded to the nearest 0.001 L. Empty is 0 L and full is the tank capacity.
-  - The app MUST show those liters next to the choice and send them as the tank level. The tank level can therefore never be above the tank capacity.
+  - The app MUST show those liters next to the choice, keep them with the open session on the phone, and send them with the dashboard-after step as `currentTankLevelLiters` (API.md: the level before fueling, used for the tank-space check). The tank level can therefore never be above the tank capacity.
+  - If the phone no longer has that level when the dashboard-after step is sent (the session was resumed without it), that step MUST ask where the gauge was before fueling, with the same choices and rules.
 - **FR-046**: If both dashboard steps were read and the odometer after fueling is lower than before, the app MUST warn that it looks like a misread and suggest Rescan, without blocking.
 - **FR-047**: Sending the dashboard-after step MUST also finish the session in the same action. If finishing fails, the app MUST show a **Finish** button to retry.
 
@@ -339,7 +342,7 @@ The backend for skips is being built (G-34). Pump entry is G-37.
   | Total mismatch | "The pump's total (SAR {total}) doesn't match {liters} L at the published price (SAR {calculated total})." |
 
 - **FR-054**: An expired session MUST show: the session expired after 30 minutes without progress; tap the car tag (or scan the car QR code on a phone without NFC) to start again.
-- **FR-055**: When a payment fails because the owner's wallet doesn't have enough money:
+- **FR-055** *(changed 2026-12-07, A-8: the transaction does not show why a payment failed, so the owner's home banner shows for **any** failed payment, with neutral wording and **Top up**)*: When a payment fails because the owner's wallet doesn't have enough money:
   - the driver's result MUST say that the owner's wallet didn't have enough money, on top of FR-052;
   - the owner MUST get a push notification and see the failed fueling at the top of Ciro Fuel home, with **Top up**;
   - the payment MUST NOT be retried, because the backend treats it as final.
@@ -348,7 +351,7 @@ The backend for skips is being built (G-34). Pump entry is G-37.
 #### Leaving and coming back (P1)
 
 - **FR-056**: The app MUST remember the driver's open session. When the driver comes back to Ciro Fuel, it MUST return to the step the session reached on the server, show earlier steps as done (or skipped), and show values locked in earlier steps if the phone still has them. If a skip or pump entry request is waiting, it MUST return to the waiting screen (FR-032).
-- **FR-057**: Closing the flow mid-session MUST ask for confirmation. The confirmation MUST explain that the session stays open for up to 30 minutes after the last step and that, until then, nobody else can start fueling this car.
+- **FR-057**: Closing the flow mid-session MUST ask for confirmation. The confirmation MUST explain that the session stays open for up to 30 minutes after the last step and that, until then, nobody else can start fueling this car. *(2026-12-07, A-6: API.md has no cancel route, so **Cancel** only forgets the session on this phone; the server closes it after 30 idle minutes.)*
 
 #### Owner home and cars (P2)
 
@@ -364,9 +367,9 @@ The backend for skips is being built (G-34). Pump entry is G-37.
   | Fuel type | One of the five fuel types |
   | Tank capacity | Liters, more than 0 and at most 300, up to 3 decimals |
   | Total kilometers | Whole number, 0 or more |
-  | Photo | Required; from the camera or the gallery. The app uploads it and saves the returned link (G-20) |
+  | ~~Photo~~ | *Removed 2026-12-07 (A-4): the server sets the car image from the brand and model.* |
 
-  **Save** MUST stay disabled until every required field, the photo included, is valid.
+  **Save** MUST stay disabled until every required field is valid.
 
 - **FR-062**: A plate MUST be 3 letters followed by 1 to 4 digits, ignoring spaces.
   - Latin plates use only these letters: A B D E G H J K L N R S T U V X Z, with digits 0–9.
@@ -466,7 +469,27 @@ The Figma frames show an earlier version of the flow. Where they differ from the
 | D-5 | C-06 shows a bank card and says the money was "debited from your card". | The money comes from the owner's Ciro wallet. The result shows the payment status. B-11's line about the owner's log being updated is kept. |
 | D-6 | Driver tiles on Owner / Home show a category (home, company). | The category belongs to a car (FR-066), because that is where the backend stores it. A driver tile can show the categories of the cars they drive. |
 | D-7 | Only success states are drawn. | Rejections, failures and empty, loading, offline and error states are added (FR-005, FR-053). They follow the missing-screens list in the inventory (§7). |
-| D-8 | Step numbers don't add up (3 vs 4 steps). | Four steps: tag tap, dashboard before, pump display, dashboard after. |
+| D-8 | Step numbers don't add up (3 vs 4 steps). | Four steps: tag tap, dashboard before, pump display, dashboard after. *Numbering replaced on 2026-12-07 by D-9 / R-2: 1 dashboard before, 2 fueling and pump display, 3 dashboard after, 4 payment; the tag tap starts the session.* |
+| D-9 | The real UI (`screenshots/real_ui/`, 2026-12-07) restyles these screens with its own palette, font and layouts. | Fuel takes the real UI's look and keeps this spec's behavior. [design/screens.md §8](design/screens.md) lists what is built where they differ (R-1 to R-16). |
+
+## API.md alignment (2026-12-07)
+
+The backend team's reference, [API.md](API.md), replaces the routes and shapes in `contracts/rest-api.md` where they differ. The app follows it:
+
+| # | API.md | What the app does |
+|---|---|---|
+| A-1 | `currentTankLevelLiters` on dashboard-after is the level **before** fueling. Dashboard-before takes the photo only. | The gauge is picked on step 1, kept with the open session on the phone (SQLite schema 2) and sent on step 3 (FR-045, R-6). |
+| A-2 | Lists are paged: `{ items, nextCursor }`, `limit` 1–100. | Every list is read to the end, 100 a page, at most 20 pages. The resume check and the payment lookup read one page. |
+| A-3 | The caller comes from the JWT: `/cars/me`, `/cars/me/driving`, `/car-ownerships/me`, `/driver-invitations/me/received` and `/me/sent`, `/owner-drivers/me`, `/ciro-fuel-transactions/me` and `/me/driven`, `/payment-verification/me`. Unknown body fields give 400. | No owner or driver id in any body. The invitation body is `{ driver, car }`. Steps send only API.md's fields (no odometer, D.T.E., `ocrRaw` or dashboard QR). |
+| A-4 | The server sets the car `image`; no upload route. | The car form has no photo (FR-061). |
+| A-5 | The category lives on the car ownership: `PATCH /car-ownerships/:id { category }`. | Adding a car with a category other than private PATCHes it after the car is created; a failed PATCH leaves it private. Changing it PATCHes the record (FR-066). |
+| A-6 | No cancel route. | Cancel is local (FR-057). |
+| A-7 | `manual-review-pending`; reasons `fuel-volume-exceeds-tank-space` and `manual-review-rejected`; invitation `expired`. | The result shows "waiting for the owner" and keeps polling; the new reasons and the expired invitation have texts. No manual-review request or owner screens. |
+| A-8 | `failureReason` is admin only; payment failures are not told apart. | The unpaid banner shows for any failed payment (FR-055); the wallet-empty line on the result is gone. |
+| A-9 | The QR code is the car's `nfcId`: up to 64 characters of `A-Z a-z 0-9 : _ -`. | `ciro-fuel:car:<id>` or a bare id is accepted; a hex-only id is upper-cased, anything else is sent as read (contracts/nfc-qr.md §2). |
+| A-10 | The transaction carries `paymentVerificationId` and `amountHalalas`. | The result finds its payment in `/ciro-fuel-transactions/me/driven` by `paymentVerificationId`; amounts use `amountHalalas`. |
+
+Open points for the backend team: API.md's `nfcId` example has colons (`04:A2:...`) while the app reads tags as uppercase hex without separators (contracts/nfc-qr.md §1), and nothing says the server normalizes it; the car response has no `ownerWalletCoversFullTank`, so the low-balance hint (FR-016) never shows; top-up (`/ciro-fuel-payment/*`) is not in API.md and is unchanged.
 
 ## Backend gaps
 

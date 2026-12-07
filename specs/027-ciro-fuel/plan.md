@@ -180,7 +180,7 @@ Reused across features, presentation only:
 - `WalletNumpad` and `WalletPaymentStatusIcon` from `payment`;
 - `ContactsService.syncContacts()` for the driver picker.
 
-Visual mapping (colors, text, icons, assets) follows [design/screens.md §5](design/screens.md). No new tokens, fonts or image assets.
+Visual mapping follows [design/screens.md §8](design/screens.md) (real UI, 2026-12-07): Fuel-only color tokens (`FuelColors`) and the Cairo font bundled under `assets/fonts/cairo/`. They apply to Fuel screens only; the rest of the app keeps `AppColors` and Montserrat. No image assets are added. (Until 2026-12-07 this said "no new tokens, fonts or image assets", per §5.)
 
 ### Route map (all under the wallet section; FR-001)
 

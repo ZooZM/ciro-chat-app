@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../bloc/rejection_detail_cubit.dart';
 import '../../widgets/fuel_error_text.dart';
 import '../../widgets/fuel_page_text.dart';
@@ -16,8 +16,8 @@ class RejectionDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('fuel.rejection.title'.tr())),
+      backgroundColor: FuelColors.background,
+      appBar: FuelAppBar(title: Text('fuel.rejection.title'.tr())),
       body: FuelPageText(
         child: BlocBuilder<RejectionDetailCubit, RejectionDetailState>(
           builder: (context, state) {
@@ -71,7 +71,7 @@ class RejectionDetailPage extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: FuelColors.surface,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
@@ -132,7 +132,7 @@ class _Row extends StatelessWidget {
             flex: 2,
             child: Text(
               label,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: const TextStyle(color: FuelColors.textSecondary),
             ),
           ),
           Expanded(

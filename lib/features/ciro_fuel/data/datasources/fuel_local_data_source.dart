@@ -47,7 +47,8 @@ class FuelLocalDataSource {
         _tempDir = tempDir;
 
   static const String databaseName = 'ciro_fuel.db';
-  static const int schemaVersion = 1;
+  /// 2: `fuel_active_session.tank_level_before_ml`.
+  static const int schemaVersion = 2;
   static const String evidenceFolder = 'fuel_evidence';
 
   final Future<Database> Function() _opener;
@@ -65,6 +66,7 @@ class FuelLocalDataSource {
       join(dir, databaseName),
       version: schemaVersion,
       onCreate: (db, _) => createSchema(db),
+      onUpgrade: upgradeSchema,
     );
   }
 
@@ -150,7 +152,8 @@ class FuelLocalDataSource {
       server_updated_at TEXT NOT NULL,
       accepted_readings_json TEXT,
       started_by_owner INTEGER NOT NULL,
-      saved_at INTEGER NOT NULL
+      saved_at INTEGER NOT NULL,
+      tank_level_before_ml INTEGER
     )''',
     '''
     CREATE TABLE IF NOT EXISTS fuel_sync_meta (
@@ -163,6 +166,17 @@ class FuelLocalDataSource {
   static Future<void> createSchema(Database db) async {
     for (final sql in _schema) {
       await db.execute(sql);
+    }
+  }
+
+  /// Adds what each version brought. The tables are a cache: nothing here
+  /// moves data.
+  @visibleForTesting
+  static Future<void> upgradeSchema(Database db, int from, int to) async {
+    if (from < 2) {
+      await db.execute(
+        'ALTER TABLE fuel_active_session ADD COLUMN tank_level_before_ml INTEGER',
+      );
     }
   }
 

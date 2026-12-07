@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
 import '../../../family_allowance/domain/entities/money.dart';
 import '../../../family_allowance/presentation/widgets/money_text.dart';
 
@@ -21,13 +21,13 @@ class LowBalanceHintBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF4E0),
+        color: FuelColors.warningLight,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, color: Color(0xFFB26A00)),
+          const Icon(Icons.info_outline, color: FuelColors.warning),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -79,6 +79,6 @@ class _BalanceLine extends StatelessWidget {
         ),
       },
     );
-    return Text(text, style: const TextStyle(color: AppColors.textPrimary));
+    return Text(text, style: const TextStyle(color: FuelColors.textPrimary));
   }
 }

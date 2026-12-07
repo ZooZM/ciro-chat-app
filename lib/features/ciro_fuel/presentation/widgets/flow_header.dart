@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
 
-/// Title, optional step label, Back and Close (design/screens.md §3).
+/// The light header of the real UI: Back at the start side, the title and
+/// its step label in the middle, Close at the end side (design/screens.md §8).
 class FlowHeader extends StatelessWidget {
   const FlowHeader({
     super.key,
@@ -21,16 +22,17 @@ class FlowHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     // Grows with large text instead of overflowing.
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 76),
+      constraints: const BoxConstraints(minHeight: 84),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
         child: Row(
           children: [
-            _RoundButton(
-              icon: Icons.close,
-              onTap: onClose,
-              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            HeaderButton(
+              icon: Icons.arrow_back_ios_new_rounded,
+              onTap: onBack,
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             ),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -39,24 +41,28 @@ class FlowHeader extends StatelessWidget {
                     title,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: FuelColors.textPrimary,
                     ),
                   ),
                   if (stepLabel != null)
                     Text(
                       stepLabel!,
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary),
+                        fontSize: 14,
+                        color: FuelColors.textSecondary,
+                      ),
                     ),
                 ],
               ),
             ),
-            _RoundButton(
-              icon: Icons.arrow_back_ios_new,
-              onTap: onBack,
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            const SizedBox(width: 8),
+            HeaderButton(
+              icon: Icons.close_rounded,
+              onTap: onClose,
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
             ),
           ],
         ),
@@ -65,28 +71,40 @@ class FlowHeader extends StatelessWidget {
   }
 }
 
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, this.onTap, this.tooltip});
+/// A white rounded-square header button; an empty slot of the same size
+/// when [onTap] is `null`, so the title stays centered.
+class HeaderButton extends StatelessWidget {
+  const HeaderButton({
+    super.key,
+    required this.icon,
+    this.onTap,
+    this.tooltip,
+    this.size = 52,
+  });
 
   final IconData icon;
   final VoidCallback? onTap;
   final String? tooltip;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    if (onTap == null) return const SizedBox(width: 48, height: 48);
+    if (onTap == null) return SizedBox(width: size, height: size);
     return Tooltip(
       message: tooltip ?? '',
       child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: FuelColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(FuelRadius.button),
+          side: const BorderSide(color: FuelColors.border),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(FuelRadius.button),
           onTap: onTap,
           child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Icon(icon, size: 20, color: AppColors.textPrimary),
+            width: size,
+            height: size,
+            child: Icon(icon, size: 22, color: FuelColors.textPrimary),
           ),
         ),
       ),

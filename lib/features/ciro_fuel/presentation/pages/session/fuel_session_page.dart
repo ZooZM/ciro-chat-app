@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../core/di/injection.dart';
 import '../../../../../core/routing/app_router.dart';
-import '../../../../../core/theme/app_colors.dart';
+import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/fuel_failure.dart';
 import '../../bloc/dashboard_capture_cubit.dart';
 import '../../bloc/fuel_result_cubit.dart';
@@ -56,15 +56,10 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
         if (canceled) {
           context.go(AppRouterName.fuelHome);
         } else {
-          final offline = cubit.state.error == FuelErrorCode.offline;
           messenger.showSnackBar(
             SnackBar(
               key: const ValueKey('cancel-failed'),
-              content: Text(
-                offline
-                    ? 'fuel.session_cancel.offline'.tr()
-                    : 'fuel.session_cancel.failed'.tr(),
-              ),
+              content: Text('fuel.session_cancel.failed'.tr()),
             ),
           );
         }
@@ -96,7 +91,6 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
     final car = state.started?.car;
     final fuel =
         car?.fuelType ?? session?.carFuelTypeSnapshot ?? session?.fuelType;
-    final capacity = car?.tankCapacityMl ?? session?.carTankCapacityMlSnapshot;
 
     // Capture phases are full-screen camera views with their own header.
     switch (state.phase) {
@@ -113,6 +107,9 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
               mode: DashboardCaptureMode.before,
               onClose: _confirmClose,
               onSkip: null,
+              capacityMl: _capacity(state),
+              car: car,
+              station: state.started?.station,
             ),
           ),
           dark: true,
@@ -137,10 +134,10 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
         );
       case SessionPhase.dashboardAfter:
         _afterAlive = true;
-        return _withBanner(state, _afterView(cubit, capacity), dark: true);
+        return _withBanner(state, _afterView(cubit, state), dark: true);
       case SessionPhase.finishing:
         if (_afterAlive) {
-          return _withBanner(state, _afterView(cubit, capacity), dark: true);
+          return _withBanner(state, _afterView(cubit, state), dark: true);
         }
         return _plain(
           state,
@@ -149,6 +146,7 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
             error: state.error,
             onFinish: cubit.complete,
           ),
+          step: 4,
         );
       case SessionPhase.fuelToAsk:
         return _plain(
@@ -160,7 +158,8 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
               onContinue: cubit.continueToPump,
             ),
           ),
-          step: 3,
+          step: 2,
+          title: 'fuel.session.fueling_title'.tr(),
         );
       case SessionPhase.result:
         return _plain(
@@ -173,7 +172,7 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
               onHome: () => context.go(AppRouterName.fuelHome),
             ),
           ),
-          step: 4,
+          title: 'fuel.result.header'.tr(),
         );
       case SessionPhase.expired:
         return _plain(
@@ -198,7 +197,7 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
     }
   }
 
-  Widget _afterView(FuelSessionCubit cubit, int? capacity) =>
+  Widget _afterView(FuelSessionCubit cubit, FuelSessionState state) =>
       BlocProvider<DashboardCaptureCubit>(
         key: const ValueKey('capture-after'),
         create: (_) => getIt<DashboardCaptureCubit>(
@@ -208,29 +207,46 @@ class _FuelSessionPageState extends State<FuelSessionPage> {
         child: DashboardCaptureView(
           mode: DashboardCaptureMode.after,
           onClose: _confirmClose,
-          capacityMl: capacity,
+          capacityMl: _capacity(state),
+          // The level was picked at step 1; ask here only when this phone
+          // doesn't have it (the session began on another phone).
+          askTankLevel: state.started?.tankLevelBeforeMl == null,
+          car: state.started?.car,
+          station: state.started?.station,
         ),
       );
 
-  /// A step on a light page: header, progress, countdown, offline note.
-  Widget _plain(FuelSessionState state, Widget body, {int step = 1}) {
+  static int? _capacity(FuelSessionState state) =>
+      state.started?.car?.tankCapacityMl ??
+      state.session?.carTankCapacityMlSnapshot;
+
+  /// A light page: header, progress for a numbered step (design/screens.md
+  /// §8, R-2), offline note. With no [step] there is no step label and no
+  /// progress (loading, result, expired).
+  Widget _plain(
+    FuelSessionState state,
+    Widget body, {
+    int? step,
+    String? title,
+  }) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: FuelColors.background,
       body: FuelPageText(
         child: SafeArea(
           child: Column(
             children: [
               FlowHeader(
-                title: 'fuel.start.title'.tr(),
-                stepLabel: 'fuel.capture.step_label'.tr(
-                  namedArgs: {'n': '$step'},
-                ),
+                title: title ?? 'fuel.start.title'.tr(),
+                stepLabel: step == null
+                    ? null
+                    : 'fuel.capture.step_label'.tr(namedArgs: {'n': '$step'}),
                 onClose: _confirmClose,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: StepProgress(current: step),
-              ),
+              if (step != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: StepProgress(current: step),
+                ),
               if (state.offline) const _OfflineNote(),
               Expanded(child: body),
             ],
@@ -268,7 +284,7 @@ class _OfflineNote extends StatelessWidget {
     return Container(
       key: const ValueKey('offline-note'),
       width: double.infinity,
-      color: const Color(0xFFFFF4E0),
+      color: FuelColors.warningLight,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Text(
         'fuel.session.offline_note'.tr(),

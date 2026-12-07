@@ -80,45 +80,59 @@ class DashboardCaptureCubit extends CaptureCubitBase<DashboardReading> {
     },
   );
 
-  /// Dashboard-after: the driver picks where the fuel gauge stands.
+  /// The car's tank, for turning a gauge position into liters.
+  int? get _tankMl =>
+      _context?.car?.tankCapacityMl ??
+      _context?.session.carTankCapacityMlSnapshot;
+
+  /// The tank level before fueling, picked at step 1 on this phone.
+  int? get _levelBeforeMl => _context?.tankLevelBeforeMl;
+
+  /// The gauge is picked at step 1 (before fueling: the server checks the
+  /// liters against the space left, API.md §9.2). Step 3 asks only when this
+  /// phone has no level from step 1.
+  bool get needsGauge =>
+      mode == DashboardCaptureMode.before || _levelBeforeMl == null;
+
+  /// The driver picks where the fuel gauge stands.
   void pickGauge(GaugePosition position) {
     final s = state;
-    if (mode != DashboardCaptureMode.after ||
-        s is! CaptureLocked<DashboardReading>) {
-      return;
-    }
+    if (!needsGauge || s is! CaptureLocked<DashboardReading>) return;
     emit(s.copyWith(gauge: position));
   }
 
-  /// Continue. Before: sends the step. After: needs a gauge, sends the step
-  /// and then `complete` in one action (FR-047); when only `complete` failed,
-  /// Finish calls `complete` and nothing else.
+  /// Continue. Before: keeps the picked level, then sends the step. After:
+  /// sends the step with the level from step 1 and then `complete` in one
+  /// action (FR-047); when only `complete` failed, Finish calls `complete`
+  /// and nothing else.
   Future<void> submit() async {
     final s = state;
     if (s is! CaptureLocked<DashboardReading>) return;
     final after = mode == DashboardCaptureMode.after;
-    if (after && s.gauge == null && !s.stepSent) return;
+    if (needsGauge && s.gauge == null && !s.stepSent) return;
     await submitWith((locked) async {
       if (!locked.stepSent) {
+        final tank = _tankMl;
+        final level = locked.gauge != null && tank != null
+            ? tankLevelMl(locked.gauge!, tank)
+            : _levelBeforeMl;
+        if (level == null) {
+          return left<FuelFailure, Object?>(
+            const FuelFailure(FuelErrorCode.carIncomplete),
+          );
+        }
         if (!after) {
+          await _repository.saveTankLevelBefore(sessionId, level);
           return _repository.sendDashboardBefore(
             sessionId,
             locked.reading,
             locked.evidence,
           );
         }
-        final tank =
-            _context?.car?.tankCapacityMl ??
-            _context?.session.carTankCapacityMlSnapshot;
-        if (tank == null) {
-          return left<FuelFailure, Object?>(
-            const FuelFailure(FuelErrorCode.carIncomplete),
-          );
-        }
         final sent = await _repository.sendDashboardAfter(
           sessionId,
           locked.reading,
-          tankLevelMl(locked.gauge!, tank),
+          level,
           locked.evidence,
         );
         if (sent.isLeft()) return sent;

@@ -73,6 +73,7 @@ void main() {
       SessionStatus.dashboardBeforeDone: SessionPhase.fuelToAsk,
       SessionStatus.pumpDone: SessionPhase.dashboardAfter,
       SessionStatus.dashboardAfterDone: SessionPhase.finishing,
+      SessionStatus.manualReviewPending: SessionPhase.result,
       SessionStatus.accepted: SessionPhase.result,
       SessionStatus.rejected: SessionPhase.result,
       SessionStatus.expired: SessionPhase.expired,
@@ -210,7 +211,7 @@ void main() {
     await c.close();
   });
 
-  group('cancel (B-14)', () {
+  group('cancel (local, no server route)', () {
     test('success → gone, so the page returns to Fuel home', () async {
       when(
         () => repo.cancel('v1'),
@@ -227,13 +228,13 @@ void main() {
     test('failure → false, the step stays and the error shows', () async {
       when(
         () => repo.cancel('v1'),
-      ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
+      ).thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.notFound)));
       final c = await open();
       stream.add(started(SessionStatus.pumpDone));
       await pumpEventQueue();
       expect(await c.cancel(), isFalse);
       expect(c.state.phase, SessionPhase.dashboardAfter);
-      expect(c.state.error, FuelErrorCode.offline);
+      expect(c.state.error, FuelErrorCode.notFound);
       expect(c.state.canceling, isFalse);
       await c.close();
     });

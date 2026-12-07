@@ -5,6 +5,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/car.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_session.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/person.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/cars_repository.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/fuel_session_repository.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
@@ -249,6 +250,31 @@ void main() {
       await c.close();
     });
 
+    test('the drivers row gets names from the cache and categories from my cars', () async {
+      final c = cubit();
+      await c.load();
+      carStream.add([
+        aCar('c1').copyWith(
+          driverIds: ['d1', 'd2'],
+          ownershipCategory: OwnershipCategory.family,
+        ),
+        aCar('c2').copyWith(
+          driverIds: ['d2'],
+          ownershipCategory: OwnershipCategory.business,
+        ),
+      ]);
+      drivers.people.add({'d1': const Person(id: 'd1', name: 'Sara')});
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.driverIds, ['d1', 'd2']);
+      expect(c.state.people['d1']?.name, 'Sara');
+      expect(c.state.categoriesOf('d1'), [OwnershipCategory.family]);
+      expect(c.state.categoriesOf('d2'), [
+        OwnershipCategory.family,
+        OwnershipCategory.business,
+      ]);
+      await c.close();
+    });
+
     test('a refresh also asks for the cars I drive and my invitations', () async {
       final c = cubit();
       await c.load();
@@ -304,8 +330,9 @@ void main() {
 
     final recent = updated.subtract(const Duration(days: 1));
 
+    // Any failed payment: the owner's response has no reason (API.md §10).
     test(
-      'lists fuelings that failed for a short wallet, within 7 days',
+      'lists every failed payment within 7 days, whatever the reason',
       () async {
         final c = cubit();
         await c.load();
@@ -323,6 +350,7 @@ void main() {
               reason: PaymentFailureReason.transferError,
               at: recent,
             ),
+            tx(id: 'e', status: PaymentStatus.failed, at: recent),
             tx(id: 'c', status: PaymentStatus.completed, at: recent),
             tx(
               id: 'd',
@@ -333,7 +361,10 @@ void main() {
           ]),
         );
         await Future<void>.delayed(Duration.zero);
-        expect([for (final i in c.state.unpaid) i.transaction.id], ['a']);
+        expect(
+          [for (final i in c.state.unpaid) i.transaction.id],
+          ['a', 'b', 'e'],
+        );
         await c.close();
       },
     );

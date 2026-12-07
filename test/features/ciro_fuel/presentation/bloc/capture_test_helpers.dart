@@ -28,6 +28,7 @@ class MockStationsRepo extends Mock implements StationsRepository {}
 MockSessionRepo mockSessionRepo({StartedSession? cached}) {
   final r = MockSessionRepo();
   when(r.cachedActive).thenAnswer((_) async => cached);
+  when(() => r.saveTankLevelBefore(any(), any())).thenAnswer((_) async {});
   return r;
 }
 

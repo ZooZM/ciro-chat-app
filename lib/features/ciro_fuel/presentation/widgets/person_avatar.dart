@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
 import '../../../../core/utils/url_utils.dart';
 
 /// A person's photo, or their first letter when there is none.
@@ -21,16 +21,16 @@ class PersonAvatar extends StatelessWidget {
     final fallback = Container(
       width: size,
       height: size,
-      color: AppColors.primaryLight,
+      color: FuelColors.primaryLight,
       alignment: Alignment.center,
       child: initial == null
-          ? Icon(Icons.person_outline, size: size * 0.55, color: AppColors.primary)
+          ? Icon(Icons.person_outline, size: size * 0.55, color: FuelColors.primary)
           : Text(
               initial,
               style: TextStyle(
                 fontSize: size * 0.45,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primaryDark,
+                color: FuelColors.primaryDark,
               ),
             ),
     );

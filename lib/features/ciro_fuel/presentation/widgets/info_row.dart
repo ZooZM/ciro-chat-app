@@ -1,39 +1,57 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
 
+/// A label at the start and its value at the end, as in the real UI's
+/// fueling and receipt cards. [highlight] makes the value bold green (the
+/// amount charged).
 class InfoRow extends StatelessWidget {
-  const InfoRow({super.key, required this.label, required this.value, this.valueWidget});
+  const InfoRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.valueWidget,
+    this.highlight = false,
+  });
 
   final String label;
   final String value;
   final Widget? valueWidget;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
+    final valueStyle = TextStyle(
+      fontSize: highlight ? 18 : 16,
+      fontWeight: highlight ? FontWeight.w800 : FontWeight.w600,
+      color: highlight ? FuelColors.primary : FuelColors.textPrimary,
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             flex: 2,
-            child: Text(label,
-                style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 15,
+                color: FuelColors.textSecondary,
+              ),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             flex: 3,
-            child: valueWidget ??
-                Text(
-                  value,
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: DefaultTextStyle.merge(
+                style: valueStyle,
+                textAlign: TextAlign.end,
+                child: valueWidget ?? Text(value, textAlign: TextAlign.end),
+              ),
+            ),
           ),
         ],
       ),

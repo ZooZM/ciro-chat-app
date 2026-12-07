@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
+import 'fuel_style.dart';
 
 /// "Ciro Fuel" entry on the wallet home (FR-001).
 class FuelEntryTile extends StatelessWidget {
@@ -12,7 +12,7 @@ class FuelEntryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: FuelColors.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         key: const ValueKey('fuel-entry-tile'),
@@ -26,11 +26,11 @@ class FuelEntryTile extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
+                  color: FuelColors.primaryLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.local_gas_station_outlined,
-                    color: AppColors.primary),
+                    color: FuelColors.primary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -42,19 +42,19 @@ class FuelEntryTile extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: FuelColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'fuel.common.entry_subtitle'.tr(),
                       style: const TextStyle(
-                          fontSize: 13, color: AppColors.textSecondary),
+                          fontSize: 13, color: FuelColors.textSecondary),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+              const Icon(Icons.chevron_right, color: FuelColors.textSecondary),
             ],
           ),
         ),

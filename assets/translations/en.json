@@ -925,18 +925,26 @@
       "drivers_row": "Drivers: {drivers} · invitations waiting: {pending}",
       "owned_by": "Owner: {name}",
       "unpaid_title": "Fueling not paid",
-      "unpaid_body_one": "{car} couldn't be paid because your Ciro wallet doesn't have enough money. Top up so the next fueling goes through.",
-      "unpaid_body_many": "{n} fuelings couldn't be paid because your Ciro wallet doesn't have enough money. Top up so the next ones go through.",
+      "unpaid_body_one": "The payment for the {car} fueling did not go through. Check your Ciro wallet and top up if needed.",
+      "unpaid_body_many": "{n} fueling payments did not go through. Check your Ciro wallet and top up if needed.",
       "unpaid_top_up": "Top up",
       "unpaid_view": "View",
-      "unpaid_dismiss": "Dismiss"
+      "unpaid_dismiss": "Dismiss",
+      "wallet_title": "Ciro wallet",
+      "hide_balance": "Hide balance",
+      "show_balance": "Show balance",
+      "month_spent": "Spent this month",
+      "month_liters": "Liters this month",
+      "drivers_title": "Drivers",
+      "history_title": "Recent fuelings",
+      "resume_awaiting": "Waiting for the car owner to check this fueling."
     },
     "start": {
-      "title": "Start fueling",
-      "s1": "Tap the car tag, or scan its QR code",
-      "s2": "Scan your dashboard",
-      "s3": "Scan the pump display",
-      "s4": "Scan your dashboard again",
+      "title": "New fueling",
+      "s1": "Scan your dashboard",
+      "s2": "Fuel and scan the pump",
+      "s3": "Scan your dashboard again",
+      "s4": "Payment goes through by itself",
       "partner_reminder": "Only at Ciro partner stations. Stand next to the pump.",
       "tap_prompt": "Tap the car tag",
       "tap_hint": "Hold the top of your phone near the tag on your car",
@@ -963,7 +971,15 @@
       "low_balance_driver": "The owner's wallet may not cover a full tank. You can still fuel; the payment may be declined.",
       "started_title": "Ready to fuel",
       "car_unknown": "Your car",
-      "nfc_alert": "Hold the top of your phone near the car tag"
+      "nfc_alert": "Hold the top of your phone near the car tag",
+      "subtitle": "4 steps · under 3 minutes",
+      "steps_title": "How it works",
+      "s1_sub": "The odometer, the range and the tank level, before fueling",
+      "s2_sub": "Ask for the fuel, then photograph the pump display",
+      "s3_sub": "The odometer after fueling",
+      "s4_sub": "The station is paid from the owner's Ciro wallet",
+      "your_car": "Car for this fueling",
+      "begin": "Start step 1"
     },
     "session": {
       "close_title": "Close this session?",
@@ -982,7 +998,10 @@
       "fuel_to_ask_body": "Tell the attendant which fuel to put in. Keep the pump display clear and in view for the camera.",
       "fuel_to_ask_price": "Price per liter",
       "fuel_to_ask_updated": "Updated {when}",
-      "fuel_to_ask_continue": "Scan the pump display"
+      "fuel_to_ask_continue": "Scan the pump display",
+      "fueling_title": "Fueling",
+      "price_updated": "Price updated",
+      "pay_tip": "The owner's Ciro wallet pays the station when you finish the last step."
     },
     "capture": {
       "dashboard_before_title": "Dashboard before fueling",
@@ -1023,13 +1042,23 @@
       "warn_odometer_drop": "The odometer is lower than before fueling. It may have been misread.",
       "warn_suffix": "The payment will probably be rejected. Scan again if the reading looks wrong.",
       "gauge_title": "Where is the fuel gauge now?",
+      "gauge_title_before": "Where was the fuel gauge before fueling?",
       "gauge_hint": "Pick the gauge position to continue",
       "gauge_empty": "Empty",
       "gauge_quarter": "¼",
       "gauge_half": "½",
       "gauge_three_quarters": "¾",
       "gauge_full": "Full",
-      "finish": "Finish"
+      "finish": "Finish",
+      "row_car": "Car",
+      "row_station": "Station",
+      "live_photo": "Live photo from the camera · {time}",
+      "price_match": "Price check",
+      "price_match_ok": "Matches the published price",
+      "price_match_no": "Differs from the published price",
+      "review_title": "Review the photo",
+      "photo_read": "Photo read",
+      "auto_read": "Reading is automatic. Hold the camera steady."
     },
     "tips": {
       "title": "Move a little and scan again",
@@ -1059,19 +1088,25 @@
       "failed_title": "The payment did not go through",
       "no_payment": "No payment was made through Ciro Fuel for this fueling.",
       "pay_another_way": "Please pay the station another way, for example by cash or card at the station.",
-      "wallet_empty": "The owner's wallet didn't have enough money.",
       "start_again": "Start again",
       "start_again_note": "Starting again helps only while the pump display still shows this sale.",
       "back_home": "Back to home",
       "reasons_title": "Why it was not accepted",
-      "offline_note": "You are offline. The status may be out of date."
+      "offline_note": "You are offline. The status may be out of date.",
+      "header": "Fueling result",
+      "amount": "Amount",
+      "paid_to_station": "Paid to the station",
+      "awaiting_owner_title": "Waiting for the car owner",
+      "awaiting_owner_body": "You asked for a manual check. The car owner reads the pump photo and approves or rejects it within 10 minutes. This screen updates by itself."
     },
     "reasons": {
       "carFuelTypeMismatch": "The fuel type sent ({sent}) isn't this car's ({car}).",
       "stationFuelTypeUnsupported": "This station doesn't sell {fuel}, according to Ciro Fuel's records.",
       "litersExceedTank": "The pump shows {liters} L, which is more than this car's {tank} L tank.",
+      "litersExceedTankSpace": "The pump shows {liters} L, more than the tank had room for: it held {level} L of {tank} L before fueling.",
       "unitPriceMismatch": "The pump's price per liter (SAR {price}) doesn't match the published price for {fuel} (SAR {published}). If a different fuel was pumped, that is why.",
-      "totalMismatch": "The pump's total (SAR {total}) doesn't match {liters} L at the published price (SAR {calculated})."
+      "totalMismatch": "The pump's total (SAR {total}) doesn't match {liters} L at the published price (SAR {calculated}).",
+      "manualReviewRejected": "The car owner rejected the manual check. Nothing was charged."
     },
     "payment_status": {
       "pending": "Waiting to pay",
@@ -1119,12 +1154,6 @@
       "tank": "Tank capacity (liters)",
       "km": "Total kilometers",
       "ownership": "This car is",
-      "photo": "Car photo",
-      "photo_add": "Add a photo",
-      "photo_change": "Change photo",
-      "photo_camera": "Take a photo",
-      "photo_gallery": "Choose from gallery",
-      "photo_required": "A photo of the car is required.",
       "save": "Save",
       "saving": "Saving…",
       "no_tag": "No tag",
@@ -1197,7 +1226,8 @@
       "contacts_failed": "Could not load your contacts. Check your connection.",
       "send": "Invite",
       "sending": "Sending…",
-      "sent": "Invitation sent to {name}"
+      "sent": "Invitation sent to {name}",
+      "expired": "Invitation expired"
     },
     "invitations": {
       "title": "Invitations",
@@ -1207,7 +1237,8 @@
       "reject": "Reject",
       "accepted": "Accepted",
       "rejected": "Rejected",
-      "earlier": "Earlier"
+      "earlier": "Earlier",
+      "expired": "Expired"
     },
     "history": {
       "title": "History",
@@ -1231,9 +1262,6 @@
       "unknown_car": "A car",
       "unknown_driver": "A driver",
       "unknown_station": "A station",
-      "this_month": "This month",
-      "spent": "Spent",
-      "fueled": "Fueled",
       "recent": "Recent fuelings",
       "car_empty": "No fueling for this car yet.",
       "see_all": "See all",
@@ -1319,9 +1347,8 @@
     },
     "session_cancel": {
       "action": "Cancel session",
-      "confirm_body": "The car is freed right away and you can start again. Nothing is charged.",
-      "failed": "We couldn't cancel the session. Check your connection and try again.",
-      "offline": "You need a connection to cancel the session."
+      "confirm_body": "This phone stops the session and nothing is charged. The server closes it after 30 minutes without activity.",
+      "failed": "We couldn't cancel the session. Check your connection and try again."
     }
   }
 }

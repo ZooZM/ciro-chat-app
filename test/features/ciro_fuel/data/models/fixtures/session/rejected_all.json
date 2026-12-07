@@ -21,7 +21,9 @@
     "car-fuel-type-mismatch",
     "station-fuel-type-unsupported",
     "fuel-volume-exceeds-tank-capacity",
+    "fuel-volume-exceeds-tank-space",
     "unit-price-mismatch",
-    "total-amount-mismatch"
+    "total-amount-mismatch",
+    "manual-review-rejected"
   ]
 }

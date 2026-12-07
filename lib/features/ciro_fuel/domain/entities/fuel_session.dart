@@ -96,11 +96,17 @@ class FuelSession extends Equatable {
   /// The after step is done; only `complete` is left.
   bool get readyToComplete => status == SessionStatus.dashboardAfterDone;
 
+  /// Waiting for the car owner to approve or reject a manual verification.
+  bool get awaitingOwner => status == SessionStatus.manualReviewPending;
+
+  /// Not decided yet. A manual review is open too: the owner's decision is
+  /// still to come and the phone keeps the session to show it.
   bool get isOpen => switch (status) {
     SessionStatus.tagScanned ||
     SessionStatus.dashboardBeforeDone ||
     SessionStatus.pumpDone ||
-    SessionStatus.dashboardAfterDone => true,
+    SessionStatus.dashboardAfterDone ||
+    SessionStatus.manualReviewPending => true,
     _ => false,
   };
 
@@ -168,7 +174,12 @@ class FuelSession extends Equatable {
 
 /// The result of starting a session plus what the header shows (FR-012).
 class StartedSession extends Equatable {
-  const StartedSession({required this.session, this.car, this.station});
+  const StartedSession({
+    required this.session,
+    this.car,
+    this.station,
+    this.tankLevelBeforeMl,
+  });
 
   final FuelSession session;
 
@@ -176,6 +187,19 @@ class StartedSession extends Equatable {
   final Car? car;
   final Station? station;
 
+  /// The tank level the driver picked at step 1, kept on this phone until
+  /// step 3 sends it as `currentTankLevelLiters` (API.md §9.2). `null` when
+  /// it was not picked on this phone: step 3 then asks for it.
+  final int? tankLevelBeforeMl;
+
+  StartedSession copyWith({FuelSession? session, int? tankLevelBeforeMl}) =>
+      StartedSession(
+        session: session ?? this.session,
+        car: car,
+        station: station,
+        tankLevelBeforeMl: tankLevelBeforeMl ?? this.tankLevelBeforeMl,
+      );
+
   @override
-  List<Object?> get props => [session, car, station];
+  List<Object?> get props => [session, car, station, tankLevelBeforeMl];
 }

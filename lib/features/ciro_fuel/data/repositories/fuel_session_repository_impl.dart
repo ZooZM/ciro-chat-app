@@ -9,6 +9,7 @@ import '../../domain/entities/car.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/fuel_session.dart';
+import '../../domain/entities/fuel_transaction.dart';
 import '../../domain/entities/readings.dart';
 import '../../domain/entities/station.dart';
 import '../../domain/repositories/fuel_session_repository.dart';
@@ -17,8 +18,11 @@ import '../datasources/cars_remote_data_source.dart';
 import '../datasources/fuel_local_data_source.dart';
 import '../datasources/session_remote_data_source.dart';
 import '../datasources/stations_remote_data_source.dart';
+import '../datasources/transactions_remote_data_source.dart';
 import '../models/car_model.dart';
+import '../models/fuel_json.dart';
 import '../models/fuel_session_model.dart';
+import '../models/fuel_transaction_model.dart';
 import '../models/station_model.dart';
 import '../models/step_request_builder.dart';
 
@@ -29,12 +33,14 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
     this._stations,
     this._cars,
     this._local,
+    this._transactions,
   );
 
   final SessionRemoteDataSource _remote;
   final StationsRemoteDataSource _stations;
   final CarsRemoteDataSource _cars;
   final FuelLocalDataSource _local;
+  final TransactionsRemoteDataSource _transactions;
 
   // ── writes: online only ────────────────────────────────────────────────
 
@@ -68,7 +74,7 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
   ) => _step(
     id,
     evidence,
-    () => StepRequestBuilder.dashboardBefore(id, reading, evidence),
+    () => StepRequestBuilder.dashboardBefore(id, evidence),
   );
 
   @override
@@ -87,13 +93,20 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
   Future<Either<FuelFailure, FuelSession>> sendDashboardAfter(
     String id,
     DashboardReading reading,
-    int tankLevelMl,
+    int tankLevelBeforeMl,
     EvidencePhoto evidence,
   ) => _step(
     id,
     evidence,
-    () => StepRequestBuilder.dashboardAfter(id, reading, tankLevelMl, evidence),
+    () => StepRequestBuilder.dashboardAfter(id, tankLevelBeforeMl, evidence),
   );
+
+  @override
+  Future<void> saveTankLevelBefore(String id, int levelMl) async {
+    final row = await _local.readActiveSession();
+    if (row == null || row['id'] != id) return;
+    await _local.saveActiveSession({...row, 'tank_level_before_ml': levelMl});
+  }
 
   Future<Either<FuelFailure, FuelSession>> _step(
     String id,
@@ -109,25 +122,31 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
 
   @override
   Future<Either<FuelFailure, FuelSession>> complete(String id) =>
-      _guard(id, () async => _save(id, await _remote.complete(id)));
+      _guard(id, () async {
+        final session = await _save(id, await _remote.complete(id));
+        await _syncPayment(session);
+        return session;
+      });
+
+  /// Local only: there is no cancel route (API.md §9).
+  @override
+  Future<Either<FuelFailure, FuelSession>> cancel(String id) =>
+      _guard(null, () async {
+        final cached = await _compose(id);
+        await releaseSession(id);
+        if (cached == null) throw const FuelFailure(FuelErrorCode.notFound);
+        return cached.session.copyWith(status: SessionStatus.canceled);
+      });
 
   // ── reads: network → cache → stream ────────────────────────────────────
 
   @override
-  Future<Either<FuelFailure, FuelSession>> cancel(String id) =>
-      _guard(null, () async {
-        final session = FuelSessionModel.fromJson(await _remote.cancel(id));
-        if (session == null) throw const FuelFailure(FuelErrorCode.unknown);
-        if (session.status != SessionStatus.canceled) {
-          throw const FuelFailure(FuelErrorCode.unknown);
-        }
-        await releaseSession(id);
+  Future<Either<FuelFailure, FuelSession>> refreshSession(String id) =>
+      _guard(id, () async {
+        final session = await _save(id, await _remote.get(id));
+        await _syncPayment(session);
         return session;
       });
-
-  @override
-  Future<Either<FuelFailure, FuelSession>> refreshSession(String id) =>
-      _guard(id, () async => _save(id, await _remote.get(id)));
 
   @override
   Future<Either<FuelFailure, FuelSession>> loadSession(String id) =>
@@ -140,13 +159,15 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
   @override
   Future<Either<FuelFailure, StartedSession?>> restoreActive() =>
       _guard(null, () async {
-        final raw = await _remote.active();
-        if (raw == null) {
+        // Only the newest session counts: an older one still open was
+        // abandoned and is about to expire.
+        final recent = await _remote.recent(limit: 1);
+        final raw = recent.isEmpty ? null : recent.first;
+        final session = raw == null ? null : FuelSessionModel.fromJson(raw);
+        if (raw == null || session == null || !session.isOpen) {
           await _local.clearActiveSession();
           return null;
         }
-        final session = FuelSessionModel.fromJson(raw);
-        if (session == null) throw const FuelFailure(FuelErrorCode.unknown);
         await _save(session.id, raw);
         return _compose(session.id);
       });
@@ -234,8 +255,26 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
       car: car,
       station: station,
       startedByOwner: startedByOwner,
+      tankLevelBeforeMl: same ? FuelSessionModel.tankLevelBeforeMl(row) : null,
     );
     return session;
+  }
+
+  /// An accepted session's payment is its transaction, found by
+  /// `paymentVerificationId` among the fuel I drove (API.md §10, §11.1). Best
+  /// effort: a failure leaves the cached payment as it was.
+  Future<void> _syncPayment(FuelSession session) async {
+    if (session.status != SessionStatus.accepted) return;
+    try {
+      for (final json in await _transactions.recentDriven()) {
+        if (readString(json['paymentVerificationId']) != session.id) continue;
+        final tx = FuelTransactionModel.fromJson(json);
+        if (tx != null) await _storeTransaction(tx);
+        return;
+      }
+    } on FuelFailure catch (f) {
+      debugPrint('[FuelSessionRepository] payment lookup: ${f.code.name}');
+    }
   }
 
   Future<void> _persist(
@@ -244,6 +283,7 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
     required Car? car,
     required Station? station,
     required bool startedByOwner,
+    int? tankLevelBeforeMl,
   }) async {
     // A session that is over for good is not remembered (FR-056).
     if (session.status == SessionStatus.expired ||
@@ -258,30 +298,33 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
         car: car,
         station: station,
         startedByOwner: startedByOwner,
+        tankLevelBeforeMl: tankLevelBeforeMl,
       ),
     );
     final tx = FuelSessionModel.transactionOf(session);
-    if (tx != null) {
-      final old = await _local.read(
-        FuelTable.transactions,
-        where: 'verification_id = ?',
-        whereArgs: [tx.verificationId],
-      );
-      final oldTx = old.isEmpty
-          ? null
-          : FuelSessionModel.transactionFromRow(old.first);
-      // Statuses only move forward (constitution II).
-      final keepOld =
-          oldTx != null && !canReplacePaymentStatus(oldTx.status, tx.status);
-      if (!keepOld) {
-        await _local.replace(
-          FuelTable.transactions,
-          [FuelSessionModel.transactionToRow(tx)],
-          where: 'verification_id = ?',
-          whereArgs: [tx.verificationId],
-        );
-      }
+    if (tx != null) await _storeTransaction(tx);
+  }
+
+  /// Writes the session's transaction; statuses only move forward
+  /// (constitution II).
+  Future<void> _storeTransaction(FuelTransaction tx) async {
+    final old = await _local.read(
+      FuelTable.transactions,
+      where: 'verification_id = ?',
+      whereArgs: [tx.verificationId],
+    );
+    final oldTx = old.isEmpty
+        ? null
+        : FuelSessionModel.transactionFromRow(old.first);
+    if (oldTx != null && !canReplacePaymentStatus(oldTx.status, tx.status)) {
+      return;
     }
+    await _local.replace(
+      FuelTable.transactions,
+      [FuelSessionModel.transactionToRow(tx)],
+      where: 'verification_id = ?',
+      whereArgs: [tx.verificationId],
+    );
   }
 
   Future<StartedSession?> _compose(String id) async {
@@ -304,7 +347,7 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
     final held = started.session.payment;
     final status = promotePaymentStatus(held?.status, tx.status);
     final cacheWins = status == tx.status;
-    return StartedSession(
+    return started.copyWith(
       session: started.session.copyWith(
         payment: SessionPaymentRef(
           transactionId: tx.id,
@@ -313,8 +356,6 @@ class FuelSessionRepositoryImpl implements FuelSessionRepository {
           amountHalalas: tx.amountHalalas,
         ),
       ),
-      car: started.car,
-      station: started.station,
     );
   }
 

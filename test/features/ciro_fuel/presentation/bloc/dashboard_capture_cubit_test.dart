@@ -282,11 +282,25 @@ void main() {
     expect(f.existsSync(), isFalse);
   });
 
-  test('pickGauge works on the after step only', () async {
-    final f = evidenceFile(tmp, 'e');
+  // R-6: the tank level is picked at step 1, before fueling (API.md §9.2).
+  test('pickGauge works at step 1; at step 3 only with no level kept', () async {
+    final before = cubit();
+    expect(before.needsGauge, isTrue);
+    await before.start(testPreview);
+    reader.controller!.add(lockedProgress(evidenceFile(tmp, 'e')));
+    await pumpEventQueue();
+    before.pickGauge(GaugePosition.half);
+    expect(
+      (before.state as CaptureLocked<DashboardReading>).gauge,
+      GaugePosition.half,
+    );
+    await before.close();
+
+    // Step 3 on a phone that has no level from step 1 asks for it.
     final after = cubit(mode: DashboardCaptureMode.after);
     await after.start(testPreview);
-    reader.controller!.add(lockedProgress(f));
+    expect(after.needsGauge, isTrue);
+    reader.controller!.add(lockedProgress(evidenceFile(tmp, 'f')));
     await pumpEventQueue();
     after.pickGauge(GaugePosition.half);
     expect(
@@ -294,14 +308,6 @@ void main() {
       GaugePosition.half,
     );
     await after.close();
-
-    final before = cubit();
-    await before.start(testPreview);
-    reader.controller!.add(lockedProgress(evidenceFile(tmp, 'f')));
-    await pumpEventQueue();
-    before.pickGauge(GaugePosition.half);
-    expect((before.state as CaptureLocked<DashboardReading>).gauge, isNull);
-    await before.close();
   });
 
   group('submit', () {
@@ -335,11 +341,13 @@ void main() {
       required File photo,
       DashboardReading? before,
       DashboardReading reading = dashboardReading,
+      int? levelBefore,
     }) async {
       when(repo.cachedActive).thenAnswer(
         (_) async => StartedSession(
           session: sess(SessionStatus.pumpDone, before: before),
           car: car60(),
+          tankLevelBeforeMl: levelBefore,
         ),
       );
       final c = cubit(mode: mode);
@@ -361,7 +369,8 @@ void main() {
       when(() => repo.sendDashboardBefore(any(), any(), any()))
           .thenAnswer((_) async => right(sess(SessionStatus.dashboardBeforeDone)));
       final c = await lockedCubit(DashboardCaptureMode.before, photo: f)
-        ..onSessionChanged = () => told++;
+        ..onSessionChanged = (() => told++)
+        ..pickGauge(GaugePosition.quarter);
       final states = <CaptureState>[];
       c.stream.listen(states.add);
       await c.submit();
@@ -379,7 +388,8 @@ void main() {
       final f = evidenceFile(tmp, 's2');
       when(() => repo.sendDashboardBefore(any(), any(), any()))
           .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.offline)));
-      final c = await lockedCubit(DashboardCaptureMode.before, photo: f);
+      final c = await lockedCubit(DashboardCaptureMode.before, photo: f)
+        ..pickGauge(GaugePosition.quarter);
       await c.submit();
       var s = c.state as CaptureLocked<DashboardReading>;
       expect(s.submit, const SubmitFailed(FuelErrorCode.offline));
@@ -399,7 +409,8 @@ void main() {
             .thenAnswer((_) async => left(FuelFailure(code)));
         var told = 0;
         final c = await lockedCubit(DashboardCaptureMode.before, photo: f)
-          ..onSessionChanged = () => told++;
+          ..onSessionChanged = (() => told++)
+          ..pickGauge(GaugePosition.quarter);
         await c.submit();
         expect((c.state as CaptureLocked).submit, SubmitFailed(code));
         expect(told, 1, reason: '$code');
@@ -411,7 +422,8 @@ void main() {
       final f = evidenceFile(tmp, 's4');
       when(() => repo.sendDashboardBefore(any(), any(), any()))
           .thenAnswer((_) async => left(const FuelFailure(FuelErrorCode.imageRejected)));
-      final c = await lockedCubit(DashboardCaptureMode.before, photo: f);
+      final c = await lockedCubit(DashboardCaptureMode.before, photo: f)
+        ..pickGauge(GaugePosition.quarter);
       await c.submit();
       expect((c.state as CaptureLocked).submit, const SubmitFailed(FuelErrorCode.imageRejected));
       await c.rescan();
@@ -420,7 +432,54 @@ void main() {
       await c.close();
     });
 
-    test('after: Continue does nothing until a gauge is picked', () async {
+    test('before: Continue does nothing until a gauge is picked', () async {
+      final f = evidenceFile(tmp, 's5a');
+      final c = await lockedCubit(DashboardCaptureMode.before, photo: f);
+      await c.submit();
+      verifyNever(() => repo.sendDashboardBefore(any(), any(), any()));
+      verifyNever(() => repo.saveTankLevelBefore(any(), any()));
+      expect((c.state as CaptureLocked).submit, const SubmitIdle());
+      await c.close();
+    });
+
+    test('before: ¼ of a 60 L tank is kept as 15,000 ml, then sent', () async {
+      final f = evidenceFile(tmp, 's5b');
+      when(() => repo.sendDashboardBefore(any(), any(), any()))
+          .thenAnswer((_) async => right(sess(SessionStatus.dashboardBeforeDone)));
+      final c = await lockedCubit(DashboardCaptureMode.before, photo: f)
+        ..pickGauge(GaugePosition.quarter);
+      await c.submit();
+      verifyInOrder([
+        () => repo.saveTankLevelBefore('sess', 15000),
+        () => repo.sendDashboardBefore('sess', dashboardReading, any()),
+      ]);
+      verifyNever(() => repo.complete(any()));
+      await c.close();
+    });
+
+    test('after: the level from step 1 goes out with no gauge to pick', () async {
+      final f = evidenceFile(tmp, 's5c');
+      when(() => repo.sendDashboardAfter(any(), any(), any(), any()))
+          .thenAnswer((_) async => right(sess(SessionStatus.dashboardAfterDone)));
+      when(() => repo.complete(any()))
+          .thenAnswer((_) async => right(sess(SessionStatus.accepted)));
+      final c = await lockedCubit(
+        DashboardCaptureMode.after,
+        photo: f,
+        levelBefore: 15000,
+      );
+      expect(c.needsGauge, isFalse);
+      c.pickGauge(GaugePosition.full); // ignored: the level is known
+      expect((c.state as CaptureLocked).gauge, isNull);
+      await c.submit();
+      verifyInOrder([
+        () => repo.sendDashboardAfter('sess', dashboardReading, 15000, any()),
+        () => repo.complete('sess'),
+      ]);
+      await c.close();
+    });
+
+    test('after with no level kept: Continue waits for a gauge', () async {
       final f = evidenceFile(tmp, 's5');
       final c = await lockedCubit(DashboardCaptureMode.after, photo: f);
       await c.submit();
@@ -429,7 +488,7 @@ void main() {
       await c.close();
     });
 
-    test('after: ¾ of a 60 L tank is sent as 45,000 ml, then complete', () async {
+    test('after with no level kept: ¾ of a 60 L tank is sent as 45,000 ml, then complete', () async {
       final f = evidenceFile(tmp, 's6');
       when(() => repo.sendDashboardAfter(any(), any(), any(), any()))
           .thenAnswer((_) async => right(sess(SessionStatus.dashboardAfterDone)));

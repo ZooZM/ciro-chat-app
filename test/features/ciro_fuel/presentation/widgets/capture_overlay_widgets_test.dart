@@ -1,7 +1,7 @@
-import 'package:ciro_chat_app/core/theme/app_colors.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/services/guide_box.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/camera_header.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/fuel_style.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/guide_box_overlay.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/scan_field_chips.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/widgets/step_progress.dart';
@@ -42,7 +42,7 @@ void main() {
     );
     expect(
       GuideBoxPainter(box: GuideBox.dashboard, locked: true).bracketColor,
-      AppColors.primary,
+      FuelColors.primary,
     );
     expect(
       GuideBoxPainter(
@@ -88,9 +88,9 @@ void main() {
                     .decoration!)
                 as BoxDecoration)
             .color!;
-    expect(colorOf(1), AppColors.primary);
-    expect(colorOf(2), AppColors.primary);
-    expect(colorOf(3), isNot(AppColors.primary));
+    expect(colorOf(1), FuelColors.primary);
+    expect(colorOf(2), FuelColors.primary);
+    expect(colorOf(3), isNot(FuelColors.primary));
     expect(find.byType(Expanded), findsNWidgets(4));
   });
 

@@ -12,7 +12,7 @@ import 'fuel_json.dart';
 import 'fuel_session_model.dart';
 import 'fuel_units.dart';
 
-/// `CiroFuelTransactionResponseDto` (contracts §7) ↔ [FuelTransaction] ↔ the
+/// `CiroFuelTransactionResponse` (API.md §10) ↔ [FuelTransaction] ↔ the
 /// `fuel_transactions` row. The B-16 detail rides on the same DTO and is kept
 /// as raw JSON in `detail_json`.
 class FuelTransactionModel {
@@ -33,6 +33,8 @@ class FuelTransactionModel {
       );
       return null;
     }
+    // `amountHalalas` is exact; `amountPaid` (SAR) is the fallback.
+    final halalas = readNum(json['amountHalalas']);
     final paid = readNum(json['amountPaid']);
     final liters = readNum(json['amountRefueled']);
     // A failed payment with no reason still reads as failed (FR-051).
@@ -47,7 +49,9 @@ class FuelTransactionModel {
       stationId: readString(json['stationId']),
       verificationId: readString(json['paymentVerificationId']),
       fuelType: fuel,
-      amountHalalas: paid == null ? 0 : FuelUnits.halalasFromSar(paid),
+      amountHalalas:
+          halalas?.toInt() ??
+          (paid == null ? 0 : FuelUnits.halalasFromSar(paid)),
       litersMl: liters == null ? 0 : FuelUnits.mlFromLiters(liters),
       status: status,
       failureReason: reason,

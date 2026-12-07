@@ -8,6 +8,7 @@ How a car is identified at the pump. The tag, the printed QR code and the backen
 |---|---|
 | What is read | The tag's **UID** (hardware identifier). No NDEF record is read or written. |
 | Format | Uppercase hex, no separators, 8–32 characters. Examples: `04A23B1C5D6E80` (7-byte NTAG), `1A2B3C4D` (4-byte). |
+| ⚠ API.md (2026-12-07) | Its `nfcId` example is `04:A2:...` (colons), and it does not say the server normalizes the id. A tag paired with colons would not match what the app reads. Ask the backend team to pair tags in this format or to normalize on write and lookup. |
 | Android source | `NfcTagAndroid.from(tag).id` |
 | iOS source | First non-null of `MiFareIos.identifier`, `Iso7816Ios.identifier`, `Iso15693Ios.identifier` |
 | Tag families | ISO 14443 A/B (NTAG 21x, NTAG 424 DNA, MIFARE, DESFire) and ISO 15693. **Not** FeliCa. |
@@ -17,10 +18,10 @@ How a car is identified at the pump. The tag, the printed QR code and the backen
 
 | Item | Rule |
 |---|---|
-| Payload (new stickers) | `ciro-fuel:car:<TAGID>`, where `<TAGID>` is the §1 id of the tag fixed to the same car |
-| Payload (accepted for compatibility) | A bare `<TAGID>` matching `^[0-9A-Fa-f]{8,32}$` |
-| Anything else | Rejected **in the app** with `fuel.start.qr_not_ciro`. Nothing is sent. |
-| Sent as | `POST /payment-verification { nfcId: <TAGID upper-cased>, lat, lng }`, the same call and checks as a tag tap |
+| Payload (new stickers) | `ciro-fuel:car:<TAGID>` (prefix in any case), where `<TAGID>` is the car's `nfcId` |
+| Payload (accepted) | A bare id. *Since 2026-12-07 (API.md §2.4: "the QR code is the car's `nfcId`"): any id of 1–64 characters matching `^[A-Za-z0-9:_-]+$`.* |
+| Anything else | Rejected **in the app** with `fuel.start.qr_not_ciro`: another `ciro-fuel:` payload, or a character outside the pattern. Nothing is sent. |
+| Sent as | `POST /payment-verification { nfcId, lat, lng }`, the same call and checks as a tag tap. A hex-only id is upper-cased (it is a tag UID); any other id is sent exactly as read. |
 | Scanner | `mobile_scanner` live view, `formats: [BarcodeFormat.qrCode]`, `detectionSpeed: noDuplicates`. Stops on the first valid payload. |
 | Typing the code | Never offered (FR-015). |
 
@@ -29,7 +30,7 @@ Ops note for whoever prints stickers: the QR must carry the **tag's UID**, not t
 ## 3. The dashboard QR (evidence only, FR-035)
 
 - Read once from the dashboard-before evidence JPEG (`QrImageReader`, research R4). The value is the raw payload.
-- Sent as `dashboardQrValue` on dashboard-before **[B-01]**. The server sets `dashboardQrMatchesCar`. A mismatch is **flagged for audit and never rejects** the session (spec: "this feature makes no decision based on it").
+- *Not sent since 2026-12-07: API.md's dashboard-before takes the photo only and rejects unknown fields.* Was: sent as `dashboardQrValue` on dashboard-before **[B-01]**. The server sets `dashboardQrMatchesCar`. A mismatch is **flagged for audit and never rejects** the session (spec: "this feature makes no decision based on it").
 - Not shown to the driver.
 
 ## 4. Platform configuration
