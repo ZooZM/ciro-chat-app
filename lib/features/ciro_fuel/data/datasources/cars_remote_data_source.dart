@@ -42,6 +42,12 @@ class CarsRemoteDataSource {
     return data is Map<String, dynamic> ? data : null;
   }
 
+  /// `DELETE /cars/:id/tag` (B-26): unpairs the car's tag → the car.
+  Future<Map<String, dynamic>?> unpairTag(String id) async {
+    final data = await _api.delete('/cars/$id/tag', op: FuelOperation.car);
+    return data is Map<String, dynamic> ? data : null;
+  }
+
   /// `DELETE /cars/:id` → the deleted car.
   Future<Map<String, dynamic>?> deleteCar(String id) async {
     final data = await _api.delete('/cars/$id', op: FuelOperation.car);

@@ -20,7 +20,7 @@ import androidx.core.app.ServiceCompat;
  * Android 14 (API 34) requires an active foreground service of type
  * FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION before calling
  * MediaProjectionManager.getMediaProjection(resultCode, data). Older
- * flutter_webrtc releases (including 1.4.1) call getMediaProjection from
+ * flutter_webrtc releases (including 1.7.0) call getMediaProjection from
  * OrientationAwareScreenCapturer.startCapture without ever starting such a
  * service — which is why the screen share crashes on Android 14.
  *

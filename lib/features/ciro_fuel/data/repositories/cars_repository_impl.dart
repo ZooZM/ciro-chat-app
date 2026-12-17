@@ -234,6 +234,18 @@ class CarsRepositoryImpl implements CarsRepository {
       });
 
   @override
+  Future<Either<FuelFailure, Car>> unpairTag(String id) => _guard(() async {
+        final raw = await _remote.unpairTag(id);
+        if (raw == null) throw const FuelFailure(FuelErrorCode.notFound);
+        final cached = await _cached(id);
+        return _store(
+          raw,
+          fallbackCategory: cached?.ownershipCategory,
+          recordId: cached?.ownershipRecordId,
+        );
+      });
+
+  @override
   Future<Either<FuelFailure, Unit>> deleteCar(String id) => _guard(() async {
         await _remote.deleteCar(id);
         await _local.delete(FuelTable.cars, where: 'id = ?', whereArgs: [id]);
@@ -269,7 +281,8 @@ class CarsRepositoryImpl implements CarsRepository {
 
   /// The `POST /cars` / `PUT /cars/:id` fields, and nothing else: the owner
   /// is the caller and the server picks the image from brand and model; a
-  /// field the DTO doesn't have is a 400 (API.md §1, §5).
+  /// field the DTO doesn't have is a 400 (API.md §1, §5). `nfcId` is sent
+  /// only when the owner scanned a tag (FR-069, B-26).
   Map<String, Object?> _body(CarDraft d) {
     final plate = PlateRules.validate(d.plateInput);
     final tank = CarInputRules.parseLiters(d.tankCapacityInput);
@@ -289,6 +302,7 @@ class CarsRepositoryImpl implements CarsRepository {
       'fuelType': FuelEnumCodec.fuelTypeToWire(d.fuelType!),
       'lifeTimeKilometers': km.value,
       'tankCapacity': tank.value! / 1000,
+      if (d.tagId != null) 'nfcId': d.tagId,
     };
   }
 

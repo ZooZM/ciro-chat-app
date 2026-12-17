@@ -8,11 +8,11 @@ How a car is identified at the pump. The tag, the printed QR code and the backen
 |---|---|
 | What is read | The tag's **UID** (hardware identifier). No NDEF record is read or written. |
 | Format | Uppercase hex, no separators, 8–32 characters. Examples: `04A23B1C5D6E80` (7-byte NTAG), `1A2B3C4D` (4-byte). |
-| ⚠ API.md (2026-12-07) | Its `nfcId` example is `04:A2:...` (colons), and it does not say the server normalizes the id. A tag paired with colons would not match what the app reads. Ask the backend team to pair tags in this format or to normalize on write and lookup. |
+| ⚠ API.md (2026-12-07) | Its `nfcId` example has colons (`04:A2:...`). Owners now pair tags from the app in the format above, so their tags match. The server upper-cases but does **not** remove colons, so a tag an admin pairs as `04:A2:...` still won't match a tap. Admins must pair without separators. |
 | Android source | `NfcTagAndroid.from(tag).id` |
 | iOS source | First non-null of `MiFareIos.identifier`, `Iso7816Ios.identifier`, `Iso15693Ios.identifier` |
 | Tag families | ISO 14443 A/B (NTAG 21x, NTAG 424 DNA, MIFARE, DESFire) and ISO 15693. **Not** FeliCa. |
-| Backend value | `car.nfcId`, set by Ciro admins through `PUT /cars/admin/:id { nfcId }` in **exactly this format**. **[B-10]** trims and upper-cases on write and lookup, so a lower-case pairing still matches. |
+| Backend value | `car.nfcId`. The owner sets it by scanning the tag on the add-car or edit-car form (`POST /cars` or `PUT /cars/:id { nfcId }`, FR-069, B-26) and unpairs it with `DELETE /cars/:id/tag`. Ciro admins can also set it with `PUT /cars/admin/:id { nfcId }`. The server trims and upper-cases it on every write and lookup (B-10, B-26). |
 
 ## 2. The car QR code (fallback, FR-015)
 

@@ -302,4 +302,42 @@ void main() {
       expect(txs.calls, isEmpty);
     });
   });
+
+  group('unpair tag (FR-069)', () {
+    test('the owner unpairs after the dialog; the page is told once', () async {
+      when(() => cars.unpairTag('c1'))
+          .thenAnswer((_) async => right(car(tag: false)));
+      await cubit.open('c1');
+      stream.add(car());
+      await pump();
+      await cubit.unpairTag();
+      verify(() => cars.unpairTag('c1')).called(1);
+      expect(cubit.state.unpaired, isTrue);
+      expect(cubit.state.busy, isFalse);
+    });
+
+    test('offline keeps the tag and says so', () async {
+      when(() => cars.unpairTag('c1')).thenAnswer(
+        (_) async => left(const FuelFailure(FuelErrorCode.offline)),
+      );
+      await cubit.open('c1');
+      stream.add(car());
+      await pump();
+      await cubit.unpairTag();
+      expect(cubit.state.error, FuelErrorCode.offline);
+      expect(cubit.state.unpaired, isFalse);
+      expect(cubit.state.car?.hasTag, isTrue);
+    });
+
+    test('a driver, or a car with no tag, sends nothing', () async {
+      await cubit.open('c1');
+      stream.add(car(relation: CarRelation.driver));
+      await pump();
+      await cubit.unpairTag();
+      stream.add(car(tag: false));
+      await pump();
+      await cubit.unpairTag();
+      verifyNever(() => cars.unpairTag(any()));
+    });
+  });
 }

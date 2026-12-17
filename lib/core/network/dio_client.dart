@@ -1,4 +1,5 @@
 import 'package:ciro_chat_app/core/theme/app_constants.dart';
+import 'package:ciro_chat_app/core/utils/secure_storage_config.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -97,5 +98,6 @@ abstract class AppModule {
 @module
 abstract class StorageModule {
   @lazySingleton
-  FlutterSecureStorage get secureStorage => const FlutterSecureStorage();
+  FlutterSecureStorage get secureStorage =>
+      const FlutterSecureStorage(iOptions: kSecureStorageIOSOptions);
 }

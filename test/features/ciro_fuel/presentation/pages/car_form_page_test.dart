@@ -3,6 +3,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/car_draft.dart'
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_enums.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/cars_repository.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/services/car_tag_reader.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/car_form_cubit.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/pages/cars/car_form_page.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,8 @@ import '../fuel_ui_test_helpers.dart';
 
 class _Cars extends Mock implements CarsRepository {}
 
+class _Tags extends Mock implements CarTagReader {}
+
 class _FakeDraft extends Fake implements CarDraft {}
 
 void main() {
@@ -26,6 +29,7 @@ void main() {
   });
 
   late _Cars cars;
+  late _Tags tags;
   late CarFormCubit cubit;
 
   final saved = Car(
@@ -45,7 +49,11 @@ void main() {
 
   setUp(() {
     cars = _Cars();
-    cubit = CarFormCubit(cars);
+    tags = _Tags();
+    when(() => tags.availability())
+        .thenAnswer((_) async => TagAvailability.enabled);
+    when(() => tags.stop()).thenAnswer((_) async {});
+    cubit = CarFormCubit(cars, tags);
   });
   tearDown(() => cubit.close());
 
@@ -53,9 +61,10 @@ void main() {
     WidgetTester tester, {
     Locale locale = const Locale('en'),
     double scale = 2,
+    bool android = false,
   }) => pumpUi(
     tester,
-    const CarFormPage(),
+    CarFormPage(isAndroid: android),
     providers: [BlocProvider<CarFormCubit>.value(value: cubit)],
     locale: locale,
     textScale: scale,
@@ -186,5 +195,111 @@ void main() {
     expect(find.text('ABD1234'), findsOneWidget);
     expect(find.text('60'), findsOneWidget);
     expect(saveEnabled(tester), isTrue);
+  });
+
+  group('car tag (FR-069)', () {
+    const uid = '04A2B3C4D5E6F7';
+    final tagRow = find.byKey(const ValueKey('car-tag-field'));
+    String tagText(WidgetTester tester) =>
+        tester.widget<Text>(find.byKey(const ValueKey('tag-text'))).data!;
+
+    Future<void> withNfc(TagAvailability a) async {
+      when(() => tags.availability()).thenAnswer((_) async => a);
+      await cubit.checkTagAvailability();
+    }
+
+    testWidgets('a phone without NFC has no tag row', (tester) async {
+      await withNfc(TagAvailability.unsupported);
+      await pump(tester);
+      expect(tagRow, findsNothing);
+    });
+
+    for (final locale in kLocales) {
+      testWidgets('the row lays out in ${locale.languageCode}, scan only, no text field',
+          (tester) async {
+        await withNfc(TagAvailability.enabled);
+        await pump(tester, locale: locale);
+        expect(tagRow, findsOneWidget);
+        expect(
+          find.descendant(of: tagRow, matching: find.byType(TextField)),
+          findsNothing,
+          reason: 'the tag is scanned, never typed',
+        );
+        expect(find.byKey(const ValueKey('tag-scan')), findsOneWidget);
+        expectNoRawFuelKeys(tester);
+        expectNoOverflow(tester);
+      });
+    }
+
+    testWidgets('a scanned tag shows its last 4 characters only', (tester) async {
+      await withNfc(TagAvailability.enabled);
+      when(() => tags.readTagId()).thenAnswer((_) async => uid);
+      await pump(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('tag-scan')));
+      await tester.tap(find.byKey(const ValueKey('tag-scan')));
+      await tester.pump();
+      await tester.pump();
+      expect(tagText(tester), contains('E6F7'));
+      expect(find.textContaining(uid), findsNothing);
+      expect(find.byKey(const ValueKey('tag-rescan')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tag-remove')));
+      await tester.pump();
+      expect(cubit.state.draft.tagId, isNull);
+      expect(find.byKey(const ValueKey('tag-scan')), findsOneWidget);
+    });
+
+    testWidgets('NFC off links to the setting on Android only', (tester) async {
+      await withNfc(TagAvailability.disabled);
+      await pump(tester, android: true);
+      expect(tagText(tester), tr(const Locale('en'), 'fuel.cars.tag.nfc_off'));
+      expect(find.byKey(const ValueKey('tag-nfc-settings')), findsOneWidget);
+    });
+
+    testWidgets('NFC off on iOS has no settings link', (tester) async {
+      await withNfc(TagAvailability.disabled);
+      await pump(tester);
+      expect(find.byKey(const ValueKey('tag-nfc-settings')), findsNothing);
+    });
+
+    testWidgets('a tag on another car says so and keeps the other fields', (tester) async {
+      await withNfc(TagAvailability.enabled);
+      when(() => tags.readTagId()).thenAnswer((_) async => uid);
+      when(() => cars.addCar(any())).thenAnswer(
+        (_) async => left(const FuelFailure(FuelErrorCode.tagTaken)),
+      );
+      await pump(tester);
+      await fillValid(tester);
+      await cubit.scanTag();
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const ValueKey('car-save')));
+      await tester.tap(find.byKey(const ValueKey('car-save')));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.text(tr(const Locale('en'), 'fuel.errors.tagTaken')),
+        findsOneWidget,
+      );
+      expect(find.text('abd 1234'), findsOneWidget);
+      expect(saveEnabled(tester), isTrue);
+    });
+
+    testWidgets('an edited car shows its paired tag with Replace', (tester) async {
+      await withNfc(TagAvailability.enabled);
+      cubit.startEdit(
+        Car(
+          id: 'c1', ownerId: 'o1', relation: CarRelation.owner, brand: 'Toyota',
+          model: 'Camry', licensePlate: 'ABD1234',
+          vehicleCategory: VehicleCategory.sedan, fuelType: FuelType.gasoline95,
+          tankCapacityMl: 60000, hasTag: true, tagSuffix: '9A1B',
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+      await pump(tester);
+      expect(tagText(tester), contains('9A1B'));
+      expect(
+        find.text(tr(const Locale('en'), 'fuel.cars.tag.replace')),
+        findsOneWidget,
+      );
+    });
   });
 }

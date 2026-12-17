@@ -1097,7 +1097,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRouterName.fuelCarNew,
       builder: (context, state) => BlocProvider(
-        create: (_) => getIt<CarFormCubit>(),
+        create: (_) => getIt<CarFormCubit>()..checkTagAvailability(),
         child: const CarFormPage(),
       ),
     ),
@@ -1117,7 +1117,7 @@ final GoRouter appRouter = GoRouter(
         final id = state.pathParameters['carId']!;
         return BlocProvider(
           create: (_) {
-            final cubit = getIt<CarFormCubit>();
+            final cubit = getIt<CarFormCubit>()..checkTagAvailability();
             // The form starts from the cached car.
             getIt<CarsRepository>().watchCar(id).first.then((car) {
               if (car != null && !cubit.isClosed) cubit.startEdit(car);

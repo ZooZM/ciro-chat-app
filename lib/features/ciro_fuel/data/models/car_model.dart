@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../domain/entities/car.dart';
 import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/person.dart';
+import '../../domain/rules/tag_suffix.dart';
 import 'fuel_enum_codec.dart';
 import 'fuel_json.dart';
 import 'fuel_units.dart';
@@ -52,6 +53,9 @@ class CarModel {
       // (API.md §5): whether it has a tag is the owner's concern, so a car I
       // drive does not say "No tag".
       hasTag: nfcId != null || relation == CarRelation.driver,
+      // Only the main owner keeps the last characters of the tag (FR-069);
+      // a driver's car never carries any part of it.
+      tagSuffix: relation == CarRelation.owner ? tagSuffix(nfcId) : null,
       driverIds: driverIds,
       ownershipCategory: category,
       updatedAt: readDate(json['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
@@ -74,6 +78,8 @@ class CarModel {
         'image_url': car.imageUrl,
         'is_active': car.isActive ? 1 : 0,
         'has_tag': car.hasTag ? 1 : 0,
+        'tag_suffix':
+            car.relation == CarRelation.owner ? car.tagSuffix : null,
         'driver_ids': jsonEncode(car.driverIds),
         'ownership_category':
             car.ownershipCategory == null ? null : FuelEnumCodec.ownershipToWire(car.ownershipCategory!),
@@ -103,6 +109,7 @@ class CarModel {
       imageUrl: row['image_url'] as String?,
       isActive: row['is_active'] == 1,
       hasTag: row['has_tag'] == 1,
+      tagSuffix: row['relation'] == 'driver' ? null : row['tag_suffix'] as String?,
       driverIds: readStringList(jsonDecode(row['driver_ids']! as String)),
       ownershipCategory: FuelEnumCodec.ownership(row['ownership_category']),
       ownershipRecordId: row['ownership_id'] as String?,

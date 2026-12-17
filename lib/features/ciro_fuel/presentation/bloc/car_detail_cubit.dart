@@ -39,9 +39,13 @@ class CarDetailState extends Equatable {
     this.invitations = const [],
     this.removingId,
     this.recent = const [],
+    this.unpaired = false,
   });
 
   final Car? car;
+
+  /// The owner just unpaired the tag (FR-069): the page says so once.
+  final bool unpaired;
 
   /// The cache has answered once.
   final bool loaded;
@@ -79,6 +83,7 @@ class CarDetailState extends Equatable {
     String? removingId,
     bool clearRemoving = false,
     List<TransactionItem>? recent,
+    bool? unpaired,
   }) => CarDetailState(
     car: clearCar ? null : (car ?? this.car),
     loaded: loaded ?? this.loaded,
@@ -89,6 +94,7 @@ class CarDetailState extends Equatable {
     invitations: invitations ?? this.invitations,
     removingId: clearRemoving ? null : (removingId ?? this.removingId),
     recent: recent ?? this.recent,
+    unpaired: unpaired ?? this.unpaired,
   );
 
   @override
@@ -102,6 +108,7 @@ class CarDetailState extends Equatable {
     invitations,
     removingId,
     recent,
+    unpaired,
   ];
 }
 
@@ -224,6 +231,20 @@ class CarDetailCubit extends Cubit<CarDetailState> {
     result.fold(
       (f) => emit(state.copyWith(busy: false, error: f.code)),
       (_) => emit(state.copyWith(busy: false, deleted: true)),
+    );
+  }
+
+  /// Called after the owner confirms the dialog. Online only (FR-006); the
+  /// cache follows the server's answer.
+  Future<void> unpairTag() async {
+    final car = state.car;
+    if (car == null || state.busy || !state.isOwner || !car.hasTag) return;
+    emit(state.copyWith(busy: true, clearError: true, unpaired: false));
+    final result = await _cars.unpairTag(car.id);
+    if (isClosed) return;
+    result.fold(
+      (f) => emit(state.copyWith(busy: false, error: f.code)),
+      (_) => emit(state.copyWith(busy: false, unpaired: true)),
     );
   }
 

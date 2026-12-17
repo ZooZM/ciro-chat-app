@@ -49,6 +49,31 @@ class CarDetailPage extends StatelessWidget {
     if (ok == true) await cubit.delete();
   }
 
+  Future<void> _confirmUnpair(BuildContext context) async {
+    final cubit = context.read<CarDetailCubit>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('fuel.cars.tag.unpair_title'.tr()),
+        content: Text('fuel.cars.tag.unpair_body'.tr()),
+        actions: [
+          TextButton(
+            key: const ValueKey('unpair-cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('fuel.common.cancel'.tr()),
+          ),
+          TextButton(
+            key: const ValueKey('unpair-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: FuelColors.error),
+            child: Text('fuel.cars.tag.unpair_confirm'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await cubit.unpairTag();
+  }
+
   Future<void> _confirmRemove(BuildContext context, DriverEntry d) async {
     final cubit = context.read<CarDetailCubit>();
     final name = d.person.name ?? 'fuel.drivers.unknown'.tr();
@@ -104,8 +129,15 @@ class CarDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CarDetailCubit, CarDetailState>(
-      listenWhen: (a, b) => !a.deleted && b.deleted,
+      listenWhen: (a, b) =>
+          (!a.deleted && b.deleted) || (!a.unpaired && b.unpaired),
       listener: (context, state) {
+        if (!state.deleted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('fuel.cars.tag.unpaired'.tr())),
+          );
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('fuel.cars.detail.deleted'.tr())),
         );
@@ -147,6 +179,11 @@ class CarDetailPage extends StatelessWidget {
                       await context.push<Car>(AppRouterName.fuelCarEditPath(car.id));
                     },
                     onDelete: () => _confirmDelete(context),
+                    // Pairing scans the tag on the edit form (FR-069).
+                    onPairTag: () async {
+                      await context.push<Car>(AppRouterName.fuelCarEditPath(car.id));
+                    },
+                    onUnpairTag: () => _confirmUnpair(context),
                     onRemoveDriver: (d) => _confirmRemove(context, d),
                     onInvite: () => context.push(
                       AppRouterName.fuelCarInvitePath(car.id),
@@ -166,6 +203,8 @@ class _Body extends StatelessWidget {
     required this.onChangeCategory,
     required this.onEdit,
     required this.onDelete,
+    required this.onPairTag,
+    required this.onUnpairTag,
     required this.onRemoveDriver,
     required this.onInvite,
   });
@@ -175,6 +214,8 @@ class _Body extends StatelessWidget {
   final VoidCallback onChangeCategory;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onPairTag;
+  final VoidCallback onUnpairTag;
   final void Function(DriverEntry) onRemoveDriver;
   final VoidCallback onInvite;
 
@@ -187,7 +228,13 @@ class _Body extends StatelessWidget {
       children: [
         Center(child: CarPhoto(url: car.imageUrl, size: 160, radius: 20)),
         const SizedBox(height: 16),
-        _TagBanner(car),
+        _TagBanner(
+          car,
+          owner: isOwner,
+          busy: state.busy,
+          onPair: onPairTag,
+          onUnpair: onUnpairTag,
+        ),
         const SizedBox(height: 8),
         InfoRow(label: 'fuel.cars.detail.plate'.tr(), value: car.licensePlate),
         InfoRow(
@@ -324,20 +371,36 @@ class _RecentSection extends StatelessWidget {
   }
 }
 
+/// Whether the car can be fueled, and for the owner its tag (FR-067,
+/// FR-069): the last characters only, with Pair / Replace / Unpair.
+/// A driver never sees any part of the tag.
 class _TagBanner extends StatelessWidget {
-  const _TagBanner(this.car);
+  const _TagBanner(
+    this.car, {
+    required this.owner,
+    required this.busy,
+    required this.onPair,
+    required this.onUnpair,
+  });
 
   final Car car;
+  final bool owner;
+  final bool busy;
+  final VoidCallback onPair;
+  final VoidCallback onUnpair;
 
   @override
   Widget build(BuildContext context) {
     final paired = car.hasTag;
     final incomplete = paired && !car.canBeFueled;
+    final suffix = owner ? car.tagSuffix : null;
     final text = !paired
         ? 'fuel.cars.detail.no_tag'.tr()
         : incomplete
         ? 'fuel.cars.detail.incomplete'.tr()
-        : 'fuel.cars.detail.tag_paired'.tr();
+        : suffix == null
+        ? 'fuel.cars.detail.tag_paired'.tr()
+        : 'fuel.cars.tag.paired'.tr(namedArgs: {'suffix': suffix});
     final good = paired && !incomplete;
     return Container(
       key: ValueKey(good ? 'tag-paired' : 'tag-missing'),
@@ -346,14 +409,45 @@ class _TagBanner extends StatelessWidget {
         color: good ? FuelColors.primaryLight : FuelColors.warningLight,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            good ? Icons.nfc : Icons.info_outline,
-            color: good ? FuelColors.primaryDark : FuelColors.warning,
+          Row(
+            children: [
+              Icon(
+                good ? Icons.nfc : Icons.info_outline,
+                color: good ? FuelColors.primaryDark : FuelColors.warning,
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text, key: const ValueKey('tag-banner-text'))),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text)),
+          if (owner)
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              children: [
+                if (!paired)
+                  TextButton(
+                    key: const ValueKey('tag-pair'),
+                    onPressed: busy ? null : onPair,
+                    child: Text('fuel.cars.tag.pair'.tr()),
+                  )
+                else ...[
+                  TextButton(
+                    key: const ValueKey('tag-replace'),
+                    onPressed: busy ? null : onPair,
+                    child: Text('fuel.cars.tag.replace'.tr()),
+                  ),
+                  TextButton(
+                    key: const ValueKey('tag-unpair'),
+                    onPressed: busy ? null : onUnpair,
+                    style: TextButton.styleFrom(foregroundColor: FuelColors.error),
+                    child: Text('fuel.cars.tag.unpair'.tr()),
+                  ),
+                ],
+              ],
+            ),
         ],
       ),
     );

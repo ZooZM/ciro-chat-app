@@ -70,8 +70,27 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 child: ChatListAppBar(),
               ),
               actions: [
+                // Ciro Fuel shortcut: opens the owner's fuel home.
                 Padding(
-                  padding: EdgeInsets.only(right: 20.resW,left: 20.resW),
+                  padding: EdgeInsets.only(left: 20.resW),
+                  child: CircleAvatar(
+                    backgroundColor: AppColors.primary,
+                    radius: 18.resR,
+                    child: IconButton(
+                      icon: Icon(
+                        Icons.local_gas_station_rounded,
+                        color: Colors.white,
+                        size: 20.resW,
+                      ),
+                      onPressed: () {
+                        context.push(AppRouterName.fuelHome);
+                      },
+                      padding: EdgeInsets.zero,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.only(right: 20.resW, left: 10.resW),
                   child: CircleAvatar(
                     backgroundColor: AppColors.primary,
                     radius: 18.resR,

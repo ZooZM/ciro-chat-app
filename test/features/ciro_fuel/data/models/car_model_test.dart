@@ -76,4 +76,26 @@ void main() {
     final car = CarModel.fromJson({...fixture(), 'ownershipCategory': 'business'});
     expect(CarModel.fromRow(CarModel.toRow(car)), car);
   });
+
+  group('tag suffix (FR-069)', () {
+    test('the owner keeps only the last 4 characters, never the UID', () {
+      final car = CarModel.fromJson(fixture());
+      expect(car.tagSuffix, 'E6F7');
+      final row = CarModel.toRow(car);
+      expect(row['tag_suffix'], 'E6F7');
+      expect(row.values.whereType<String>().any((v) => v.contains('04A2B3C4D5E6F7')),
+          isFalse, reason: 'the full UID is never cached');
+      expect(CarModel.fromRow(row).tagSuffix, 'E6F7');
+    });
+
+    test('a driver never gets any part of the tag, even if one was sent', () {
+      final car = CarModel.fromJson(fixture(), relation: CarRelation.driver);
+      expect(car.tagSuffix, isNull);
+      expect(CarModel.toRow(car)['tag_suffix'], isNull);
+    });
+
+    test('no tag means no suffix', () {
+      expect(CarModel.fromJson({...fixture(), 'nfcId': null}).tagSuffix, isNull);
+    });
+  });
 }

@@ -76,6 +76,8 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
   Future<void> load(String userId) async {
     emit(state.copyWith(status: CreatorProfileStatus.loading));
     final result = await _repository.fetchProfile(userId);
+    // The screen may have been popped (cubit closed) while awaiting.
+    if (isClosed) return;
     result.fold(
       (failure) => emit(state.copyWith(status: CreatorProfileStatus.error)),
       (profile) {
@@ -96,6 +98,8 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
     if (state.likedTab != null) return;
     emit(state.copyWith(likedTab: const SelfTabState(status: SelfTabStatus.loading)));
     final result = await _repository.fetchLiked();
+    // The screen may have been popped (cubit closed) while awaiting.
+    if (isClosed) return;
     result.fold(
       (failure) => emit(state.copyWith(likedTab: const SelfTabState(status: SelfTabStatus.error))),
       (page) => emit(
@@ -109,6 +113,8 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
     if (state.savedTab != null) return;
     emit(state.copyWith(savedTab: const SelfTabState(status: SelfTabStatus.loading)));
     final result = await _repository.fetchSaved();
+    // The screen may have been popped (cubit closed) while awaiting.
+    if (isClosed) return;
     result.fold(
       (failure) => emit(state.copyWith(savedTab: const SelfTabState(status: SelfTabStatus.error))),
       (page) => emit(
@@ -126,6 +132,8 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
     if (userId == null) return;
     emit(state.copyWith(repostedTab: const SelfTabState(status: SelfTabStatus.loading)));
     final result = await _repository.fetchReposted(userId: userId);
+    // The screen may have been popped (cubit closed) while awaiting.
+    if (isClosed) return;
     result.fold(
       (failure) =>
           emit(state.copyWith(repostedTab: const SelfTabState(status: SelfTabStatus.error))),
@@ -151,6 +159,8 @@ class CreatorProfileCubit extends Cubit<CreatorProfileState> {
     if (profile == null) return false;
     final result = await _repository.deleteReel(reelId);
     return result.fold((_) => false, (_) {
+      // The screen may have been popped (cubit closed) while awaiting.
+      if (isClosed) return true;
       emit(
         state.copyWith(
           profile: profile.copyWith(

@@ -16,8 +16,8 @@ dependencies:
   flutter_secure_storage: ^10.0.0
   get_it: ^9.2.1
   go_router: ^17.2.0
-  injectable: ^2.7.1+4
-  livekit_client: ^2.6.4
+  injectable: ^3.0.0
+  livekit_client: ^2.15.0
   shared_preferences: ^2.5.5
   socket_io_client: ^3.1.4
   web_socket_channel: ^3.0.3
@@ -93,7 +93,7 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_lints: ^5.0.0
-  injectable_generator: ^2.12.1
+  injectable_generator: ^3.1.4
   build_runner: ^2.13.1
   mocktail: ^1.0.4
   bloc_test: ^10.0.0
@@ -155,11 +155,16 @@ dependency_overrides:
   path_provider_foundation: 2.4.1
   flutter_screen_recording:
     path: packages/flutter_screen_recording
-  # Vendored fork of flutter_webrtc 1.4.1 patched to start a ScreenCaptureService
+  # Vendored copy of video_thumbnail 0.5.6 (latest, unmaintained) with jcenter()
+  # replaced by mavenCentral() and lintOptions by lint: Gradle 9 removed jcenter()
+  # and AGP 9 removed lintOptions, which Flutter 3.50+ requires.
+  video_thumbnail:
+    path: packages/video_thumbnail
+  # Vendored fork of flutter_webrtc 1.7.0 patched to start a ScreenCaptureService
   # (FGS, type=mediaProjection) before calling MediaProjectionManager.getMediaProjection().
   # Without this, screen sharing crashes on Android 14 (API 34) with
   # SecurityException "Media projections require a foreground service of type
   # FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION". The upstream plugin has not
-  # shipped a fix as of 1.4.1.
+  # shipped a fix as of 1.7.0.
   flutter_webrtc:
     path: packages/flutter_webrtc

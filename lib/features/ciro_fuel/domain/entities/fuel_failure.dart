@@ -14,6 +14,9 @@ enum FuelErrorCode {
   tankLevelTooHigh,
   pricesUnavailable,
   plateTaken,
+
+  /// The scanned tag is paired with another car (FR-069).
+  tagTaken,
   inviteExists,
 
   /// The invitation was already accepted or rejected.

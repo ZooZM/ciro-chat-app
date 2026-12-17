@@ -31,6 +31,8 @@ class FuelErrorMapper {
     'FUEL_TANK_LEVEL_TOO_HIGH': FuelErrorCode.tankLevelTooHigh,
     'FUEL_PRICES_UNAVAILABLE': FuelErrorCode.pricesUnavailable,
     'FUEL_PLATE_TAKEN': FuelErrorCode.plateTaken,
+    'FUEL_DEVICE_TAKEN': FuelErrorCode.tagTaken,
+    'FUEL_NOT_CAR_OWNER': FuelErrorCode.forbidden,
     'FUEL_INVITE_EXISTS': FuelErrorCode.inviteExists,
     'FUEL_NOT_FOUND': FuelErrorCode.notFound,
   };
@@ -144,6 +146,7 @@ class FuelErrorMapper {
           }
         }
         if (has(FuelErrorMessages.plateTaken)) return make(FuelErrorCode.plateTaken);
+        if (has(FuelErrorMessages.tagTaken)) return make(FuelErrorCode.tagTaken);
         if (has(FuelErrorMessages.noStationNearby)) return make(FuelErrorCode.notAtStation);
         if (has(FuelErrorMessages.carFuelTypeMissing) || has(FuelErrorMessages.carTankMissing)) {
           return make(FuelErrorCode.carIncomplete);

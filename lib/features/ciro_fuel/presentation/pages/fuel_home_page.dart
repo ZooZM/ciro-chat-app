@@ -26,10 +26,12 @@ import '../widgets/fuel_logo.dart';
 import '../widgets/fuel_page_text.dart';
 import '../widgets/fuel_style.dart';
 import '../widgets/fuel_wallet_card.dart';
+import '../widgets/home_side_switch.dart';
 import '../widgets/icon_box.dart';
 import '../widgets/section_header.dart';
 import '../widgets/session_summary_card.dart';
 import '../widgets/transaction_tile.dart';
+import '../widgets/vehicle_hero_card.dart';
 
 /// Opens [location] on top of the home and reloads when it comes back: the
 /// session page ends with `go(fuelHome)`, which pops to this page without
@@ -65,7 +67,6 @@ class _FuelHomePageState extends State<FuelHomePage> {
           bottom: false,
           child: BlocBuilder<FuelHomeCubit, FuelHomeState>(
             builder: (context, state) {
-              final active = state.active;
               return RefreshIndicator(
                 onRefresh: () async {
                   await context.read<FuelHomeCubit>().refreshCars();
@@ -78,79 +79,19 @@ class _FuelHomePageState extends State<FuelHomePage> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
                   children: [
                     const _TopBar(),
-                    const SizedBox(height: 12),
-                    BlocBuilder<ParentWalletCubit, ParentWalletState>(
-                      builder: (context, wallet) => FuelWalletCard(
-                        state: wallet,
-                        visible: _balanceVisible,
-                        onToggleVisibility: () =>
-                            setState(() => _balanceVisible = !_balanceVisible),
-                        onTopUp: () => _open(context, AppRouterName.fuelTopUp),
-                        spent: state.cars.isEmpty
-                            ? null
-                            : MoneyText(
-                                Money(state.monthly.spentHalalas),
-                                key: const ValueKey('month-spent'),
-                              ),
-                        liters: state.cars.isEmpty
-                            ? null
-                            : Text(
-                                '${LitersDisplay.format(state.monthly.litersMl)} ${'fuel.common.liters'.tr()}',
-                                key: const ValueKey('month-liters'),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    if (state.unpaid.isNotEmpty) ...[
-                      _UnpaidBanner(
-                        items: state.unpaid,
-                        onTopUp: () => _open(context, AppRouterName.fuelTopUp),
-                        onView: () => _open(
-                          context,
-                          AppRouterName.fuelTransactionPath(
-                            state.unpaid.first.transaction.id,
-                          ),
-                        ),
-                        onDismiss: context.read<FuelHomeCubit>().dismissUnpaid,
+                    if (state.showSideSwitch) ...[
+                      const SizedBox(height: 4),
+                      HomeSideSwitch(
+                        side: state.side,
+                        onChanged: context.read<FuelHomeCubit>().selectSide,
                       ),
                       const SizedBox(height: 16),
-                    ],
-                    if (active != null) ...[
-                      _ResumeBanner(
-                        active,
-                        onResume: () => _open(
-                          context,
-                          AppRouterName.fuelSessionPath(active.session.id),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    _StartCard(
-                      onStart: () => _open(context, AppRouterName.fuelStart),
-                    ),
-                    if (state.pendingInvitations > 0) ...[
-                      const SizedBox(height: 16),
-                      _InvitationsEntry(
-                        count: state.pendingInvitations,
-                        onTap: () =>
-                            _open(context, AppRouterName.fuelInvitations),
-                      ),
-                    ],
-                    const SizedBox(height: 28),
-                    _CarsSection(state: state),
-                    if (state.cars.isNotEmpty &&
-                        (state.driversCount > 0 || state.sentPending > 0)) ...[
-                      const SizedBox(height: 28),
-                      _DriversSection(state: state),
-                    ],
-                    if (state.drivingCars.isNotEmpty) ...[
-                      const SizedBox(height: 28),
-                      _DrivingSection(cars: state.drivingCars),
-                    ],
-                    if (state.cars.isNotEmpty) ...[
-                      const SizedBox(height: 28),
-                      _SpendingSection(state: state),
-                    ],
+                    ] else
+                      const SizedBox(height: 12),
+                    if (state.side == FuelHomeSide.owner)
+                      ..._ownerSide(context, state)
+                    else
+                      ..._driverSide(context, state),
                     const SizedBox(height: 28),
                     const _InfoLinks(),
                   ],
@@ -161,6 +102,91 @@ class _FuelHomePageState extends State<FuelHomePage> {
         ),
       ),
     );
+  }
+
+  /// What I own (design R-17, owner side): the wallet, the unpaid banner,
+  /// Start fueling, Vehicles, drivers and history. Never the cars I only
+  /// drive.
+  List<Widget> _ownerSide(BuildContext context, FuelHomeState state) => [
+    BlocBuilder<ParentWalletCubit, ParentWalletState>(
+      builder: (context, wallet) => FuelWalletCard(
+        state: wallet,
+        visible: _balanceVisible,
+        onToggleVisibility: () =>
+            setState(() => _balanceVisible = !_balanceVisible),
+        onTopUp: () => _open(context, AppRouterName.fuelTopUp),
+        spent: state.cars.isEmpty
+            ? null
+            : MoneyText(
+                Money(state.monthly.spentHalalas),
+                key: const ValueKey('month-spent'),
+              ),
+        liters: state.cars.isEmpty
+            ? null
+            : Text(
+                '${LitersDisplay.format(state.monthly.litersMl)} ${'fuel.common.liters'.tr()}',
+                key: const ValueKey('month-liters'),
+              ),
+      ),
+    ),
+    const SizedBox(height: 20),
+    if (state.unpaid.isNotEmpty) ...[
+      _UnpaidBanner(
+        items: state.unpaid,
+        onTopUp: () => _open(context, AppRouterName.fuelTopUp),
+        onView: () => _open(
+          context,
+          AppRouterName.fuelTransactionPath(state.unpaid.first.transaction.id),
+        ),
+        onDismiss: context.read<FuelHomeCubit>().dismissUnpaid,
+      ),
+      const SizedBox(height: 16),
+    ],
+    ..._startBlock(context, state),
+    const SizedBox(height: 28),
+    _CarsSection(state: state),
+    if (state.cars.isNotEmpty &&
+        (state.driversCount > 0 || state.sentPending > 0)) ...[
+      const SizedBox(height: 28),
+      _DriversSection(state: state),
+    ],
+    if (state.cars.isNotEmpty) ...[
+      const SizedBox(height: 28),
+      _SpendingSection(state: state),
+    ],
+  ];
+
+  /// What I drive for someone else (design R-17, driver side): Start
+  /// fueling, "My cars" (FR-075) and the invitations (FR-072).
+  List<Widget> _driverSide(BuildContext context, FuelHomeState state) => [
+    ..._startBlock(context, state),
+    const SizedBox(height: 28),
+    _DrivingSection(cars: state.drivingCars),
+    if (state.pendingInvitations > 0) ...[
+      const SizedBox(height: 16),
+      _InvitationsEntry(
+        count: state.pendingInvitations,
+        onTap: () => _open(context, AppRouterName.fuelInvitations),
+      ),
+    ],
+  ];
+
+  /// The resume banner and Start fueling, on both sides (FR-002, FR-056).
+  List<Widget> _startBlock(BuildContext context, FuelHomeState state) {
+    final active = state.active;
+    return [
+      if (active != null) ...[
+        _ResumeBanner(
+          active,
+          onResume: () => _open(
+            context,
+            AppRouterName.fuelSessionPath(active.session.id),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+      _StartCard(onStart: () => _open(context, AppRouterName.fuelStart)),
+    ];
   }
 }
 
@@ -502,7 +528,9 @@ class _InvitationsEntry extends StatelessWidget {
   }
 }
 
-/// Cars I drive for someone else (FR-075).
+/// "My cars" on the driver side: the cars I drive for someone else
+/// (FR-075). One car takes the real UI's hero card (`step1-verifi.png`),
+/// several scroll sideways, none says no owner added me yet.
 class _DrivingSection extends StatelessWidget {
   const _DrivingSection({required this.cars});
 
@@ -510,21 +538,39 @@ class _DrivingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void openCar(Car car) => _open(context, AppRouterName.fuelCarPath(car.id));
     return Column(
       key: const ValueKey('driving-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(title: 'fuel.home.driving_title'.tr()),
         const SizedBox(height: 8),
-        _CardRow(
-          children: [
-            for (final car in cars)
-              CarCard(
-                car: car,
-                onTap: () => _open(context, AppRouterName.fuelCarPath(car.id)),
-              ),
-          ],
-        ),
+        if (cars.isEmpty)
+          Container(
+            key: const ValueKey('driving-empty'),
+            padding: const EdgeInsets.all(20),
+            decoration: fuelCardDecoration(radius: FuelRadius.tile),
+            child: Text(
+              'fuel.home.driving_empty'.tr(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: FuelColors.textSecondary),
+            ),
+          )
+        else if (cars.length == 1)
+          VehicleHeroCard(
+            key: ValueKey('driving-hero-${cars.single.id}'),
+            car: cars.single,
+            caption: 'fuel.home.assigned_car'.tr(),
+            ownerName: cars.single.owner?.name,
+            onTap: () => openCar(cars.single),
+          )
+        else
+          _CardRow(
+            children: [
+              for (final car in cars)
+                CarCard(car: car, onTap: () => openCar(car)),
+            ],
+          ),
       ],
     );
   }

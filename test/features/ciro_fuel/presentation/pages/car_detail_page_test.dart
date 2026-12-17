@@ -30,6 +30,7 @@ void main() {
     when(() => cubit.delete()).thenAnswer((_) async {});
     when(() => cubit.changeCategory(any())).thenAnswer((_) async {});
     when(() => cubit.refresh()).thenAnswer((_) async {});
+    when(() => cubit.unpairTag()).thenAnswer((_) async {});
   });
 
   Car car({
@@ -37,6 +38,7 @@ void main() {
     CarRelation relation = CarRelation.owner,
     FuelType? fuel = FuelType.gasoline95,
     int? tank = 60000,
+    String? suffix,
   }) => Car(
     id: 'c1',
     ownerId: 'o1',
@@ -50,6 +52,7 @@ void main() {
     tankCapacityMl: tank,
     lifetimeKm: 152000,
     hasTag: tag,
+    tagSuffix: suffix,
     ownershipCategory: OwnershipCategory.private,
     updatedAt: DateTime.utc(2026, 5, 1),
   );
@@ -71,7 +74,8 @@ void main() {
       },
       locale: locale,
       textScale: 2,
-      height: 2200,
+      // The owner's tag actions (FR-069) made the page taller.
+      height: 2600,
     );
   }
 
@@ -226,6 +230,62 @@ void main() {
       );
       expect(find.byKey(const ValueKey('recent-section')), findsNothing);
       expect(find.byKey(const ValueKey('full-history')), findsNothing);
+    });
+  });
+
+  group('tag (FR-069)', () {
+    testWidgets('the owner sees the last 4 characters, Replace and Unpair', (tester) async {
+      await pump(tester, owner(c: car(suffix: 'E6F7')));
+      expect(
+        find.text(tr(const Locale('en'), 'fuel.cars.tag.paired').replaceAll('{suffix}', 'E6F7')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('tag-replace')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tag-unpair')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tag-pair')), findsNothing);
+    });
+
+    testWidgets('a driver never sees any part of the tag, nor its actions', (tester) async {
+      // Even if a suffix reached the entity, the page does not show it.
+      await pump(tester, owner(c: car(relation: CarRelation.driver, suffix: 'E6F7')));
+      expect(find.textContaining('E6F7'), findsNothing);
+      expect(find.byKey(const ValueKey('tag-replace')), findsNothing);
+      expect(find.byKey(const ValueKey('tag-unpair')), findsNothing);
+      expect(find.byKey(const ValueKey('tag-pair')), findsNothing);
+    });
+
+    testWidgets('no tag: Pair tag opens the form, where the tag is scanned', (tester) async {
+      await pump(tester, owner(c: car(tag: false)));
+      expect(find.text(tr(const Locale('en'), 'fuel.cars.detail.no_tag')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tag-pair')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('EDIT PAGE'), findsOneWidget);
+    });
+
+    testWidgets('Unpair asks first, then unpairs', (tester) async {
+      await pump(tester, owner(c: car(suffix: 'E6F7')));
+      await tester.tap(find.byKey(const ValueKey('tag-unpair')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(tr(const Locale('en'), 'fuel.cars.tag.unpair_body')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('unpair-cancel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      verifyNever(() => cubit.unpairTag());
+
+      await tester.tap(find.byKey(const ValueKey('tag-unpair')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const ValueKey('unpair-confirm')));
+      await tester.pump();
+      verify(() => cubit.unpairTag()).called(1);
+    });
+
+    testWidgets('a pending change disables Unpair', (tester) async {
+      await pump(tester, CarDetailState(car: car(suffix: 'E6F7'), loaded: true, busy: true));
+      final unpair = tester.widget<TextButton>(find.byKey(const ValueKey('tag-unpair')));
+      expect(unpair.onPressed, isNull);
     });
   });
 }

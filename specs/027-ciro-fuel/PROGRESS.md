@@ -72,6 +72,7 @@ This file is updated after every phase. Sections: **Done**, **Skipped / needs yo
 - **T242 leftover**: APK / IPA size change against `main` (needs release builds; the debug APK is 420 MB) for the PR description.
 - **T244 / T245** need real phones, a deployed backend with B-01 and real sessions (accuracy audit and the NFC manual check); not started.
 - **Phase 14 (API.md)**, against a backend that serves API.md: pick the gauge at step 1, kill and reopen the app before step 3 (the level must survive), finish and check `currentTankLevelLiters` on the session; resume on another phone (step 3 asks where the gauge was before fueling); a session put in manual review shows "waiting for the owner" and resumes at step 4; add a car with the family category (the PATCH runs); a QR sticker with a non-hex id; an expired invitation.
+- **Phase 15 (home sides)**: as a user who owns one car and drives another, check the Owner / Driver switch, that each car shows on its own side only, that the picked side survives an app restart and is gone after logout; as a driver-only user, no switch and no wallet card. Take the `screenshots/phase-15/` set (en + ar).
 - (the list grows with each phase)
 
 ## Notes

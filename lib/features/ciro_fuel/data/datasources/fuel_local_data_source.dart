@@ -16,7 +16,8 @@ enum FuelTable {
   transactions('fuel_transactions'),
   invitations('fuel_invitations'),
   people('fuel_people'),
-  activeSession('fuel_active_session');
+  activeSession('fuel_active_session'),
+  prefs('fuel_prefs');
 
   const FuelTable(this.sqlName);
 
@@ -48,7 +49,9 @@ class FuelLocalDataSource {
 
   static const String databaseName = 'ciro_fuel.db';
   /// 2: `fuel_active_session.tank_level_before_ml`.
-  static const int schemaVersion = 2;
+  /// 3: `fuel_prefs` (the Fuel home side, FR-002).
+  /// 4: `fuel_cars.tag_suffix` (the owner's paired tag, FR-069).
+  static const int schemaVersion = 4;
   static const String evidenceFolder = 'fuel_evidence';
 
   final Future<Database> Function() _opener;
@@ -86,6 +89,7 @@ class FuelLocalDataSource {
       image_url TEXT,
       is_active INTEGER NOT NULL,
       has_tag INTEGER NOT NULL,
+      tag_suffix TEXT,
       driver_ids TEXT NOT NULL,
       ownership_category TEXT,
       ownership_id TEXT,
@@ -155,12 +159,19 @@ class FuelLocalDataSource {
       saved_at INTEGER NOT NULL,
       tank_level_before_ml INTEGER
     )''',
+    _prefsTable,
     '''
     CREATE TABLE IF NOT EXISTS fuel_sync_meta (
       collection TEXT PRIMARY KEY,
       last_synced_at INTEGER NOT NULL
     )''',
   ];
+
+  static const String _prefsTable = '''
+    CREATE TABLE IF NOT EXISTS fuel_prefs (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )''';
 
   @visibleForTesting
   static Future<void> createSchema(Database db) async {
@@ -177,6 +188,10 @@ class FuelLocalDataSource {
       await db.execute(
         'ALTER TABLE fuel_active_session ADD COLUMN tank_level_before_ml INTEGER',
       );
+    }
+    if (from < 3) await db.execute(_prefsTable);
+    if (from < 4 && to >= 4) {
+      await db.execute('ALTER TABLE fuel_cars ADD COLUMN tag_suffix TEXT');
     }
   }
 
@@ -275,6 +290,16 @@ class FuelLocalDataSource {
       replace(FuelTable.activeSession, [row]);
 
   Future<void> clearActiveSession() => delete(FuelTable.activeSession);
+
+  /// A choice made on this phone (not server data), or `null`. Emptied by
+  /// [clearAll] with the rest.
+  Future<String?> readPref(String key) async {
+    final rows = await read(FuelTable.prefs, where: 'key = ?', whereArgs: [key]);
+    return rows.isEmpty ? null : rows.first['value'] as String?;
+  }
+
+  Future<void> writePref(String key, String value) =>
+      upsert(FuelTable.prefs, [{'key': key, 'value': value}]);
 
   /// Constitution V-A step 8. Does not close [changes].
   Future<void> clearAll() async {

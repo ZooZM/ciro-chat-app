@@ -1,6 +1,6 @@
 # Ciro Fuel API
 
-HTTP reference for every route in `src/modules/ciro-fuel/` (72 routes). It matches the controllers and DTOs as of branch `refactor/code-improvements`. The Postman collection `ciro-app-backend-local.postman_collection.json` has a request for each route.
+HTTP reference for every route in `src/modules/ciro-fuel/` (74 routes; `DELETE /cars/:id/tag` added by B-26 and `GET /cars/driving` listed on 2026-12-16). It matches the controllers and DTOs as of branch `refactor/code-improvements`. The Postman collection `ciro-app-backend-local.postman_collection.json` has a request for each route.
 
 ## Contents
 
@@ -238,7 +238,7 @@ Access rules:
 }
 ```
 
-**Restricted car** (co-owners and drivers, on `GET /cars/:id` and `GET /cars/me/driving`): the same, without `driverIds`, `gpsId` and `nfcId`. `nfcId` pays for fuel, so it is never shown to them.
+**Restricted car** (co-owners and drivers, on `GET /cars/:id` and `GET /cars/me/driving`): the same, without `driverIds`, `gpsId` and `nfcId`. `nfcId` pays for fuel, so it is never shown to them. `GET /cars/driving` also leaves out `gpsId` and `nfcId` (G-38).
 
 **CarSummary** (QR route): `id, model, brand, licensePlate, vehicleCategory, fuelType, lifeTimeKilometers, tankCapacity, image, isActive`.
 
@@ -251,9 +251,11 @@ The `image` is set by the server from the brand and model (a shared model image)
 | POST | `/cars` | JWT | Create my car |
 | GET | `/cars/me` | JWT | Cars I own, **paged** |
 | GET | `/cars/me/driving` | JWT | Cars I drive, **paged** |
+| GET | `/cars/driving` | JWT | Cars I drive, with the owner and drivers populated (B-05); never `nfcId` or `gpsId` (G-38) |
 | GET | `/cars/qr/:qrCode` | JWT | Car summary by QR code |
 | GET | `/cars/:id` | JWT | One car |
 | PUT | `/cars/:id` | JWT (main owner) | Update my car |
+| DELETE | `/cars/:id/tag` | JWT (main owner) | Unpair the car's NFC tag (B-26) |
 | DELETE | `/cars/:id/drivers/:driverId` | JWT (main owner) | Remove a driver from the car |
 | DELETE | `/cars/:id` | JWT (main owner) | Delete my car |
 | POST | `/cars/admin` | Admin | Create a car for any owner |
@@ -276,9 +278,11 @@ The `image` is set by the server from the brand and model (a shared model image)
 }
 ```
 
-Required: `model`, `brand`, `licensePlate`, `vehicleCategory`, `fuelType`, `lifeTimeKilometers`, `tankCapacity`. Optional: `isActive`. The owner is the caller. Also creates the owner's ownership record (category `private`).
+Required: `model`, `brand`, `licensePlate`, `vehicleCategory`, `fuelType`, `lifeTimeKilometers`, `tankCapacity`. Optional: `isActive`, `ownershipCategory`, `nfcId`. The owner is the caller. Also creates the owner's ownership record (category `private` unless given).
 
-**201** CarResponse. **404** owner not found. **409** `A car with this license plate already exists` (also for `nfcId` / `gpsId` conflicts on admin routes).
+`nfcId` (B-26, 2026-12-16) is the UID of the car's NFC tag, scanned by the owner in the app: device id pattern (2.4), trimmed and upper-cased by the server, unique across live cars. Leave it out for a car without a tag.
+
+**201** CarResponse. **404** owner not found. **409** `FUEL_PLATE_TAKEN` `A car with this license plate already exists`, or `FUEL_DEVICE_TAKEN` `This NFC tag is already assigned to a car`.
 
 ### GET `/cars/qr/:qrCode`
 
@@ -288,7 +292,11 @@ The QR code is the car's `nfcId` (pattern in 2.4). Only the main owner, a co-own
 
 ### PUT `/cars/:id`
 
-Same fields as create, all optional, without `owner`. A changed `brand` or `model` also changes `image`. **200** CarResponse. **403** not the main owner. **409** plate taken.
+Same fields as create, all optional, without `owner`; `nfcId` pairs or replaces the tag (B-26). A changed `brand` or `model` also changes `image`. **200** CarResponse. **403** not the main owner. **409** `FUEL_PLATE_TAKEN` or `FUEL_DEVICE_TAKEN`.
+
+### DELETE `/cars/:id/tag`
+
+B-26. Unpairs the car's NFC tag; the car can't be fueled until a tag is paired again, and the tag can be paired with another car. **200** CarResponse without `nfcId`. **403** `FUEL_NOT_CAR_OWNER` for a co-owner or driver. **404** for anyone else, or a deleted car.
 
 ### DELETE `/cars/:id/drivers/:driverId`
 
@@ -296,7 +304,7 @@ Takes one driver off the car. **200** CarResponse. **404** `Driver is not assign
 
 ### DELETE `/cars/:id`
 
-Deletes the car with all its ownerships, its unanswered (`sent`) driver invitations and its pending transfer request, in one transaction. **200** the deleted CarResponse.
+Deletes the car with all its ownerships, its unanswered (`sent`) driver invitations and its pending transfer request, in one transaction. The delete is soft (B-18): the plate and the NFC tag (B-26) are released, so they can be used on another car. **409** `FUEL_CAR_SESSION_ACTIVE` while a fueling session is open. **200** the deleted CarResponse.
 
 ### POST `/cars/admin`
 
@@ -310,7 +318,7 @@ All fields of `PUT /cars/:id` plus:
 | --- | --- | --- |
 | `isGpsEnabled` | boolean | |
 | `gpsId` | string | device id pattern, unique |
-| `nfcId` | string | device id pattern, unique; this is the QR code and the tag a driver scans |
+| `nfcId` | string | also on the owner routes since B-26: device id pattern, unique; this is the QR code and the tag a driver scans |
 
 **200** CarResponse. **404** `Car not found`. **409** `This NFC tag is already assigned to a car` / `This GPS tracker is already assigned to a car`.
 

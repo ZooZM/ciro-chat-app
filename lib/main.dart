@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:media_kit/media_kit.dart';
 import 'core/di/injection.dart';
+import 'core/utils/secure_storage_config.dart';
 import 'core/network/socket_service.dart';
 import 'core/services/callkit_service.dart';
 import 'core/routing/app_router.dart';
@@ -38,6 +39,7 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   Bloc.observer = const AppBlocObserver();
 
+  await migrateSecureStorageAccessibility();
   await configureDependencies();
   await getIt<CallKitService>().endAllCalls();
 

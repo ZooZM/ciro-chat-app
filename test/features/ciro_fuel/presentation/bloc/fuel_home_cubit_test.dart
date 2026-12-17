@@ -7,6 +7,7 @@ import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_failure.da
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/fuel_session.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/entities/person.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/cars_repository.dart';
+import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/fuel_preferences_repository.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/domain/repositories/fuel_session_repository.dart';
 import 'package:ciro_chat_app/features/ciro_fuel/presentation/bloc/fuel_home_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,12 +22,24 @@ class _Repo extends Mock implements FuelSessionRepository {}
 
 class _Cars extends Mock implements CarsRepository {}
 
+/// In memory, like the phone's `fuel_prefs` row.
+class _Prefs implements FuelPreferencesRepository {
+  FuelHomeSide? saved;
+
+  @override
+  Future<FuelHomeSide?> homeSide() async => saved;
+
+  @override
+  Future<void> saveHomeSide(FuelHomeSide side) async => saved = side;
+}
+
 void main() {
   late _Repo repo;
   late _Cars cars;
   late FakeDriversRepository drivers;
   late FakeTransactionsRepository txs;
   late FuelEventBus bus;
+  late _Prefs prefs;
   late StreamController<List<Car>> drivingStream;
   late StreamController<List<Car>> carStream;
   final updated = DateTime.utc(2026, 5, 1, 8);
@@ -44,7 +57,7 @@ void main() {
   );
 
   FuelHomeCubit cubit({Duration since = const Duration(minutes: 5)}) =>
-      FuelHomeCubit(repo, cars, drivers, txs, bus)..now = () => updated.add(since);
+      FuelHomeCubit(repo, cars, drivers, txs, bus, prefs)..now = () => updated.add(since);
 
   setUp(() {
     repo = _Repo();
@@ -52,6 +65,7 @@ void main() {
     drivers = FakeDriversRepository();
     txs = FakeTransactionsRepository();
     bus = FuelEventBus();
+    prefs = _Prefs();
     drivingStream = StreamController<List<Car>>.broadcast();
     carStream = StreamController<List<Car>>.broadcast();
     when(() => cars.watchDrivingCars()).thenAnswer((_) => drivingStream.stream);
@@ -421,6 +435,69 @@ void main() {
       bus.notifyChanged();
       await Future<void>.delayed(Duration.zero);
       verifyNever(() => cars.refreshOwnedCars());
+    });
+  });
+
+  group('home sides (FR-002, R-17)', () {
+    Car driven(String id) => Car(
+      id: id,
+      ownerId: 'o9',
+      relation: CarRelation.driver,
+      brand: 'Kia',
+      model: 'Rio',
+      licensePlate: 'JKL1111',
+      vehicleCategory: VehicleCategory.sedan,
+      updatedAt: updated,
+    );
+
+    test('nothing owned or driven: owner side alone, no switch', () {
+      const s = FuelHomeState(carsLoaded: true);
+      expect(s.hasOwnerSide, isTrue);
+      expect(s.hasDriverSide, isFalse);
+      expect(s.showSideSwitch, isFalse);
+      expect(s.side, FuelHomeSide.owner);
+    });
+
+    test('owner only: owner side, no switch, a driver pick is ignored', () {
+      final s = FuelHomeState(cars: [aCar('c1')], pickedSide: FuelHomeSide.driver);
+      expect(s.showSideSwitch, isFalse);
+      expect(s.side, FuelHomeSide.owner);
+    });
+
+    test('driver only (a car or just an invitation): driver side, no switch', () {
+      final withCar = FuelHomeState(drivingCars: [driven('x1')]);
+      expect(withCar.hasOwnerSide, isFalse);
+      expect(withCar.showSideSwitch, isFalse);
+      expect(withCar.side, FuelHomeSide.driver);
+      const invited = FuelHomeState(pendingInvitations: 1);
+      expect(invited.side, FuelHomeSide.driver);
+      expect(invited.showSideSwitch, isFalse);
+    });
+
+    test('both: switch shown, owner first, then the pick', () {
+      final s = FuelHomeState(cars: [aCar('c1')], drivingCars: [driven('x1')]);
+      expect(s.showSideSwitch, isTrue);
+      expect(s.side, FuelHomeSide.owner);
+      expect(s.copyWith(pickedSide: FuelHomeSide.driver).side, FuelHomeSide.driver);
+    });
+
+    test('selectSide shows the side and saves it on the phone', () async {
+      final c = cubit();
+      await c.load();
+      c.selectSide(FuelHomeSide.driver);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.pickedSide, FuelHomeSide.driver);
+      expect(prefs.saved, FuelHomeSide.driver);
+      await c.close();
+    });
+
+    test('load opens on the side saved last time', () async {
+      prefs.saved = FuelHomeSide.driver;
+      final c = cubit();
+      await c.load();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.state.pickedSide, FuelHomeSide.driver);
+      await c.close();
     });
   });
 }

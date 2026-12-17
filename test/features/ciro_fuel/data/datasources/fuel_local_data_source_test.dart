@@ -139,4 +139,44 @@ void main() {
       await sub.cancel();
     });
   });
+
+  group('fuel_prefs (FR-002 home side)', () {
+    test('a pref is written, read back, and emptied by clearAll', () async {
+      expect(await ds.readPref('fuel_home_side'), isNull);
+      await ds.writePref('fuel_home_side', 'driver');
+      await ds.writePref('fuel_home_side', 'owner');
+      expect(await ds.readPref('fuel_home_side'), 'owner');
+      await ds.clearAll();
+      expect(await ds.readPref('fuel_home_side'), isNull);
+    });
+
+    test('upgrading from v2 adds the table', () async {
+      // Its own file: the shared in-memory database already has v3.
+      final db = await openDatabase('${tmp.path}/v2.db');
+      await db.execute('CREATE TABLE fuel_active_session (id TEXT PRIMARY KEY)');
+      await FuelLocalDataSource.upgradeSchema(db, 2, 3);
+      await db.insert('fuel_prefs', {'key': 'k', 'value': 'v'});
+      expect(await db.query('fuel_prefs'), hasLength(1));
+      await db.close();
+    });
+  });
+
+  test('upgrading from v3 adds fuel_cars.tag_suffix (FR-069)', () async {
+    final db = await openDatabase('${tmp.path}/v3.db');
+    await db.execute(
+      'CREATE TABLE fuel_cars (id TEXT PRIMARY KEY, has_tag INTEGER NOT NULL)',
+    );
+    await FuelLocalDataSource.upgradeSchema(db, 3, 4);
+    await db.insert('fuel_cars', {'id': 'c1', 'has_tag': 1, 'tag_suffix': 'E6F7'});
+    expect((await db.query('fuel_cars')).single['tag_suffix'], 'E6F7');
+    await db.close();
+  });
+
+  test('a new database has fuel_cars.tag_suffix', () async {
+    final db = await openDatabase('${tmp.path}/v4.db');
+    await FuelLocalDataSource.createSchema(db);
+    final cols = await db.rawQuery('PRAGMA table_info(fuel_cars)');
+    expect(cols.map((c) => c['name']), contains('tag_suffix'));
+    await db.close();
+  });
 }

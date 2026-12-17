@@ -808,7 +808,7 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 
 **Goal**: the owner home shows the wallet (with top-up) and the owner's cars. The owner can add, edit and delete a car, and set its category.
 
-**Independent test** (spec US2): as a new owner, add a car with a photo and see it on the home and detail screens. Change its category and tank capacity. Try a duplicate plate and an invalid plate, then delete the car.
+**Independent test** (spec US2): as a new owner, add a car (no photo since A-4; optionally with its scanned tag, FR-069) and see it on the home and detail screens. Change its category and tank capacity. Try a duplicate plate and an invalid plate, then delete the car.
 
 ### Tests
 
@@ -835,7 +835,7 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - offline → `offline`.
 - [x] T169 [P] [US2] Cubit tests in `test/features/ciro_fuel/presentation/bloc/`:
   - `fuel_home_cubit_test.dart` (owner part): the wallet from `ParentWalletCubit`, the cars, the empty state, offline with "last updated", error with Retry, and both sections when the user owns and drives;
-  - `car_form_cubit_test.dart`: per-field validation; photo pick → upload → URL; save only online; `plateTaken` keeps the input; the offline message; edit pre-fills the form;
+  - `car_form_cubit_test.dart`: per-field validation; ~~photo pick → upload → URL~~ (removed by A-4, T256); save only online; `plateTaken` keeps the input; the offline message; edit pre-fills the form;
   - `car_detail_cubit_test.dart`: the fields, the no-tag message, a category change, delete after confirmation, delete while offline;
   - `fuel_top_up_cubit_test.dart`: amount from 10 to 10,000 SAR; creating → paying only for an `https` `*.edfapay.com` redirect; the email retry keeps the key; 502 → confirming; the return URL or a close → confirming; completed → wallet refreshed → done; failed; still pending after 3 minutes; the poller stops in `close()`.
 
@@ -867,7 +867,7 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - `image_picker` from the camera or gallery (`maxWidth: 1600`, `imageQuality: 85`);
   - pickers for vehicle category, fuel type and ownership category;
   - the plate help text and the mixed-script message;
-  - Save stays disabled until every required field, the photo included, is valid (FR-061), and while sending;
+  - Save stays disabled until every required field is valid (FR-061; the photo was removed by A-4, T256), and while sending;
   - the "needs a connection" message.
 - [x] T179 [P] [US2] `CarDetailCubit` in `lib/features/ciro_fuel/presentation/bloc/car_detail_cubit.dart` and `lib/features/ciro_fuel/presentation/pages/cars/car_detail_page.dart`:
   - every field, and the category with a Change action;
@@ -880,7 +880,7 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
   - `lib/features/ciro_fuel/presentation/pages/top_up/fuel_checkout_webview_page.dart`: `webview_flutter`; the host and a lock icon in the app bar; a `NavigationDelegate` that sends non-`http(s)` links to `url_launcher` (external); it closes on `AppConstants.fuelCheckoutReturnUrlPrefixes`, and the user can close it at any time.
 - [x] T181 [P] [US2] Widget tests in `test/features/ciro_fuel/presentation/pages/`:
   - `fuel_home_page_owner_test.dart`: empty, populated, offline and error states; the balance hidden until tapped;
-  - `car_form_page_test.dart`: the plate help, the mixed-script message, and "already registered" keeping the input. Save is disabled with no photo, and with a tank capacity of 0, above 300 L, or with more than 3 decimals; it is enabled once every required field is valid;
+  - `car_form_page_test.dart`: the plate help, the mixed-script message, and "already registered" keeping the input. Save is disabled with a tank capacity of 0, above 300 L, or with more than 3 decimals; it is enabled once every required field is valid;
   - `car_detail_page_test.dart`: the no-tag message, the delete dialog text, read-only for drivers;
   - `fuel_top_up_page_test.dart`: the amount limits, the email prompt and the still-pending message.
 - [x] T182 [US2] Add **Top up** (→ `fuelTopUp`) to the own-car low-balance hint in `lib/features/ciro_fuel/presentation/widgets/low_balance_hint.dart` (FR-016 MAY).
@@ -888,7 +888,7 @@ Built first and checked on its own (plan Phase 1). Capture Cubits, readers and w
 - [ ] T184 [US2] US2 exit:
   - `flutter analyze` and `flutter test test/features/ciro_fuel` pass;
   - `specs/027-ciro-fuel/quickstart.md` §5 passes on a device;
-  - SC-010: a car with a photo is added in under 2 minutes;
+  - SC-010: a car is added in under 2 minutes;
   - the duplicate-plate message shows (after B-18);
   - a sandbox EdfaPay top-up works, including killing and reopening the app, and a double tap makes only one checkout.
 
@@ -1208,10 +1208,73 @@ US1 already works without these. They're needed before release.
 
 ---
 
+## Phase 15: Owner and driver sides of Fuel home (2026-12-13)
+
+**Purpose**: owned cars and driven cars no longer share one page (spec FR-002, FR-075, D-10; [design/screens.md §8.3](design/screens.md), R-17). The owner side matches `screenshots/real_ui/owner_home.png`; the driver side holds "My cars" and the invitations. Keep the existing `ValueKey`s, add new strings in en and ar, and pass the en + ar widget tests at 2x text.
+
+- [x] T263 Home side state (`fuel_home_cubit.dart`): `FuelHomeSide { owner, driver }`; `FuelHomeState.side`, `hasOwnerSide` (owns a car, or has no cars and no invitations), `hasDriverSide` (`drivingCars` not empty or `pendingInvitations > 0`), `showSideSwitch` (both); `FuelHomeCubit.selectSide(side)` saves the pick in `FuelLocalDataSource` (key `fuel_home_side`) and the cubit opens on it, falling back to the side that applies (owner first). Cubit tests for every combination and the saved pick.
+- [x] T264 Owner side and switch (`fuel_home_page.dart`, new `widgets/home_side_switch.dart`, key `home-side-switch`, options `side-owner` / `side-driver`): the switch under `_TopBar` only when `showSideSwitch`; the owner side keeps the wallet card, banners, Start fueling, `_CarsSection` titled "Vehicles", `_DriversSection`, `_SpendingSection` and info links. Remove `_DrivingSection` and `_InvitationsEntry` from it.
+- [x] T265 Driver side (`fuel_home_page.dart`, depends on T263): resume banner, Start fueling, "My cars" (key `driving-section`): one car → `VehicleHeroCard` with the owner's name and taps to the car detail (read-only, FR-068); several → `_CardRow` of `CarCard`s; none → the "no owner added you yet" text. Then the invitations entry and the info links.
+- [x] T266 [P] Texts in en and ar: `fuel.home.side_owner` ("Owner" / "مالك"), `fuel.home.side_driver` ("Driver" / "سائق"), `fuel.home.my_cars` → "Vehicles" / "المركبات" (owner side), `fuel.home.driving_title` → "My cars" / "سياراتي" (driver side), `fuel.home.driving_empty` ("No owner has added you as a driver yet" / "لم يضفك أي مالك كسائق بعد").
+- [x] T267 Tests: update `test/features/ciro_fuel/presentation/pages/fuel_home_drivers_test.dart` and the home page tests: owner-only has no switch and no `driving-section`; driver-only has no wallet card, no `cars-section`, no switch; both shows the switch and each side shows only its own sections; the saved side reopens; en + ar at 2x text. Screenshots of both sides in en and ar into `screenshots/phase-15/`. *Done 2026-12-13: new `fuel_home_sides_test.dart` (both sides, en + ar at 2x), side tests in `fuel_home_cubit_test.dart`, `fuel_prefs` tests in `fuel_local_data_source_test.dart` (local schema 3); Ciro Fuel run 1,080 pass, 1 fail (`fuel_error_messages_test`, which reads `../ciro-app-backend-local` and is unrelated). Screenshots taken 2026-12-13 on the iPhone 18 Pro simulator (iOS 27.2) with a temporary preview entry that fed `FuelHomePage` sample data (no backend), since deleted: `screenshots/phase-15/{en,ar}_{owner,driver}_{top,bottom}.png`.*
+
+**Checkpoint**: a user who owns one car and drives another sees the owner car only under "Vehicles" and the driven car only under "My cars", and moves between them with the switch.
+
+---
+
+## Phase 16: Owner pairs the car tag (2026-12-16)
+
+**Purpose**: the owner scans the car's NFC tag on the add-car and edit-car forms and on the car detail screen (spec FR-069, US2 scenarios 8, 10–12, G-22). The scanned value is the tag's UID, sent as the car's `nfcId`. The car's own id is set by the server.
+
+- [x] T268 B-26 backend in `../ciro-app-backend-local/src/modules/ciro-fuel/cars`:
+  - `nfcId` moves from `dto/admin-update-car.dto.ts` to `dto/create-car.dto.ts` (optional, trimmed and upper-cased, `DEVICE_ID_PATTERN`, at most 64 characters), so `POST /cars` and `PUT /cars/:id` accept it; `gpsId` stays admin-only;
+  - `DELETE /cars/:id/tag` (main owner only; 403 for co-owners and drivers, 404 for strangers): `CarsService.unpairTag`, `CarsRepository.unpairTagOwned` with `$unset` (never `null`, because of the unique sparse index);
+  - soft delete also unsets `nfcId`, so a deleted car's tag can be paired again;
+  - a tag on another car is 409 `FUEL_DEVICE_TAKEN` (already in `cars.service.ts`);
+  - tests: `cars.service.spec.ts` (DTO rules, 409 on create and update, unpair access), `cars.controller.spec.ts`, `cars.repository.spec.ts`, and `test/ciro-fuel.e2e-spec.ts` "owner pairs the tag (B-26)";
+  - API.md §5 updated.
+  - G-38 (2026-12-16): `GET /cars/driving` no longer returns `nfcId` or `gpsId` (`CarMapper.toPopulatedResponseDto`, `PopulatedCarResponseDto`); a controller test and the B-05 e2e check pin it. Drivers must never see `nfcId`.
+- [X] T269 [P] Domain and data:
+  - `CarDraft.tagId` (`String?`) in `lib/features/ciro_fuel/domain/entities/`; drop `localPhotoPath` and `uploadedPhotoUrl` (A-4, already gone in code);
+  - `Car.tagSuffix` (`String?`, last 4 characters of `nfcId`, owner only; `domain/rules/tag_suffix.dart`) next to `hasTag`, in `car_model.dart`; a driven car never keeps any part of it;
+  - cache schema v4: `fuel_cars.tag_suffix`;
+  - `CarsRemoteDataSource` create and update send `nfcId` only when set; new `unpairTag(carId)` → `DELETE /cars/:id/tag`; the repository returns `Either<FuelFailure, Car>`;
+  - `FuelErrorCode.tagTaken`; `fuel_error_mapper.dart` maps `FUEL_DEVICE_TAKEN` to it, and the 409 text `This NFC tag is already assigned to a car` when no code is sent.
+- [X] T270 [P] `CarFormCubit` (`lib/features/ciro_fuel/presentation/bloc/car_form_cubit.dart`):
+  - `scanTag()` through the injected `CarTagReader` (no `nfc_manager` in presentation, constitution §I);
+  - tag state `unavailable | off | idle | scanning | read(suffix) | failed`, from `CarTagReader.availability()`;
+  - `removeTag()`; save sends the tag, online only (FR-006, constitution §III);
+  - `tagTaken` keeps every other value and clears only the tag;
+  - `close()` calls `CarTagReader.stop()` (constitution §V).
+- [X] T271 [P] `car_form_page.dart`: a **Car tag** row (key `car-tag-field`):
+  - **Scan tag**; "Tag read ··XXXX" with **Rescan** and **Remove**;
+  - hidden with no NFC; **Open NFC settings** on Android when NFC is off (as on the start screen, T129);
+  - no text input for the tag.
+- [X] T272 [P] `car_detail_page.dart` and `CarDetailCubit`, owner only:
+  - **Pair tag** when no tag is paired; "Tag ··XXXX" with **Replace** and **Unpair** when one is. Pair and Replace open the edit form, where the tag is scanned; Unpair is `CarDetailCubit.unpairTag`;
+  - **Unpair** asks for a confirmation that the car can't be fueled without a tag;
+  - after either action the car is refreshed, so `hasTag`, the `CarTile` "no tag" badge (T177) and the home update;
+  - the no-tag text becomes "can't be fueled until a tag is paired" (US2 scenario 8).
+- [X] T273 [P] Texts in en and ar: `fuel.cars.tag.*` (label, scan prompt, read, rescan, remove, pair, replace, unpair, unpair confirmation, NFC off, NFC unavailable) and `fuel.errors.tagTaken`.
+- [X] T274 Tests:
+  - `car_form_cubit_test.dart`: scan read, cancelled, no NFC, NFC off, `tagTaken`, offline, save with and without a tag, the reader stopped on close;
+  - `car_form_page_test.dart`: the row hidden without NFC, no text field for the tag, the suffix shown and not the full UID;
+  - `car_detail_cubit_test.dart`: pair, replace, unpair after confirmation;
+  - the data source sends `nfcId` only when set, and `FUEL_DEVICE_TAKEN` becomes `tagTaken`.
+- [ ] T275 Phase 16 exit:
+  - `flutter analyze` and `flutter test test/features/ciro_fuel` pass (2026-12-16: analyze clean; 1,121 pass, 1 fails: `fuel_error_messages_test`, because the backend's station message now carries the configured radius, not `10 meters`. Not caused by Phase 16);
+  - backend `npm test` and `npm run test:e2e` pass (not run on 2026-12-16: no Node.js on the dev machine; `tsc`, ESLint and Prettier pass);
+  - on a device: add a car with its tag, start fueling with that tag, unpair the tag, then pair it with a second car.
+
+**Checkpoint**: an owner adds a car, scans its tag, and a driver can start fueling with that tag, without a Ciro admin.
+
+---
+
 ## Later / optional (not scheduled)
 
 No tasks are scheduled here. Each item starts only when its gate is met.
 
+- **Driver's own fuelings on the driver side** (from `/ciro-fuel-transactions/me/driven`): not in the spec yet; add a requirement before building it.
 - **Gauge reading with a YOLO-nano model** (research R30):
   - **What**: a YOLOv8n or YOLO11n detector, exported as TFLite INT8 (about 2–3 MB) and run with `tflite_flutter` 0.12.1 (GPU delegate on iOS; NNAPI or GPU on Android). It reads the fuel and temperature gauges once, on the locked dashboard-after frame. It then **pre-selects** the gauge position.
   - **What stays the same**: the driver still confirms with one tap, FR-045 doesn't change, and `currentTankLevelLiters` still comes from the chosen position. It also gives an audit signal: tank level before and after, compared with the liters pumped.
@@ -1221,6 +1284,7 @@ No tasks are scheduled here. Each item starts only when its gate is met.
 - Seven-segment TFLite digit reader for the pump crop: only if the T112 go / no-go fails (plan Risk #1).
 - Backend, later: B-19 (prices unavailable → 404), B-20 (server-side history paging, filters and totals; active and nearby stations), B-22 (asynchronous server re-check of pump numbers; needs sign-off), B-24 (a dedicated car-photo upload).
 - Backend, conditional: B-21 (`qrCode` on start), only if printed stickers don't carry the tag id.
+- ~~Backend, before release: G-38~~ Done in T268 (2026-12-16): `GET /cars/driving` no longer returns `nfcId` or `gpsId`. It still lists the car's other drivers.
 - Pointing the wallet home's mock "Add amount" at the Fuel top-up flow (plan Risk #15).
 
 ---
@@ -1246,6 +1310,8 @@ No tasks are scheduled here. Each item starts only when its gate is met.
 | 12 Polish | everything chosen for the release | T245 is the last task. |
 | 13 Real UI | Phases 4–11 | Look only; behavior unchanged. |
 | 14 API.md | Phase 13 | T262 waits for the backend team. |
+| 15 Home sides | Phase 13 | |
+| 16 Owner pairs the tag | Phase 6 (US2) and T268 (B-26) | T269–T274 run against the B-26 backend. |
 
 ### Story independence
 
@@ -1345,7 +1411,7 @@ T208 · T209 · T210 tests → T211 entities · T212 model → T213 → T214 evi
 
 | Requirements | Tasks |
 |---|---|
-| FR-001–FR-008 (general) | T014, T015, T041, T042, T153, T176, T238 |
+| FR-001–FR-008 (general) | T014, T015, T041, T042, T153, T176, T238, T263–T267 (FR-002 sides) |
 | FR-010–FR-016 (start) | T122, T123, T126–T132, T182, T231 |
 | FR-020–FR-030 (smart camera) | T063–T112 |
 | FR-031–FR-039 (owner requests) | T226, T233–T236 |
@@ -1353,7 +1419,8 @@ T208 · T209 · T210 tests → T211 entities · T212 model → T213 → T214 evi
 | FR-050–FR-058 (outcome, payment, pushes) | T147–T151, T224, T227–T230 |
 | FR-056–FR-057 (resume, close) | T133–T137, T232 |
 | FR-060–FR-068 (owner and cars) | T165–T184 |
-| FR-070–FR-075 (drivers) | T191–T204 |
+| FR-069 (owner pairs the tag) | T268–T275 |
+| FR-070–FR-075 (drivers) | T191–T204, T265 (FR-075 on the driver side) |
 | FR-080–FR-085 (history, prices, stations) | T208–T221 |
 | SC-005, SC-006 (offline, smooth preview) | T110, T245 |
 | SC-002 (lock time) | T107–T112 |

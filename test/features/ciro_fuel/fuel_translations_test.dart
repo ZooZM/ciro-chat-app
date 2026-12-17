@@ -52,7 +52,7 @@ void main() {
       'offline', 'tagNotLinked', 'notAtStation', 'stationInactive',
       'notDriverOfCar', 'carIncomplete', 'carBusy', 'sessionExpired',
       'stepOutOfOrder', 'imageRejected', 'tankLevelTooHigh', 'pricesUnavailable',
-      'plateTaken', 'inviteExists', 'invalidInput', 'notFound', 'forbidden',
+      'plateTaken', 'tagTaken', 'inviteExists', 'invalidInput', 'notFound', 'forbidden',
       'checkoutEmailRequired', 'checkoutProfileIncomplete', 'checkoutUncertain',
       'checkoutUnavailable', 'unknown',
     ];

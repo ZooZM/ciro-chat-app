@@ -12,13 +12,17 @@ import '../../domain/entities/fuel_enums.dart';
 import '../../domain/entities/fuel_failure.dart';
 import '../../domain/entities/fuel_session.dart';
 import '../../domain/entities/fuel_transaction.dart';
+import '../../domain/entities/home_side.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/entities/transaction_item.dart';
 import '../../domain/repositories/cars_repository.dart';
 import '../../domain/repositories/drivers_repository.dart';
+import '../../domain/repositories/fuel_preferences_repository.dart';
 import '../../domain/repositories/fuel_session_repository.dart';
 import '../../domain/repositories/fuel_transactions_repository.dart';
 import 'fuel_session_cubit.dart';
+
+export '../../domain/entities/home_side.dart';
 
 /// Fuel home: Start fueling, the "continue your session" banner (FR-056) and
 /// the owner's cars (FR-060). The cars come from the cache stream; a refresh
@@ -38,6 +42,7 @@ class FuelHomeState extends Equatable {
     this.recent = const [],
     this.unpaid = const [],
     this.people = const {},
+    this.pickedSide,
   });
 
   /// The open, unexpired session, or `null`.
@@ -77,6 +82,29 @@ class FuelHomeState extends Equatable {
   /// Names and photos of the people seen so far, by id (the drivers row).
   final Map<String, Person> people;
 
+  /// The side the user picked last (FR-002), or `null` before any pick.
+  /// [side] is what shows.
+  final FuelHomeSide? pickedSide;
+
+  /// Driver content applies: a car I drive or an invitation waiting (FR-002).
+  bool get hasDriverSide => drivingCars.isNotEmpty || pendingInvitations > 0;
+
+  /// Owner content applies: a car I own, or nothing to drive either (the
+  /// owner side then shows the empty state with **Add car**, FR-005).
+  bool get hasOwnerSide => cars.isNotEmpty || !hasDriverSide;
+
+  /// The Owner / Driver switch shows only when both sides apply.
+  bool get showSideSwitch => hasOwnerSide && hasDriverSide;
+
+  /// The side on screen: the picked one while it still applies, else the
+  /// owner side first.
+  FuelHomeSide get side {
+    final picked = pickedSide;
+    if (picked == FuelHomeSide.driver && hasDriverSide) return FuelHomeSide.driver;
+    if (picked == FuelHomeSide.owner && hasOwnerSide) return FuelHomeSide.owner;
+    return hasOwnerSide ? FuelHomeSide.owner : FuelHomeSide.driver;
+  }
+
   /// Distinct drivers across my cars (the owner's drivers row, FR-060).
   int get driversCount => driverIds.length;
 
@@ -110,6 +138,7 @@ class FuelHomeState extends Equatable {
     List<TransactionItem>? recent,
     List<TransactionItem>? unpaid,
     Map<String, Person>? people,
+    FuelHomeSide? pickedSide,
   }) => FuelHomeState(
     active: clearActive ? null : (active ?? this.active),
     loading: loading ?? this.loading,
@@ -124,6 +153,7 @@ class FuelHomeState extends Equatable {
     recent: recent ?? this.recent,
     unpaid: unpaid ?? this.unpaid,
     people: people ?? this.people,
+    pickedSide: pickedSide ?? this.pickedSide,
   );
 
   @override
@@ -141,6 +171,7 @@ class FuelHomeState extends Equatable {
     recent,
     unpaid,
     people,
+    pickedSide,
   ];
 }
 
@@ -152,6 +183,7 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
     this._drivers,
     this._transactions,
     this._events,
+    this._preferences,
   ) : super(const FuelHomeState());
 
   final FuelSessionRepository _repository;
@@ -159,6 +191,7 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
   final DriversRepository _drivers;
   final FuelTransactionsRepository _transactions;
   final FuelEventBus _events;
+  final FuelPreferencesRepository _preferences;
   StreamSubscription<void>? _eventsSub;
   TransactionHistory _history = const TransactionHistory();
   final Set<String> _dismissed = {};
@@ -179,6 +212,16 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
   /// The cache first, so the banner and the cars are there at once; then B-13
   /// for a session started on another phone and the cars from the server.
   Future<void> load() async {
+    if (state.pickedSide == null) {
+      unawaited(
+        _preferences.homeSide().then((side) {
+          // A pick made while this was reading wins.
+          if (side != null && !isClosed && state.pickedSide == null) {
+            emit(state.copyWith(pickedSide: side));
+          }
+        }),
+      );
+    }
     _carsSub ??= _cars.watchOwnedCars().listen((cars) {
       if (!isClosed) emit(state.copyWith(cars: cars, carsLoaded: true));
     });
@@ -247,6 +290,13 @@ class FuelHomeCubit extends Cubit<FuelHomeState> {
         ],
       ),
     );
+  }
+
+  /// Shows [side] and remembers it on this phone for the next visit (FR-002).
+  void selectSide(FuelHomeSide side) {
+    if (isClosed) return;
+    emit(state.copyWith(pickedSide: side));
+    unawaited(_preferences.saveHomeSide(side));
   }
 
   /// Hides the banner for what it shows now; a later failure brings it back.

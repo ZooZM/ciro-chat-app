@@ -81,6 +81,7 @@ CREATE TABLE fuel_cars (
   image_url TEXT,
   is_active INTEGER NOT NULL,
   has_tag INTEGER NOT NULL,          -- nfcId != null
+  tag_suffix TEXT,                   -- last 4 chars of nfcId, owner rows only (FR-069)
   driver_ids TEXT NOT NULL,          -- JSON array of user ids
   ownership_category TEXT,           -- 'private'|'family'|'business'
   ownership_id TEXT,                 -- car-ownerships record (R24), null after B-17
@@ -204,6 +205,7 @@ class Car extends Equatable {
   final int lifetimeKm;
   final String? imageUrl;                // resolved in presentation
   final bool isActive, hasTag;
+  final String? tagSuffix;               // last 4 chars of nfcId, main owner only (FR-069); never the full UID
   final List<String> driverIds;
   final OwnershipCategory? ownershipCategory;
   final String? ownershipRecordId;       // R24, until B-17
@@ -216,9 +218,9 @@ class CarDraft extends Equatable {       // add / edit form (FR-061)
   final VehicleCategory? vehicleCategory;
   final FuelType? fuelType;
   final String tankCapacityInput, lifetimeKmInput;
-  final String? localPhotoPath;          // picked, not yet uploaded
-  final String? uploadedPhotoUrl;        // after POST /chat/upload
+  final String? tagId;                   // scanned tag UID (FR-069), uppercase hex; null = no tag
   final OwnershipCategory ownershipCategory;
+  // localPhotoPath / uploadedPhotoUrl removed (A-4): the server sets the image.
 }
 
 class Person extends Equatable { final String id; final String? name; final String? avatarUrl; }
@@ -498,7 +500,8 @@ confirming ──completed──▶ done (refresh /wallet/me) | ──failed─�
 | `totalAmount`, `calculatedTotalAmount`, `amountPaid` | `*Halalas` | `(v * 100).round()` |
 | `liters`, `amountRefueled`, `currentTankLevelLiters`, `tankCapacity`, `carTankCapacitySnapshot` | `*Ml` | `(v * 1000).round()` |
 | `location.coordinates` | `lng, lat` | `[lng, lat]` order |
-| `nfcId` | `hasTag` | `nfcId != null && nfcId.isNotEmpty` |
+| `nfcId` | `hasTag`, `tagSuffix` | `nfcId != null && nfcId.isNotEmpty`; the suffix is its last 4 characters. The full UID is never stored or shown (FR-069). |
+| `CarDraft.tagId` | `nfcId` on `POST /cars`, `PUT /cars/:id` | Sent only when set; unpair is `DELETE /cars/:id/tag` (B-26). |
 | `carDashboardImageBefore`, `pumper_image`, `carDashboardImageAfter` | `evidenceUploaded` | presence only; images are fetched by route (R19) |
 | `createdAt`, `updatedAt`, `completedAt` | `DateTime` | `DateTime.parse(...).toLocal()` for display; compare in UTC |
 | unknown enum value | — | Map to `null` (or `unknown`) and log with `debugPrint`; never throw |

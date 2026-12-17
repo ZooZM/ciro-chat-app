@@ -19,6 +19,7 @@ class Car extends Equatable {
     this.imageUrl,
     this.isActive = true,
     this.hasTag = false,
+    this.tagSuffix,
     this.driverIds = const [],
     this.ownershipCategory,
     this.ownershipRecordId,
@@ -39,6 +40,11 @@ class Car extends Equatable {
   final String? imageUrl;
   final bool isActive;
   final bool hasTag;
+
+  /// The last characters of the paired tag's UID, for the main owner only
+  /// (FR-069). The full UID is never kept: it starts fueling, and a driver or
+  /// co-owner never gets it (API.md §5).
+  final String? tagSuffix;
   final List<String> driverIds;
   final OwnershipCategory? ownershipCategory;
   final String? ownershipRecordId;
@@ -67,6 +73,7 @@ class Car extends Equatable {
         imageUrl: imageUrl,
         isActive: isActive,
         hasTag: hasTag,
+        tagSuffix: tagSuffix,
         driverIds: driverIds ?? this.driverIds,
         ownershipCategory: ownershipCategory ?? this.ownershipCategory,
         ownershipRecordId: ownershipRecordId ?? this.ownershipRecordId,
@@ -89,6 +96,7 @@ class Car extends Equatable {
         imageUrl,
         isActive,
         hasTag,
+        tagSuffix,
         driverIds,
         ownershipCategory,
         ownershipRecordId,

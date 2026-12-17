@@ -5,6 +5,10 @@ import 'fuel_enums.dart';
 /// The add / edit car form (FR-061). Text fields stay as typed; the form
 /// cubit validates them with the rules. There is no photo: the server picks
 /// the car's image from its brand and model (API.md §5).
+///
+/// [tagId] is a tag UID the owner just scanned (FR-069), sent as `nfcId`.
+/// `null` leaves the car's tag as it is: a car is added without one, and an
+/// edit keeps the paired one.
 class CarDraft extends Equatable {
   const CarDraft({
     this.brand = '',
@@ -15,6 +19,7 @@ class CarDraft extends Equatable {
     this.tankCapacityInput = '',
     this.lifetimeKmInput = '',
     this.ownershipCategory = OwnershipCategory.private,
+    this.tagId,
   });
 
   final String brand;
@@ -25,6 +30,7 @@ class CarDraft extends Equatable {
   final String tankCapacityInput;
   final String lifetimeKmInput;
   final OwnershipCategory ownershipCategory;
+  final String? tagId;
 
   CarDraft copyWith({
     String? brand,
@@ -35,6 +41,8 @@ class CarDraft extends Equatable {
     String? tankCapacityInput,
     String? lifetimeKmInput,
     OwnershipCategory? ownershipCategory,
+    String? tagId,
+    bool clearTag = false,
   }) => CarDraft(
     brand: brand ?? this.brand,
     model: model ?? this.model,
@@ -44,6 +52,7 @@ class CarDraft extends Equatable {
     tankCapacityInput: tankCapacityInput ?? this.tankCapacityInput,
     lifetimeKmInput: lifetimeKmInput ?? this.lifetimeKmInput,
     ownershipCategory: ownershipCategory ?? this.ownershipCategory,
+    tagId: clearTag ? null : (tagId ?? this.tagId),
   );
 
   @override
@@ -56,5 +65,6 @@ class CarDraft extends Equatable {
     tankCapacityInput,
     lifetimeKmInput,
     ownershipCategory,
+    tagId,
   ];
 }

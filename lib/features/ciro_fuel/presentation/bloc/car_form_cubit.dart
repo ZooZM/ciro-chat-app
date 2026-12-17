@@ -9,8 +9,32 @@ import '../../domain/entities/fuel_failure.dart';
 import '../../domain/repositories/cars_repository.dart';
 import '../../domain/rules/car_input_rules.dart';
 import '../../domain/rules/plate_rules.dart';
+import '../../domain/rules/tag_suffix.dart';
+import '../../domain/services/car_tag_reader.dart';
 
 enum CarFormField { brand, model, plate, tank, km }
+
+/// The **Car tag** row (FR-069).
+enum CarTagStep {
+  /// NFC not checked yet: the row is hidden.
+  checking,
+
+  /// The phone can't read NFC: the row is hidden and the car is saved
+  /// without a tag.
+  unavailable,
+
+  /// NFC is turned off: the row links to the setting.
+  off,
+
+  /// Ready to scan.
+  idle,
+
+  /// The NFC session is open; the owner holds the phone to the tag.
+  scanning,
+
+  /// The session ended without a tag (cancelled or timed out).
+  notRead,
+}
 
 class CarFormState extends Equatable {
   const CarFormState({
@@ -20,9 +44,23 @@ class CarFormState extends Equatable {
     this.sending = false,
     this.error,
     this.saved,
+    this.tagStep = CarTagStep.checking,
   });
 
   final CarDraft draft;
+  final CarTagStep tagStep;
+
+  /// The row shows only when the phone has NFC (FR-069).
+  bool get showTag =>
+      tagStep != CarTagStep.checking && tagStep != CarTagStep.unavailable;
+
+  /// What the owner sees of the tag: the one just scanned, else the car's
+  /// paired one. Never the full UID.
+  String? get tagSuffixShown =>
+      draft.tagId != null ? tagSuffix(draft.tagId) : editing?.tagSuffix;
+
+  /// The car being edited already has a tag and none was scanned.
+  bool get keepsPairedTag => draft.tagId == null && (editing?.hasTag ?? false);
 
   /// The car being edited, or `null` when adding.
   final Car? editing;
@@ -58,6 +96,7 @@ class CarFormState extends Equatable {
   bool get canSave =>
       !sending &&
       saved == null &&
+      tagStep != CarTagStep.scanning &&
       CarFormField.values.every((f) => _rawError(f) == null) &&
       draft.vehicleCategory != null &&
       draft.fuelType != null;
@@ -69,6 +108,7 @@ class CarFormState extends Equatable {
     FuelErrorCode? error,
     bool clearError = false,
     Car? saved,
+    CarTagStep? tagStep,
   }) => CarFormState(
     draft: draft ?? this.draft,
     editing: editing,
@@ -76,19 +116,97 @@ class CarFormState extends Equatable {
     sending: sending ?? this.sending,
     error: clearError ? null : (error ?? this.error),
     saved: saved ?? this.saved,
+    tagStep: tagStep ?? this.tagStep,
   );
 
   @override
-  List<Object?> get props => [draft, editing, touched, sending, error, saved];
+  List<Object?> get props => [
+    draft,
+    editing,
+    touched,
+    sending,
+    error,
+    saved,
+    tagStep,
+  ];
 }
 
-/// Add and edit car (FR-061 – FR-064). A save needs the server: there is no
-/// offline queue.
+/// Add and edit car (FR-061 – FR-064, FR-069). A save needs the server:
+/// there is no offline queue. The tag is read through [CarTagReader]; this
+/// cubit never touches the NFC plugin (constitution I).
 @injectable
 class CarFormCubit extends Cubit<CarFormState> {
-  CarFormCubit(this._cars) : super(const CarFormState());
+  CarFormCubit(this._cars, this._tags) : super(const CarFormState());
 
   final CarsRepository _cars;
+  final CarTagReader _tags;
+
+  /// The owner tapped Cancel: the empty read that follows is not a failure.
+  bool _cancelling = false;
+
+  /// Whether the phone can read the tag. Call once when the form opens.
+  Future<void> checkTagAvailability() async {
+    final a = await _tags.availability();
+    if (isClosed || state.tagStep == CarTagStep.scanning) return;
+    emit(state.copyWith(tagStep: _stepFor(a)));
+  }
+
+  static CarTagStep _stepFor(TagAvailability a) => switch (a) {
+    TagAvailability.enabled => CarTagStep.idle,
+    TagAvailability.disabled => CarTagStep.off,
+    TagAvailability.unsupported => CarTagStep.unavailable,
+  };
+
+  /// Reads the tag UID and keeps it in the draft. NFC is checked again first,
+  /// so turning it on in the settings and coming back just works.
+  Future<void> scanTag() async {
+    if (state.sending || state.tagStep == CarTagStep.scanning) return;
+    final step = _stepFor(await _tags.availability());
+    if (isClosed) return;
+    if (step != CarTagStep.idle) {
+      emit(state.copyWith(tagStep: step));
+      return;
+    }
+    _cancelling = false;
+    emit(state.copyWith(tagStep: CarTagStep.scanning));
+    final id = await _tags.readTagId();
+    if (isClosed) return;
+    if (id == null || id.isEmpty) {
+      emit(
+        state.copyWith(
+          tagStep: _cancelling ? CarTagStep.idle : CarTagStep.notRead,
+        ),
+      );
+      _cancelling = false;
+      return;
+    }
+    emit(
+      state.copyWith(
+        draft: state.draft.copyWith(tagId: id),
+        tagStep: CarTagStep.idle,
+        // A new tag answers "already paired with another car".
+        clearError: state.error == FuelErrorCode.tagTaken,
+      ),
+    );
+  }
+
+  /// Ends the open NFC session; [scanTag] then goes back to idle.
+  Future<void> cancelScan() async {
+    if (state.tagStep != CarTagStep.scanning) return;
+    _cancelling = true;
+    await _tags.stop();
+  }
+
+  /// Drops the tag just scanned. An edited car keeps its paired tag:
+  /// unpairing is on the car's screen, after a confirmation.
+  void removeTag() => emit(
+    state.copyWith(
+      draft: state.draft.copyWith(clearTag: true),
+      tagStep: state.tagStep == CarTagStep.notRead
+          ? CarTagStep.idle
+          : state.tagStep,
+    ),
+  );
 
   /// Fills the form from [car] for an edit.
   void startEdit(Car car) {
@@ -102,6 +220,7 @@ class CarFormCubit extends Cubit<CarFormState> {
     emit(
       CarFormState(
         editing: car,
+        tagStep: state.tagStep,
         draft: CarDraft(
           brand: car.brand,
           model: car.model,
@@ -146,8 +265,24 @@ class CarFormCubit extends Cubit<CarFormState> {
         : await _cars.updateCar(editing.id, state.draft);
     if (isClosed) return;
     result.fold(
-      (f) => emit(state.copyWith(sending: false, error: f.code)),
+      (f) => emit(
+        state.copyWith(
+          sending: false,
+          error: f.code,
+          // The tag is on another car: drop it and keep everything else, so
+          // the owner can scan another one or save without it.
+          draft: f.code == FuelErrorCode.tagTaken
+              ? state.draft.copyWith(clearTag: true)
+              : null,
+        ),
+      ),
       (car) => emit(state.copyWith(sending: false, saved: car)),
     );
+  }
+
+  @override
+  Future<void> close() async {
+    await _tags.stop();
+    return super.close();
   }
 }

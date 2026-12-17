@@ -1,8 +1,11 @@
+import 'dart:io' show Platform;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../core/services/system_settings_service.dart';
 import '../../widgets/fuel_style.dart';
 import '../../../domain/entities/fuel_enums.dart';
 import '../../bloc/car_form_cubit.dart';
@@ -12,8 +15,14 @@ import '../../widgets/fuel_page_text.dart';
 
 /// Add or edit a car (FR-061 – FR-064). Save needs the server. There is no
 /// photo field: the server picks the image from brand and model (API.md §5).
+/// The optional **Car tag** row pairs the car's NFC tag by scanning it
+/// (FR-069); the tag can't be typed.
 class CarFormPage extends StatelessWidget {
-  const CarFormPage({super.key});
+  const CarFormPage({super.key, this.isAndroid, this.openSettings});
+
+  /// Test seams.
+  final bool? isAndroid;
+  final SystemSettingsService? openSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +115,13 @@ class CarFormPage extends StatelessWidget {
                   number: true,
                   version: state.editing?.id,
                 ),
+                if (state.showTag)
+                  _TagRow(
+                    state: state,
+                    cubit: cubit,
+                    android: isAndroid ?? Platform.isAndroid,
+                    openSettings: openSettings ?? SystemSettingsService(),
+                  ),
                 const SizedBox(height: 8),
                 Text(
                   'fuel.cars.ownership'.tr(),
@@ -143,6 +159,139 @@ class CarFormPage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The car's NFC tag (FR-069): scanned, never typed. Only its last
+/// characters are shown.
+class _TagRow extends StatelessWidget {
+  const _TagRow({
+    required this.state,
+    required this.cubit,
+    required this.android,
+    required this.openSettings,
+  });
+
+  final CarFormState state;
+  final CarFormCubit cubit;
+  final bool android;
+  final SystemSettingsService openSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final step = state.tagStep;
+    final suffix = state.tagSuffixShown;
+    final scanned = state.draft.tagId != null;
+    final busy = state.sending;
+
+    final String text;
+    final List<Widget> actions;
+    if (step == CarTagStep.scanning) {
+      text = 'fuel.cars.tag.scanning'.tr();
+      actions = [
+        TextButton(
+          key: const ValueKey('tag-cancel'),
+          onPressed: cubit.cancelScan,
+          child: Text('fuel.common.cancel'.tr()),
+        ),
+      ];
+    } else if (scanned) {
+      text = 'fuel.cars.tag.read'.tr(namedArgs: {'suffix': suffix ?? ''});
+      actions = [
+        TextButton(
+          key: const ValueKey('tag-rescan'),
+          onPressed: busy ? null : cubit.scanTag,
+          child: Text('fuel.cars.tag.rescan'.tr()),
+        ),
+        TextButton(
+          key: const ValueKey('tag-remove'),
+          onPressed: busy ? null : cubit.removeTag,
+          child: Text('fuel.cars.tag.remove'.tr()),
+        ),
+      ];
+    } else {
+      text = switch (step) {
+        CarTagStep.off => 'fuel.cars.tag.nfc_off'.tr(),
+        CarTagStep.notRead => 'fuel.cars.tag.not_read'.tr(),
+        _ when state.keepsPairedTag => suffix == null
+            ? 'fuel.cars.detail.tag_paired'.tr()
+            : 'fuel.cars.tag.paired'.tr(namedArgs: {'suffix': suffix}),
+        _ => 'fuel.cars.tag.hint'.tr(),
+      };
+      actions = [
+        TextButton(
+          key: const ValueKey('tag-scan'),
+          onPressed: busy ? null : cubit.scanTag,
+          child: Text(
+            state.keepsPairedTag
+                ? 'fuel.cars.tag.replace'.tr()
+                : 'fuel.cars.tag.scan'.tr(),
+          ),
+        ),
+        if (step == CarTagStep.off && android)
+          TextButton(
+            key: const ValueKey('tag-nfc-settings'),
+            onPressed: openSettings.openNfcSettings,
+            child: Text('fuel.start.open_nfc_settings'.tr()),
+          ),
+      ];
+    }
+
+    final paired = scanned || state.keepsPairedTag;
+    final warn = step == CarTagStep.off || step == CarTagStep.notRead;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        key: const ValueKey('car-tag-field'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+        decoration: BoxDecoration(
+          color: warn ? FuelColors.warningLight : FuelColors.surface,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'fuel.cars.tag.label'.tr(),
+              style: const TextStyle(color: FuelColors.textSecondary),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                if (step == CarTagStep.scanning)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  Icon(
+                    paired ? Icons.nfc : Icons.nfc_outlined,
+                    color: warn
+                        ? FuelColors.warning
+                        : paired
+                        ? FuelColors.primaryDark
+                        : FuelColors.textSecondary,
+                  ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    text,
+                    key: const ValueKey('tag-text'),
+                    style: const TextStyle(height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              children: actions,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

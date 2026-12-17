@@ -25,11 +25,15 @@ abstract interface class CarsRepository {
   /// `GET /cars/:id`, written to the cache.
   Future<Either<FuelFailure, Car>> refreshCar(String id);
 
-  /// Uploads the picked photo when there is one, then creates the car.
+  /// `POST /cars`, with the scanned tag when there is one (FR-069).
   Future<Either<FuelFailure, Car>> addCar(CarDraft draft);
 
-  /// Uploads a new photo when one was picked, then updates the car.
+  /// `PUT /cars/:id`. A scanned tag pairs or replaces the car's tag.
   Future<Either<FuelFailure, Car>> updateCar(String id, CarDraft draft);
+
+  /// `DELETE /cars/:id/tag`: the car can't be fueled until a tag is paired
+  /// again (FR-069). Main owner only.
+  Future<Either<FuelFailure, Car>> unpairTag(String id);
 
   Future<Either<FuelFailure, Car>> changeCategory(
     Car car,

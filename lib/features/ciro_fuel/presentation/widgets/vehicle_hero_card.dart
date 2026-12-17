@@ -10,13 +10,42 @@ import 'icon_box.dart';
 
 /// The car of an open session (FR-012), in the real UI's green hero card: a
 /// caption and the fuel chip on top, the car photo, then the name and plate.
+/// The driver side of Fuel home uses it for a single car I drive (FR-075),
+/// with its own [caption], the [ownerName] and an [onTap].
 class VehicleHeroCard extends StatelessWidget {
-  const VehicleHeroCard({super.key, this.car});
+  const VehicleHeroCard({
+    super.key,
+    this.car,
+    this.caption,
+    this.ownerName,
+    this.onTap,
+  });
 
   final Car? car;
 
+  /// Defaults to "Car for this fueling".
+  final String? caption;
+
+  /// Shown under the name as "Owner: {name}".
+  final String? ownerName;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
+    final card = _card();
+    final tap = onTap;
+    if (tap == null) return card;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: tap,
+        child: card,
+      ),
+    );
+  }
+
+  Widget _card() {
     final c = car;
     const white = TextStyle(color: Colors.white);
     return Container(
@@ -37,7 +66,7 @@ class VehicleHeroCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               Text(
-                'fuel.start.your_car'.tr(),
+                caption ?? 'fuel.start.your_car'.tr(),
                 style: white.copyWith(
                   fontSize: 17,
                   color: Colors.white.withValues(alpha: 0.88),
@@ -124,6 +153,17 @@ class VehicleHeroCard extends StatelessWidget {
                 ),
             ],
           ),
+          if (ownerName != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              'fuel.home.owned_by'.tr(namedArgs: {'name': ownerName!}),
+              key: const ValueKey('hero-owner'),
+              style: white.copyWith(
+                fontSize: 15,
+                color: Colors.white.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
         ],
       ),
     );

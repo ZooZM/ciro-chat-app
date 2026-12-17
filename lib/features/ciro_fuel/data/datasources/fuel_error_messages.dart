@@ -46,6 +46,7 @@ class FuelErrorMessages {
       'Checkout initialization is already in progress for this idempotency key';
 
   static const plateTaken = 'A car with this license plate already exists';
+  static const tagTaken = 'This NFC tag is already assigned to a car';
 
   /// `Driver invitation already accepted|rejected`.
   static const inviteAnswered = 'Driver invitation already';
@@ -84,6 +85,7 @@ class FuelErrorMessages {
     idempotencyDifferentAmount,
     checkoutInProgress,
     plateTaken,
+    tagTaken,
     inviteAnswered,
     inviteStale,
     inviteExpired,

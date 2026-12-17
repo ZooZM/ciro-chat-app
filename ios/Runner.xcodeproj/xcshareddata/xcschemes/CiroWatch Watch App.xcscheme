@@ -79,7 +79,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "6C735F8530AEE42C0072107B"
             BuildableName = "CiroWatch Watch App.app"
-            BlueprintName = "CiroWatch Watch App"
             ReferencedContainer = "container:Runner.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -96,7 +95,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "6C735F8530AEE42C0072107B"
             BuildableName = "CiroWatch Watch App.app"
-            BlueprintName = "CiroWatch Watch App"
             ReferencedContainer = "container:Runner.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

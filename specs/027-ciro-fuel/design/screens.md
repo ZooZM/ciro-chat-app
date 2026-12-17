@@ -739,5 +739,23 @@ Fuel screens use `FuelColors` and the Cairo font (`presentation/widgets/fuel_sty
 | R-14 | Model year on car names (Camry 2023). | Brand and model only; the car has no year field. |
 | R-15 | Zoom "1x" button. | Not added (not in the spec). |
 | R-16 | Back on the owner home sits at the end side. | Back sits at the start side, as on every other Fuel screen. |
+| R-17 | Only the owner home is drawn; the driver home is not (§7 #1). | *(2026-12-13)* Fuel home has an **owner side** and a **driver side** (spec FR-002, FR-075). Owned cars and driven cars are never on the same side. A user who is both gets an **Owner / Driver** switch (مالك / سائق) under the top bar; it is remembered on the phone. Placement below. |
+
+#### 8.3 Fuel home sides (R-17)
+
+| Piece | Owner side | Driver side |
+|---|---|---|
+| Top bar (Back, `FuelLogo`) and the Owner / Driver switch (only when both apply) | ✅ | ✅ |
+| Waiting owner requests, unpaid banner (FR-033, FR-055) | ✅ | — |
+| `FuelWalletCard` with **Top up**, this month's spending and liters (FR-060, FR-083) | ✅ | — |
+| "Vehicles / المركبات" with **Add car** (owned cars) | ✅ | — |
+| "Drivers / السائقون" row (R-11) | ✅ | — |
+| "Recent fuelings / سجل العمليات" (R-12) | ✅ | — |
+| Resume banner (FR-056) and **Start fueling** (FR-002) | ✅ | ✅ |
+| "My cars / سياراتي" (driven cars, FR-075): one car → `VehicleHeroCard` with the owner's name, like `step1-verifi.png`; several → side-scrolling `CarCard`s | — | ✅ |
+| Invitations entry (FR-072) | — | ✅ |
+| Prices and stations links | ✅ | ✅ |
+
+Switch style: a pill-shaped two-option control on a white card with the `#E5EAEF` border; the picked option is filled with the primary green and white text, the other is secondary text. It sits between the top bar and the first card, full width, 44 px high.
 
 Screens the real UI does not draw (rejection, payment failed, expired, can't read, car form and detail, invitations, history, detail, prices, stations, top-up, and the loading, empty, offline and error states) use the same tokens and shared widgets.
